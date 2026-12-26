@@ -43,6 +43,11 @@ on svcSend(p, u)
 	my said("send " & p & " " & u)
 	if my answer("send.fail") is not "" then error "could not send " & u
 end svcSend
+-- noted apart from the calls, with how many there were before it
+on svcShow(p)
+	do shell script "cd " & quoted form of SVC & " && printf '%s\\n' \"show " & p & " after $(tail -1 calls | cut -d ' ' -f 1,2)\" >> shown"
+	if my answer("show.fail") is not "" then error "could not show"
+end svcShow
 on svcOpenMain(u)
 	my said("openmain " & u)
 end svcOpenMain

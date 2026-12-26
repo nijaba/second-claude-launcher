@@ -76,7 +76,7 @@ app other than Claude. It never logs or shows a link, as links can hold sign-in 
 - While it has the links, connectors sign in through the browser rather than inside Claude. One was tried, and worked.
 - Don't install it if your organization turned off Claude's links: it would send them anyway.
 - Signing in to the second copy with the main one open was tried once, and worked. Other sign-in methods may differ.
-- *Not tested yet:* which copy counts as used last when they are in different Spaces, or after closing a window.
+- *Not tested yet:* whether a link brings back a copy whose window was closed. If not, click its Dock icon.
 
 ```bash
 ./router.sh status       # is it running, and which app has the links?

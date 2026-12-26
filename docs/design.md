@@ -42,6 +42,7 @@ It is unofficial: not made or supported by Anthropic.
 | D26 | It never logs, stores or shows a link, nor passes one to another program: links can hold sign-in codes. | Owner, 2026-12-26 |
 | D27 | If the link router is installed, the launcher makes sure it is running each time its program runs, so when that copy is started. For a copy already open, macOS may only bring it forward without running the program. It never installs it, and starts Claude all the same if the router can't be started. | Owner, 2026-12-26 |
 | D28 | A link that names a session (`local_` and an ID) goes to the running copy that has that session's file. If none has it, the router says so and asks. It looks only at file names, never in the files. | Owner, 2026-12-26 |
+| D29 | After sending a link, the router sends that copy the "reopen" event a click on its Dock icon causes, then brings it forward. A link alone left it behind when its window was closed or in another Space. | Owner, 2026-12-26 |
 
 ## Commands
 
@@ -197,6 +198,9 @@ asks when a mistake would matter.
 Tested on a real Mac with two copies running, using a throwaway router:
 
 - A link sent as a `GURL/GURL` Apple event to a process ID opened in that copy, whichever was in front.
+- A link alone didn't bring forward a copy whose window was in another Space, in 1 of 2 tries, though the copy accepted
+  it. With the reopen event (`aevt/rapp`) and activation after it, both copies came forward (D29). A closed
+  window wasn't tried with them yet.
 - `LSSetDefaultHandlerForURLScheme` switched `claude://` to the router and back, without a macOS prompt.
 - A newly launched copy took `claude://` back within about 4 seconds. The router could take it again.
 - One connector sign-in worked with the router in place. The only link that arrived was `claude.ai/new`, and it went to
@@ -253,6 +257,9 @@ Read in Claude's code, not tested:
   that has it and click the link again.
 
 A sign-in link is always treated as one, whatever else it holds.
+
+**Showing the copy (D29).** Once the link is sent, the router sends the same process the reopen event and brings it
+forward. If that fails, it says nothing: the link has arrived, and clicking again would open it twice.
 
 Sign-in links are `claude://login/...`, and `claude://claude.ai/` followed by `magic-link`, `sso-callback` or
 `mcp-auth-callback`.

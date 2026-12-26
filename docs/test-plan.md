@@ -53,4 +53,5 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | R13 | `install.sh`, `uninstall.sh` and the launcher ignore the router, and the router ignores Claude's helpers; the list names a copy made elsewhere by its short folder name, or the whole folder if two names match | D22, D25 |
 | R14 | A link to a session goes to the running copy that has it, whichever was used last; none has it → says so and asks, even with one copy; none running → the main Claude only if it has it, else an alert; `local_` elsewhere in a link, or not an ID, changes nothing | D28 |
 | R15 | A copy has a session if its data folder has that file name in either sessions folder; other files and missing folders don't count; the list gives each copy's data folder | D28 |
+| R16 | The copy that got the link is then shown, and only that one; not if sending failed or was canceled; if showing it fails, no alert and no second send | D29 |
 | P1 | No personal details in tracked files or commit authors | |

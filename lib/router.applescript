@@ -87,6 +87,18 @@ on svcSend(p, u)
 	if problem is not missing value then error "not sent"
 end svcSend
 
+-- A link alone can leave the copy behind, if its window is closed or in another Space (D29)
+on svcShow(p)
+	set D to current application's NSAppleEventDescriptor
+	set target to D's descriptorWithProcessIdentifier:(p as integer)
+	-- aevt/rapp, the event macOS sends when the Dock icon of a running app is clicked
+	set e to D's appleEventWithEventClass:1635083896 eventID:1918988400 targetDescriptor:target returnID:-1 transactionID:0
+	e's sendEventWithOptions:131073 |timeout|:5 |error|:(missing value)
+	set a to current application's NSRunningApplication's runningApplicationWithProcessIdentifier:(p as integer)
+	-- 1 + 2: all its windows, and even if another app is in front
+	if a is not missing value then a's activateWithOptions:3
+end svcShow
+
 on svcOpenMain(u)
 	set link to current application's NSURL's URLWithString:u
 	set app_ to current application's NSURL's fileURLWithPath:CLAUDE_APP

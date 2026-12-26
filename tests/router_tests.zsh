@@ -382,3 +382,26 @@ end run'; cat "$ROOT/lib/sessions.applescript" } > "$T/has.applescript"
     "11"$'\t'"$HOME/Library/Application Support/Claude
 12"$'\t'"$d"
 }
+
+test_R16_the_copy_that_got_the_link_is_shown() {
+  local u='claude://claude.ai/new' s='claude://claude.ai/epitaxy/local_01234567-89ab-cdef-0123-456789abcdef'
+  shown() { [[ ! -f $SVC/shown ]] || cat "$SVC/shown" }
+  copies 11 Claude 12 'Claude Work'; svc last 12
+  decide route $u
+  expect_eq "$(shown)" 'show 12 after send 12'
+  copies 11 Claude 12 'Claude Work'; svc last 11; svc has 12
+  decide route $s
+  expect_eq "$(shown)" 'show 12 after send 12'
+  # showing it fails: the link has arrived, so no alert and no second send
+  copies 11 Claude; svc last 11; svc show.fail yes
+  decide route $u
+  expect_eq "$(shown)" 'show 11 after send 11'
+  expect_eq "$(calls)" "send 11 $u"
+  # not sent, or canceled
+  copies 11 Claude; svc last 11; svc send.fail yes
+  decide route $u
+  expect_eq "$(shown)" ''
+  copies 11 Claude 12 'Claude Work'; svc last 11
+  decide route 'claude://login/x'
+  expect_eq "$(shown)" ''
+}

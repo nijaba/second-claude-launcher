@@ -35,6 +35,11 @@ on scl_route(u)
 		my svcSend(copyID of chosen, u)
 	on error
 		my svcAlert("Couldn't open " & what & " in Claude. Click it again.")
+		return
+	end try
+	-- Not a reason to ask for another click: the link has arrived (D29)
+	try
+		my svcShow(copyID of chosen)
 	end try
 end scl_route
 
