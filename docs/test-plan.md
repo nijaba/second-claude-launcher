@@ -2,7 +2,7 @@
 
 Each test's name starts with its ID. Tests run with `HOME` set to a temporary folder and stand-ins for Claude, `ps`,
 `osascript`, `lsregister`, `killall` and `mv`, so they never touch the real apps, data or Dock. `tests/run.zsh` checks
-that every ID here is used and every used ID is here. `<inst>` is `~/.claude-instances/<slug>`.
+that every ID here is used and every used ID is here. `<inst>` is `~/.claude-instances/<slug>`. The temporary `HOME` is resolved with `pwd -P`, as install does.
 
 | ID | Behavior | Design |
 | --- | --- | --- |
@@ -24,14 +24,15 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | I8 | Reinstall keeps the recorded folder, badge, color and icon choice; a new `--data` says where the old data is | D14 |
 | I9 | A name whose slug another name uses, ignoring case, refused (`Work` then `WORK`) | D9 |
 | I10 | Every script passes `zsh -n`; the generated program too | |
-| I11 | `--data` refused: home, `~/.claude` and inside it, the main Claude's data and inside it, their parents, another app's folder, inside it, or containing it; a name that only starts the same is fine | D11 |
-| I12 | Marker only on a folder install created or found empty; a folder with content needs `yes` typed in a terminal, isn't marked, and is refused without a terminal or with another answer; a marker for another slug and a symbolic link are refused | D10 |
+| I11 | `--data` refused, compared by inode or ignoring case (`~/.Claude`, a removed folder typed in another case): home, `~/.claude` and inside it, the main Claude's data and inside it, their parents, another app's folder, inside it, or containing it; a name that only starts the same is fine | D11, D18 |
+| I12 | Marker only on a folder install created or found empty; a folder with content needs `yes` typed in a terminal, isn't marked, and is refused without a terminal or with another answer; a marker for another slug and a symbolic link below the home folder are refused | D10, D17 |
 | I13 | A failed move of the new app puts the old app back unchanged; no temporary folder left | D12 |
 | I14 | Reinstall while that copy runs says to quit and reopen; when `ps` fails it says it couldn't check | D13 |
 | I15 | With `SCL_TEST_TOOLS` set, install and uninstall warn; without it the launcher gets only the real system paths | D15 |
+| I16 | A home folder given through a symbolic link: the real paths are recorded and used, and `--data` under the link's name is accepted | D17 |
 | U1 | Uninstall removes the app, unregisters it, and keeps the data | D5 |
 | U2 | Uninstall refuses an app without the marker key, a running copy, and when `ps` fails | D13 |
-| U3 | `--delete-data` with the name typed deletes the instance folder; another answer removes nothing | D5 |
+| U3 | `--delete-data` with the name typed deletes `desktop/`, `code/` and the marker, then the empty folder; another file in it is kept and named; another answer removes nothing | D5, D19 |
 | U4 | `--delete-data` without a terminal refuses and removes nothing | D5 |
 | U5 | `--delete-data` keeps a folder without our marker, with another slug's marker, or that is a symbolic link (and its target) | D10 |
 | P1 | No personal details in tracked files or commit authors | |

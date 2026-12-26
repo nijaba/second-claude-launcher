@@ -1,6 +1,6 @@
 # Design: second-claude-launcher
 
-Design approved by the owner on 2026-12-26, with the changes of that day's review (D8 to D16).
+Design approved by the owner on 2026-12-26, with the changes of that day's reviews (D8 to D19).
 
 ## What it is
 
@@ -29,6 +29,9 @@ It is unofficial: not made or supported by Anthropic.
 | D13 | If `ps` fails, uninstall refuses: it never assumes the copy is stopped. A reinstall while it runs tells the user to quit and reopen it. | Owner, 2026-12-26 |
 | D14 | A reinstall keeps the recorded data folder, badge text, color and icon choice unless an option changes them. If `--data` changes, it says where the old data still is. | Owner, 2026-12-26 |
 | D15 | When `SCL_TEST_TOOLS` is set, install and uninstall print a clear warning. A normal install writes only the real system paths into the app. | Owner, 2026-12-26 |
+| D17 | Paths are resolved first: the home folder with `pwd -P` (on macOS `/var` and `/tmp` are links), and the real path is what's stored. Symbolic links are refused only in the home folder's subfolders on the way to the data folder, and in the data folder itself. Tests resolve their temporary `HOME` the same way. | Owner, 2026-12-26 |
+| D18 | Folders are compared by device and inode when both exist (Mac disks usually ignore case), and by text ignoring case when neither exists. | Owner, 2026-12-26 |
+| D19 | `--delete-data` deletes only `desktop/`, `code/` and our marker, then the instance folder if it is then empty. Anything else in it is kept, and it says so. | Owner, 2026-12-26 |
 | D16 | windOh: match `.claude-instances/<slug>/` with the final slash. windOh marks only one second Claude. | Owner, 2026-12-26; checked against windOh 0.19.1's code |
 
 ## Commands
@@ -78,8 +81,17 @@ Recorded in `Info.plist`: `SecondClaudeLauncher` (true), `SCLName`, `SCLSlug`, `
 
 ### Folder rules (D10, D11)
 
-`--data DIR` must be an absolute path inside the home folder, written plainly: no `.` or `..` parts, no `//`, no
-trailing `/`, and only letters, digits, spaces and `._-` in it. It is refused if it is, contains, or is inside:
+**Resolving (D17).** The home folder is resolved with `pwd -P`. `--data DIR` must be an absolute path that starts
+with the home folder as given (`$HOME`) or as resolved, written plainly: no `.` or `..` parts, no `//`, no trailing
+`/`, and only letters, digits, spaces and `._-` in it. Its part after the home folder is put after the resolved home
+folder, and that real path is what's checked, recorded and used. Each part of it below the home folder that exists
+must be a folder, not a symbolic link; links above the home folder (such as `/var`) are fine.
+
+**Comparing (D18).** Two folders are the same if both exist and have the same device and inode (`stat -L`), or if
+neither exists and their paths are equal ignoring case. One is inside another if it or one of its parents is the same
+as the other.
+
+The folder is refused if it is, contains, or is inside:
 
 - the home folder itself (it may only be inside it),
 - `~/.claude` (the main Claude Code folder),
@@ -97,7 +109,7 @@ Then:
 - **Exists with content and no marker**: install says it will use the folder as it is and that `--delete-data` will
   never remove it, and asks to type `yes`. Without a terminal it refuses. It is not marked.
 - **Has a marker for another slug**: refused.
-- **A symbolic link**: refused (the whole path is checked, parents included).
+- **A symbolic link** below the home folder: refused (D17).
 - On a reinstall, the recorded folder is accepted without asking.
 
 The launcher makes `desktop/` and `code/` if missing. If the whole instance folder is missing, it creates it and
@@ -147,9 +159,11 @@ print `WARNING: SCL_TEST_TOOLS is set: using stand-in tools from <dir>. This is 
 - Refuses if the app lacks the marker key, if that copy is running, or if `ps` fails (D13).
 - Removes the app (after `lsregister -u`), and prints where the data is kept.
 - `--delete-data`: before removing anything, shows the instance folder and its size and asks the user to type the
-  name. Any other answer removes nothing. Without a terminal it refuses and removes nothing. The folder is deleted only
-  if it is not a symbolic link and holds a marker with this slug; otherwise the app is removed, the folder kept, and
-  it says why.
+  name. Any other answer removes nothing. Without a terminal it refuses and removes nothing.
+- The data is deleted only if the instance folder passes the link rules of D17 and holds a marker with this slug;
+  otherwise the app is removed, the folder kept, and it says why. Then only `desktop/`, `code/` and the marker are
+  deleted (a link there is removed, never followed), and the folder itself if that leaves it empty. Anything else
+  in it is kept and listed (D19).
 
 ## windOh (D16)
 

@@ -29,7 +29,8 @@ fi
 for scl_test in $test_names; do
   id=${${scl_test#test_}%%_*}
   [[ -z $filter || $id == ${filter}* ]] || continue
-  T=$(mktemp -d "${TMPDIR:-/tmp}/scl-test.XXXXXX") || exit 1
+  # resolved as install resolves the home folder: on macOS the temporary folder is under a link (/var)
+  T=$(cd -- "$(mktemp -d "${TMPDIR:-/tmp}/scl-test.XXXXXX")" && pwd -P) || exit 1
   # err_return: a test stops at its first failed check
   if out=$( (setopt err_return; setup_env && $scl_test) 2>&1 ); then
     (( ++pass )); print -r -- "ok    $scl_test"

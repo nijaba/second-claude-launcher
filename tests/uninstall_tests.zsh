@@ -46,6 +46,17 @@ test_U3_delete_data_needs_the_name_typed() {
   in_terminal Work zsh "$ROOT/uninstall.sh" --delete-data Work >/dev/null
   expect_not test -e "$(app_of Work)"
   expect_not test -e "$HOME/.claude-instances/work"
+
+  # something else in the instance folder: only desktop/, code/ and the marker go, and it says what's kept
+  install_app --no-icon Other >/dev/null
+  print -r -- "notes" > "$HOME/.claude-instances/other/my-notes.txt"
+  out=$(in_terminal Other zsh "$ROOT/uninstall.sh" --delete-data Other 2>&1)
+  expect_not test -e "$(app_of Other)"
+  expect_not test -e "$HOME/.claude-instances/other/desktop"
+  expect_not test -e "$HOME/.claude-instances/other/code"
+  expect_not test -e "$HOME/.claude-instances/other/.second-claude-launcher"
+  expect_eq "$(cat "$HOME/.claude-instances/other/my-notes.txt")" notes
+  [[ $out == *"my-notes.txt"* ]] || fail_test "doesn't say what it kept: $out"
 }
 
 test_U4_delete_data_without_a_terminal_refuses() {

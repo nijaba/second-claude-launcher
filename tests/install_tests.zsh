@@ -174,6 +174,19 @@ test_I11_data_folders_that_overlap_are_refused() {
   # and the default instance folder's parent is refused once an instance lives in it
   install_app --no-icon Third >/dev/null
   expect_not install_app --no-icon --data "$(INSTANCES)" Fourth 2>/dev/null
+
+  # compared by inode when the folder exists: another case is the same folder on a disk that ignores case
+  mkdir -p "$HOME/.claude" "$HOME/Library/Application Support/Claude"
+  for dir in "$HOME/.Claude" "$HOME/.CLAUDE/sub" "$HOME/library/application support/claude" \
+             "$HOME/Shared/WORK" "$HOME/shared"; do
+    expect_not install_app --no-icon --data "$dir" Other2 2>/dev/null || { fail_test "accepted: $dir"; return 1 }
+  done
+  # and ignoring case when it doesn't exist (yet, or any more)
+  rm -rf -- "$HOME/.claude" "$HOME/Shared/work"
+  for dir in "$HOME/.Claude" "$HOME/Shared/Work/x"; do
+    expect_not install_app --no-icon --data "$dir" Other2 2>/dev/null || { fail_test "accepted: $dir"; return 1 }
+  done
+  expect_not test -e "$(app_of Other2)"
 }
 
 test_I12_only_folders_it_created_or_found_empty_are_marked() {
@@ -256,4 +269,21 @@ OSASCRIPT=/usr/bin/osascript
 CLAUDE=/Applications/Claude.app/Contents/MacOS/Claude"
   [[ $settings != *"$TOOLS"* && $settings != *SCL_TEST_TOOLS* ]] || fail_test "stand-in paths in: $settings"
   expect_not grep -q SCL_TEST_TOOLS "$ROOT/launcher.zsh" "$ROOT/lib/find.zsh"
+}
+
+test_I16_a_home_folder_given_through_a_link_is_resolved() {
+  real=$HOME
+  ln -s "$real" "$T/homelink"
+  HOME=$T/homelink install_app --no-icon Work >/dev/null
+  expect test -e "$real/Applications/Claude Work.app"
+  expect_eq "$(plist_get Work SCLDataDir)" "$real/.claude-instances/work"
+  expect contains "$(program_of Work work)" "$real/.claude-instances/work/desktop"
+  expect_not contains "$(program_of Work work)" homelink
+
+  HOME=$T/homelink install_app --no-icon --data "$T/homelink/Other/place" Other >/dev/null
+  expect_eq "$(plist_get Other SCLDataDir)" "$real/Other/place"
+
+  # and the launcher, started with either HOME, uses the real folders
+  HOME=$T/homelink launch Work work
+  expect contains "$TOOLS/claude.log" "--user-data-dir=$real/.claude-instances/work/desktop"
 }
