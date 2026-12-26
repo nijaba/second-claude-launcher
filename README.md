@@ -61,7 +61,8 @@ app, off by default, that sends each link to one copy:
 ```
 
 - **With one copy running**, that copy gets the link. With none, your main Claude opens.
-- **With two or more**, the copy you used last gets it. For a sign-in link, it asks which copy; Cancel drops the link.
+- **With two or more**, the copy you used last gets it, and comes forward even if its window was closed. For a sign-in
+  link, it asks which copy; Cancel drops the link.
 - **A link to a Claude Code session** goes to the running copy that has that session. If none has it, it says so and
   asks. It finds out from the names of Claude's session files, and never opens them.
 
@@ -76,7 +77,7 @@ app other than Claude. It never logs or shows a link, as links can hold sign-in 
 - While it has the links, connectors sign in through the browser rather than inside Claude. One was tried, and worked.
 - Don't install it if your organization turned off Claude's links: it would send them anyway.
 - Signing in to the second copy with the main one open was tried once, and worked. Other sign-in methods may differ.
-- *Not tested yet:* whether a link brings back a copy whose window was closed. If not, click its Dock icon.
+- A Claude update could change its links and break this. That isn't tested yet.
 
 ```bash
 ./router.sh status       # is it running, and which app has the links?

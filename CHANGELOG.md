@@ -4,10 +4,12 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 
 ## Unreleased
 
+## 0.2.0 (2026-12-26)
+
 ### Added
 - `router.sh` installs, checks and removes Claude Link Router, an optional app that sends each `claude://` link to the
   copy of Claude used last, and asks which copy a sign-in link is for. A link to a session goes to the copy that has
-  that session.
+  that session. The copy that gets a link comes forward, also from another Space or with its window closed.
 - Starting a copy also starts the link router if it is installed but not running.
 
 ### Changed

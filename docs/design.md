@@ -200,7 +200,7 @@ Tested on a real Mac with two copies running, using a throwaway router:
 - A link sent as a `GURL/GURL` Apple event to a process ID opened in that copy, whichever was in front.
 - A link alone didn't bring forward a copy whose window was in another Space, in 1 of 2 tries, though the copy accepted
   it. With the reopen event (`aevt/rapp`) and activation after it, both copies came forward (D29). A closed
-  window wasn't tried with them yet.
+  window came back on both copies too.
 - `LSSetDefaultHandlerForURLScheme` switched `claude://` to the router and back, without a macOS prompt.
 - A newly launched copy took `claude://` back within about 4 seconds. The router could take it again.
 - One connector sign-in worked with the router in place. The only link that arrived was `claude.ai/new`, and it went to
