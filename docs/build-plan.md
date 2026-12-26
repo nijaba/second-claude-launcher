@@ -22,7 +22,7 @@ Work on one phase at a time; tick items as they pass.
 - [x] Fresh clone installs with one command (temporary HOME, stand-in tools)
 
 ## Phase 4: publish (each step asked first)
-- [ ] Create the GitHub repo, push, make it public
+- [x] Create the GitHub repo, push, make it public
 - [ ] windOh README: link here instead of the Automator script (separate PR)
 - [ ] CI on a macOS runner (actions pinned by SHA, at least 14 days old), if the owner wants it
 - [ ] Final commands for the blog post
