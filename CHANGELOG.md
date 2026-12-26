@@ -4,6 +4,10 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 
 ## Unreleased
 
+### Changed
+- README: the first sign-in and windOh's "App that starts it" (⌃⌥⌘2 opening the copy) are now tested, so their
+  not-tested marks are gone.
+
 ## 0.1.0 (2026-12-26)
 
 ### Added

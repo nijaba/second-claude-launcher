@@ -35,8 +35,6 @@ icon, it never starts a second copy on the same data.
 
 ## First sign-in
 
-*(Not tested yet.)*
-
 1. Quit your other Claude first: sign-in links (`claude://`) can open in the wrong copy.
 2. Open `Claude Work` and sign in with the other account.
 3. Check the email in the account menu, then reopen your other Claude.
@@ -60,10 +58,10 @@ with a colored border and a label. Tested with windOh 0.19.1. In windOh's Extras
 
 - **Its data folder:** `.claude-instances/work/`, with the final slash, so that `work2` doesn't match.
 - **Label:** a name such as `Work`.
-- **App that starts it:** `Claude Work`. *(Not tested.)*
+- **App that starts it:** `Claude Work`. Then ⌃⌥⌘2 opens it when it isn't running.
 
 Tested with a copy named Test and `.claude-instances/test/`: its window got the border and the other second Claude's
-didn't.
+didn't. Tested with a copy named Work: ⌃⌥⌘2 opened it when it wasn't running.
 
 ## Limits
 
