@@ -1,0 +1,95 @@
+# second-claude-launcher
+
+Makes a small Mac app, such as `Claude Work`, that runs a second copy of the Claude desktop app with its own
+account, its own data and its own Dock icon. Your usual Claude keeps running as it is, and `Claude.app` is never
+copied or changed.
+
+**Unofficial:** not made or supported by Anthropic.
+
+## Requirements
+
+- macOS. Tested on macOS 27.3 with Claude 20.3155.1.
+- Claude installed in `/Applications/Claude.app`.
+- Nothing else: the scripts use zsh and tools that come with macOS.
+
+## Install
+
+```bash
+git clone https://github.com/nijaba/second-claude-launcher.git
+cd second-claude-launcher
+./install.sh Work
+```
+
+- The app goes in `~/Applications/Claude Work.app`. Its icon is Claude's with a "C2" badge, made on your Mac.
+- Its data goes in `~/.claude-instances/work/`: `desktop/` for the app, `code/` for the Code tab's settings.
+- The name is 1 to 30 letters and digits.
+
+Open it from `~/Applications`. While it runs it has its own Dock icon; to keep it there, Control-click that icon and
+choose Options > Keep in Dock. *(Keep in Dock not tested.)*
+
+Clicking its icon while it runs brings its window forward, also after you closed the window. It never starts a second
+copy on the same data.
+
+## First sign-in
+
+*(Not tested yet.)*
+
+1. Quit your other Claude first: sign-in links (`claude://`) can open in the wrong copy.
+2. Open `Claude Work` and sign in with the other account.
+3. Check the email in the account menu, then reopen your other Claude.
+
+## Options
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `--badge TEXT` | `C2` | Badge text, 1 to 3 letters or digits |
+| `--color #RRGGBB` | `#009E94` | Badge color |
+| `--data FOLDER` | `~/.claude-instances/<name>` | Its data folder, inside your home folder. A folder that already has files must be confirmed, and is then never deleted by uninstall |
+| `--no-icon` / `--icon` | icon on | Use the generic app icon, or the badged icon again |
+| `--no-dock-restart` | | When an update changes the icon, don't restart the Dock to show it |
+
+Run `./install.sh --help` for details.
+
+## windOh
+
+In windOh's Extras, under Second Claude:
+
+- **Its data folder:** `.claude-instances/work/`, with the final slash, so that `work2` doesn't match.
+- **App that starts it:** `Claude Work`. *(Not tested.)*
+
+Tested with a copy named Test and `.claude-instances/test/`: its window got the border and the other second Claude's
+didn't.
+
+## Limits
+
+- **After a Claude update**, quit the second copy and reopen it from its own icon. Otherwise it can lose its icon and
+  its separate Code folder. *(Not tested.)*
+- **Not a sandbox:** both copies run as the same macOS user and can read each other's files.
+- **windOh marks only one second Claude.**
+
+## Update and uninstall
+
+To update, run `git pull`, then `./install.sh Work` again. It keeps the data and your earlier options. If that copy is
+running, it tells you to quit it and reopen it.
+
+```bash
+./uninstall.sh Work
+```
+
+This removes the app and keeps the data. It refuses while that copy is running. It prints the exact command that
+deletes the data:
+
+```bash
+./uninstall.sh --delete-data Work
+```
+
+You type the name to confirm. It deletes only `desktop/`, `code/` and its own marker file, then the folder if nothing
+else is in it. It never deletes a folder it didn't create (or find empty), or one a running Claude is using. If you
+installed with `--data`, add the same `--data FOLDER`.
+
+## Credit and licence
+
+The idea of a launcher that becomes Claude with `exec`, so that Claude gets the launcher's Dock icon, comes from
+[liyezhou/claude-desktop-two-accounts-mac](https://github.com/liyezhou/claude-desktop-two-accounts-mac).
+
+MIT licence: see [LICENSE](LICENSE).

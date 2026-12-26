@@ -20,7 +20,7 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | I4 | Reinstall updates the program and keeps files in the data folders | D5 |
 | I5 | Refuses to overwrite an app without the marker key; leaves it unchanged | |
 | I6 | Claude.app missing → refused | |
-| I7 | `--data`, `--badge`, `--color`, `--no-icon` respected; bad values refused; the icon is drawn with the badge and color | |
+| I7 | `--data`, `--badge`, `--color`, `--no-icon` respected; bad values refused; the icon is drawn with the badge and color; no picture drawn → stops before resizing, nothing changed | |
 | I8 | Reinstall keeps the recorded folder, badge, color and icon choice; a new `--data` says where the old data is | D14 |
 | I9 | A name whose slug another name uses, ignoring case, refused (`Work` then `WORK`) | D9 |
 | I10 | Every script passes `zsh -n`; the generated program too | |

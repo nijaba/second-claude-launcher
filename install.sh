@@ -190,6 +190,7 @@ if [[ $icon == true ]]; then
   png=$stage/icon.png set=$stage/AppIcon.iconset
   "$OSASCRIPT" -l JavaScript "$HERE/lib/icon.js" "$CLAUDE_APP" "$png" "$badge" "$color" >/dev/null ||
     die "Could not draw the icon. Try again, or use --no-icon."
+  [[ -s $png ]] || die "Could not draw the icon (no picture came out). Try again, or use --no-icon."
   /bin/mkdir -p -- "$set"
   for s in 16 32 128 256 512; do
     /usr/bin/sips -z $s $s "$png" --out "$set/icon_${s}x${s}.png" >/dev/null &&

@@ -106,6 +106,12 @@ test_I7_options_are_respected_and_bad_values_refused() {
     expect_not test -e "$(app_of Other)"
   done
 
+  # osascript says it drew the icon, but no picture came out: stopped there, with nothing changed
+  expect_not install_app Blank 2>"$T/err"
+  expect contains "$T/err" "Could not draw the icon"
+  expect_not contains "$T/err" "sips"
+  expect_not test -e "$(app_of Blank)"
+
   # the icon: drawn by the real osascript with the badge and color asked for
   : > "$TOOLS/osa.real"
   install_app --badge W --color '#112233' Icon >/dev/null
