@@ -1,0 +1,5 @@
+*.local.md
+*.local
+.claude/
+.DS_Store
+/tmp/
