@@ -1,5 +1,5 @@
--- The link router's applet. router.sh puts this after its "use" lines and settings (OSASCRIPT, ROUTER_ID, CLAUDE_APP)
--- and adds lib/route.applescript, which chooses the copy. It keeps no log, and never shows a link or passes one to
+-- The link router's applet. router.sh puts this after its "use" lines and settings (OSASCRIPT, ROUTER_ID, CLAUDE_APP,
+-- MAIN_DATA) and adds lib/route.applescript, which chooses the copy, and lib/sessions.applescript. It keeps no log, and never shows a link or passes one to
 -- another program: a link can hold a sign-in code (design D26).
 
 property lastUsed : ""
@@ -43,6 +43,16 @@ end resource
 on svcCopies()
 	return my scl_parse_copies(do shell script "/bin/zsh -f " & my resource("copies.zsh"))
 end svcCopies
+
+-- Whether the copy with that process ID has that session
+on svcHas(sid, p)
+	set folders to my scl_parse_copies(do shell script "/bin/zsh -f " & my resource("copies.zsh") & " folders")
+	return my scl_folder_has(my scl_name_of(p, folders), sid)
+end svcHas
+
+on svcMainHas(sid)
+	return my scl_folder_has(MAIN_DATA, sid)
+end svcMainHas
 
 on svcLast()
 	return lastUsed

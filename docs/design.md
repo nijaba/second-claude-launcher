@@ -41,6 +41,7 @@ It is unofficial: not made or supported by Anthropic.
 | D25 | A link goes to the most recently used copy. With two or more copies running, it asks which one gets a sign-in link. | Owner, 2026-12-26 |
 | D26 | It never logs, stores or shows a link, nor passes one to another program: links can hold sign-in codes. | Owner, 2026-12-26 |
 | D27 | If the link router is installed, the launcher makes sure it is running each time its program runs, so when that copy is started. For a copy already open, macOS may only bring it forward without running the program. It never installs it, and starts Claude all the same if the router can't be started. | Owner, 2026-12-26 |
+| D28 | A link that names a session (`local_` and an ID) goes to the running copy that has that session's file. If none has it, the router says so and asks. It looks only at file names, never in the files. | Owner, 2026-12-26 |
 
 ## Commands
 
@@ -241,6 +242,17 @@ Read in Claude's code, not tested:
    If two copies would get the same name, those with a data folder show the whole folder instead. The most recently
    used one is the default. Cancel drops the link.
 5. **Two or more, any other link:** the most recently used copy gets it.
+
+**Links to a session (D28).** A session lives in one copy, so these don't follow steps 2 to 5. The link names it as
+`local_` and an ID, as a part of its path or as `session=` in its query. The copy that has it is the one with a file
+`local_<ID>.json` two folders down in `claude-code-sessions` or `local-agent-mode-sessions`, in its data folder.
+
+- A running copy has it: that copy gets the link, whichever was used last.
+- No running copy has it: the dialog says so and asks which copy to use, even if only one is running.
+- None running: `Claude.app` opens the link if the main copy has the session. If not, an alert says to open the copy
+  that has it and click the link again.
+
+A sign-in link is always treated as one, whatever else it holds.
 
 Sign-in links are `claude://login/...`, and `claude://claude.ai/` followed by `magic-link`, `sso-callback` or
 `mcp-auth-callback`.

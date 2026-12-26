@@ -24,6 +24,14 @@ end svcLast
 on svcFront(pids)
 	return (my answer("front")) as text
 end svcFront
+-- has: the process IDs, one per line, of the copies that have the session; mainhas: there if the main copy has it
+on svcHas(sid, p)
+	my said("look for " & sid & " in " & p)
+	return p is in paragraphs of (my answer("has"))
+end svcHas
+on svcMainHas(sid)
+	return my answer("mainhas") is not ""
+end svcMainHas
 on svcAsk(what, theNames, theDefault)
 	set AppleScript's text item delimiters to "|"
 	set t to theNames as text

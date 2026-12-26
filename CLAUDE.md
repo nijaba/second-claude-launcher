@@ -39,6 +39,7 @@ lib/common.zsh   shared by install, uninstall and router.sh: tool paths, name ru
 lib/find.zsh     finds the running copy for a data folder; also copied into the launcher
 lib/icon.js      draws the badged icon (JavaScript for Automation)
 lib/router.applescript, route.applescript   the router's applet, and its choice of a copy
+lib/sessions.applescript                    whether a copy has a session, by file name only
 lib/router.js, copies.zsh                   what the router asks macOS; its list of running copies
 tests/           run.zsh, stand-ins for Claude, ps, osascript, lsregister, killall, launchctl and mv; answer.exp types answers
 ```

@@ -1,5 +1,6 @@
 # Prints the running copies of Claude, one "process ID<tab>name" per line. Fails if ps does.
-# router.sh puts before it: #!/bin/zsh and its settings (PS, APPS). The name is Claude for the main copy, the app's
+# With the argument folders, it prints each one's data folder instead of its name.
+# router.sh puts before it: #!/bin/zsh and its settings (PS, APPS, MAIN_DATA). The name is Claude for the main copy, the app's
 # name for one made by install.sh, or else the short name of its data folder. Copies that would share a name, ignoring
 # case as AppleScript does, show their whole folder.
 list=$("$PS" -xww -o pid=,comm=) || exit 1
@@ -30,6 +31,10 @@ for p in ${(f)"$(print -r -- "$list" | /usr/bin/awk '/\/Contents\/MacOS\/Claude$
 done
 
 for p in $pids; do
+  if [[ ${1:-} == folders ]]; then
+    print -r -- "$p"$'\t'"${folders[$p]:-$MAIN_DATA}"
+    continue
+  fi
   name=$names[$p]
   (( seen[${(L)name}] > 1 )) && [[ -n $folders[$p] ]] && name=$folders[$p]
   print -r -- "$p"$'\t'"$name"

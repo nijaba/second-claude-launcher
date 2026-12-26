@@ -317,3 +317,68 @@ test_R13_copies_and_the_router_do_not_mix() {
   : > "$TOOLS/ps.fail"
   expect_not zsh "$list" 2>/dev/null
 }
+
+test_R14_a_session_link_goes_to_the_copy_that_has_it() {
+  local id=local_01234567-89ab-cdef-0123-456789abcdef u
+  for u in "claude://claude.ai/epitaxy/$id" "claude://code/$id?x=1" "claude://code/continue?a=b&session=$id#c"; do
+    copies 11 Claude 12 'Claude Work'; svc last 11; svc has 12
+    decide route "$u"
+    expect_eq "$(grep -v '^look for' "$SVC/calls")" "send 12 $u" || return 1
+    expect contains "$SVC/calls" "look for $id in 12" || return 1
+  done
+  u="claude://claude.ai/epitaxy/$id"
+  # no running copy has it
+  copies 11 Claude 12 'Claude Work'; svc last 11; svc choice 'Claude Work'
+  decide route $u
+  expect_eq "$(grep -v '^look for' "$SVC/calls")" "ask [Claude|Claude Work] default [Claude] about a link to a session that no running copy has
+send 12 $u"
+  copies 11 Claude; svc last 11
+  decide route $u
+  expect_eq "$(grep -v '^look for' "$SVC/calls")" "ask [Claude] default [Claude] about a link to a session that no running copy has"
+  # nothing running
+  copies; svc mainhas yes
+  decide route $u
+  expect_eq "$(calls)" "openmain $u"
+  copies
+  decide route $u
+  [[ "$(calls)" == "alert "*"session"* && "$(calls)" != *01234567* ]] || fail_test "none running: $(calls)"
+  # not a session's ID, or only text in the link: the last used copy, without looking
+  for u in "claude://claude.ai/new?q=$id" 'claude://claude.ai/epitaxy/local_../../x' "claude://claude.ai/epitaxy/${id}0" \
+           'claude://claude.ai/epitaxy/local_0123456789abcdef0123456789abcdef0123' 'claude://claude.ai/local_sessions/new'; do
+    copies 11 Claude 12 'Claude Work'; svc last 11; svc has 12
+    decide route "$u"
+    expect_eq "$(calls)" "send 11 $u" || return 1
+  done
+  # a sign-in link stays one
+  copies 11 Claude 12 'Claude Work'; svc last 11; svc has 12
+  decide route "claude://claude.ai/mcp-auth-callback/sdk?session=$id"
+  [[ "$(calls)" == "ask "*"about a sign-in link" ]] || fail_test "sign-in: $(calls)"
+}
+
+test_R15_a_copy_has_a_session_if_its_folder_has_the_file() {
+  local id=local_01234567-89ab-cdef-0123-456789abcdef d="$HOME/My Data/desktop"
+  has() {
+    { print -r -- 'use framework "Foundation"
+use scripting additions
+on run argv
+	return my scl_folder_has(item 1 of argv, item 2 of argv)
+end run'; cat "$ROOT/lib/sessions.applescript" } > "$T/has.applescript"
+    /usr/bin/osascript "$T/has.applescript" "$1" "$2"
+  }
+  expect_eq "$(has "$d" $id)" false
+  mkdir -p "$d/claude-code-sessions/a/b" "$d/local-agent-mode-sessions/c/e"
+  : > "$d/claude-code-sessions/a/b/${id}0.json"; : > "$d/claude-code-sessions/$id.json"; : > "$d/claude-code-sessions/file"
+  expect_eq "$(has "$d" $id)" false
+  : > "$d/claude-code-sessions/a/b/$id.json"
+  expect_eq "$(has "$d" $id)" true
+  rm "$d/claude-code-sessions/a/b/$id.json"; : > "$d/local-agent-mode-sessions/c/e/$id.json"
+  expect_eq "$(has "$d" $id)" true
+
+  # each running copy's data folder
+  router install >/dev/null 2>&1
+  add_proc 11 "$(CLAUDE_BIN)" "$(CLAUDE_BIN)"
+  add_proc 12 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$d --flag"
+  expect_eq "$(zsh "$(ROUTER_APP)/Contents/Resources/copies.zsh" folders)" \
+    "11"$'\t'"$HOME/Library/Application Support/Claude
+12"$'\t'"$d"
+}

@@ -38,6 +38,7 @@ program="$app/Contents/MacOS/applet"
 agents=$REAL_HOME/Library/LaunchAgents
 agent=$agents/$ROUTER_ID.plist
 domain=gui/$UID
+main_data="$REAL_HOME/Library/Application Support/Claude"
 
 links_go_to() { "$OSASCRIPT" -l JavaScript "$HERE/lib/router.js" get }
 give_links_to() { "$OSASCRIPT" -l JavaScript "$HERE/lib/router.js" set "$1" >/dev/null }
@@ -132,7 +133,8 @@ as_text() { local s=${1//\\/\\\\}; print -r -- "\"${s//\"/\\\"}\"" }    # as an 
   print -r -- "property OSASCRIPT : $(as_text "$OSASCRIPT")"
   print -r -- "property ROUTER_ID : $(as_text "$ROUTER_ID")"
   print -r -- "property CLAUDE_APP : $(as_text "$CLAUDE_APP")"
-  cat -- "$HERE/lib/router.applescript" "$HERE/lib/route.applescript"
+  print -r -- "property MAIN_DATA : $(as_text "$main_data")"
+  cat -- "$HERE/lib/router.applescript" "$HERE/lib/route.applescript" "$HERE/lib/sessions.applescript"
 } > "$stage/router.applescript" || die "Could not write the router's program."
 # It reports its signing on stderr even when all is well: shown only if it fails
 said=$(/usr/bin/osacompile -s -o "$new" "$stage/router.applescript" 2>&1) ||
@@ -142,6 +144,7 @@ said=$(/usr/bin/osacompile -s -o "$new" "$stage/router.applescript" 2>&1) ||
   print -r -- '#!/bin/zsh'
   print -r -- "PS=${(q-)PS}"
   print -r -- "APPS=${(q-)apps}"
+  print -r -- "MAIN_DATA=${(q-)main_data}"
   cat -- "$HERE/lib/copies.zsh"
 } > "$new/Contents/Resources/copies.zsh" && /bin/cp -- "$HERE/lib/router.js" "$new/Contents/Resources/router.js" ||
   die "Could not build the app."

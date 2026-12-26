@@ -6,7 +6,8 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 
 ### Added
 - `router.sh` installs, checks and removes Claude Link Router, an optional app that sends each `claude://` link to the
-  copy of Claude used last, and asks which copy a sign-in link is for.
+  copy of Claude used last, and asks which copy a sign-in link is for. A link to a session goes to the copy that has
+  that session.
 - Starting a copy also starts the link router if it is installed but not running.
 
 ### Changed
