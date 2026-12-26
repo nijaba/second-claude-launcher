@@ -7,6 +7,7 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 ### Added
 - `router.sh` installs, checks and removes Claude Link Router, an optional app that sends each `claude://` link to the
   copy of Claude used last, and asks which copy a sign-in link is for.
+- Starting a copy also starts the link router if it is installed but not running.
 
 ### Changed
 - README: the first sign-in and windOh's "App that starts it" (⌃⌥⌘2 opening the copy) are now tested, so their

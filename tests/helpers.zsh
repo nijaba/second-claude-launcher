@@ -63,6 +63,7 @@ dir=${0:A:h}
 case $1 in
   bootstrap) [[ -f $dir/launchctl.fail ]] && exit 5; : > "$dir/agent" ;;
   bootout) [[ -f $dir/agent ]] || exit 3; [[ -f $dir/bootout.fail ]] && exit 5; rm -f "$dir/agent" ;;
+  kickstart) [[ -f $dir/agent ]] || exit 113; : > "$dir/agent" ;;
   print) [[ -f $dir/agent ]] || exit 113; print "	state = ${$(cat "$dir/agent"):-running}" ;;
 esac
 exit 0

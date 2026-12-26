@@ -32,7 +32,7 @@ scl_tools() {
 # The settings block at the top of an app's program: scl_launcher_settings <name> <slug> <instance folder>
 scl_launcher_settings() {
   local name="Claude $1" slug=$2 data=$3
-  local desktop=$data/desktop code=$data/code
+  local desktop=$data/desktop code=$data/code router=$SCL_BUNDLE_PREFIX.link-router
   print -r -- "NAME=${(q-)name}"
   print -r -- "SLUG=${(q-)slug}"
   print -r -- "DATA=${(q-)data}"
@@ -40,6 +40,9 @@ scl_launcher_settings() {
   print -r -- "CODE=${(q-)code}"
   print -r -- "PS=${(q-)PS}"
   print -r -- "OSASCRIPT=${(q-)OSASCRIPT}"
+  print -r -- "LAUNCHCTL=${(q-)LAUNCHCTL}"
+  print -r -- "ROUTER_ID=$router"
+  print -r -- "ROUTER_AGENT=${(q-)REAL_HOME}/Library/LaunchAgents/$router.plist"
   print -r -- "CLAUDE=${(q-)CLAUDE}"
 }
 

@@ -40,6 +40,7 @@ It is unofficial: not made or supported by Anthropic.
 | D24 | It stays running and starts at login, through a LaunchAgent, because Claude takes `claude://` back when its main window loads. It only takes the links back from Claude, never from another app. | Owner, 2026-12-26 |
 | D25 | A link goes to the most recently used copy. With two or more copies running, it asks which one gets a sign-in link. | Owner, 2026-12-26 |
 | D26 | It never logs, stores or shows a link, nor passes one to another program: links can hold sign-in codes. | Owner, 2026-12-26 |
+| D27 | If the link router is installed, the launcher makes sure it is running each time its program runs, so when that copy is started. For a copy already open, macOS may only bring it forward without running the program. It never installs it, and starts Claude all the same if the router can't be started. | Owner, 2026-12-26 |
 
 ## Commands
 
@@ -145,13 +146,15 @@ writes the marker, since it made it.
 
 1. Make the instance folder (with the marker), `desktop/` and `code/` as needed; on failure show an alert (via
    `osascript`) and stop.
-2. List processes with `ps`; keep those whose program path ends in `/Contents/MacOS/Claude` (the app, not its
+2. If the link router's LaunchAgent is there, ask `launchctl` to start the router if it isn't running (D27). A failure
+   is ignored.
+3. List processes with `ps`; keep those whose program path ends in `/Contents/MacOS/Claude` (the app, not its
    helpers); pick the one whose command line contains `--user-data-dir=<desktop>` followed by a space or the end.
    So `work` never matches `work2`, and the main Claude (no `--user-data-dir`) is never matched. If `ps` fails, an
    alert says so and nothing starts.
-3. Found: send it a reopen (`aevt/rapp`) event and activate it; exit. On failure, an alert says to click its Dock
+4. Found: send it a reopen (`aevt/rapp`) event and activate it; exit. On failure, an alert says to click its Dock
    icon.
-4. Not found: if `Claude.app` is missing, an alert says so. Otherwise `exec` Claude as in D1.
+5. Not found: if `Claude.app` is missing, an alert says so. Otherwise `exec` Claude as in D1.
 
 ### Tool paths and tests (D15)
 

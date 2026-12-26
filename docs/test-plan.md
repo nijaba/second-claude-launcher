@@ -14,6 +14,7 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | L6 | Claude.app missing → alert, exit non-zero, nothing exec'd | |
 | L7 | `ps` fails → alert, nothing exec'd | D13 |
 | L8 | Reopen fails → alert telling to click the Dock icon | |
+| L9 | Link router installed: the app's program starts it if it was stopped or not loaded, also when that copy is already running; not installed: nothing; can't be started: Claude opens all the same | D27 |
 | I1 | Install makes the app (bundle ID, name, program, recorded settings), `<inst>/desktop`, `<inst>/code` and a marker holding the slug; registers it; no Dock restart | D8, D10 |
 | I2 | Names other than 1 to 30 ASCII letters and digits refused, nothing created | D9 |
 | I3 | Valid names: case kept in the app name, lowercase slug; 30 characters accepted | D9 |

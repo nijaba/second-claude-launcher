@@ -73,12 +73,15 @@ app other than Claude. It never logs or shows a link, as links can hold sign-in 
 - While it has the links, connectors sign in through the browser rather than inside Claude. One was tried, and worked.
 - Don't install it if your organization turned off Claude's links: it would send them anyway.
 - *Not tested yet:* signing in to an account with the router on, links clicked in a browser or in Mail, a link with no
-  Claude running, starting after a restart of the Mac, and windOh beside it.
+  Claude running, starting after a restart of the Mac, and windOh's border beside it (its shortcuts work).
 
 ```bash
 ./router.sh status       # is it running, and which app has the links?
 ./router.sh uninstall    # gives the links back to Claude and removes it
 ```
+
+Starting a copy from its own icon also starts the router if it is installed but not running. For a copy made before this
+was added, run `./install.sh <Name>` again.
 
 After `git pull`, run `./router.sh install` again to update it. `install.sh` and `uninstall.sh` don't touch it.
 
