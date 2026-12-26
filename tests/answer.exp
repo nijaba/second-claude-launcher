@@ -1,0 +1,11 @@
+# Runs a command in a pseudo-terminal and answers its "Type ...: " prompt with $SCL_ANSWER; exits with its status.
+# expect ships with macOS. Used only by the tests.
+set timeout 20
+spawn -noecho {*}$argv
+expect {
+  -re {Type [^\r\n]*: $} { send -- "$env(SCL_ANSWER)\r"; exp_continue }
+  timeout { puts "answer.exp: timed out"; exit 99 }
+  eof
+}
+lassign [wait] pid spawnid oserr status
+exit $status

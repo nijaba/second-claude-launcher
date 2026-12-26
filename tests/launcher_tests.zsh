@@ -55,6 +55,14 @@ test_L4_similar_folder_name_is_not_the_same_copy() {
   launch Work2 work2
   expect contains "$TOOLS/claude.log" "--user-data-dir=$(DESK work2)"
   expect_not contains "$TOOLS/osa.log" "JavaScript"
+
+  # a folder whose path only starts with its own, from another kind of setup, isn't it either
+  rm -f -- "$TOOLS/claude.log"
+  : > "$TOOLS/procs"
+  add_proc 400 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$(DESK work)-old"
+  launch Work work
+  expect contains "$TOOLS/claude.log" "--user-data-dir=$(DESK work)"
+  expect_not contains "$TOOLS/osa.log" "JavaScript"
 }
 
 test_L5_helper_with_same_folder_is_ignored() {

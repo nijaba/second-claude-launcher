@@ -37,7 +37,7 @@ launcher.zsh     body of the app's program (install adds its settings and lib/fi
 lib/common.zsh   shared by install and uninstall: tool paths, name rules, plist reads
 lib/find.zsh     finds the running copy for a data folder; also copied into the launcher
 lib/icon.js      draws the badged icon (JavaScript for Automation)
-tests/           run.zsh and stand-ins for Claude, ps, osascript, lsregister and killall
+tests/           run.zsh, stand-ins for Claude, ps, osascript, lsregister, killall and mv; answer.exp types answers
 ```
 
 ## Rules that must always hold

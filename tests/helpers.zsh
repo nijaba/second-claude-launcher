@@ -72,5 +72,5 @@ expect() { "$@" || fail_test "expected: $*" }
 expect_not() { ! "$@" || fail_test "expected not: $*" }
 expect_eq() { [[ $1 == $2 ]] || fail_test "expected '$2', got '$1'" }
 contains() { grep -qF -- "$2" "$1" 2>/dev/null }
-# Runs a command in a pseudo-terminal with the given text as typed input
-in_terminal() { local input=$1; shift; print -r -- "$input" | script -q /dev/null "$@" }
+# in_terminal <answer> <command...>: runs it in a pseudo-terminal and types the answer at its "Type ...: " prompt
+in_terminal() { SCL_ANSWER=$1 /usr/bin/expect -f "$ROOT/tests/answer.exp" -- "${@:2}" </dev/null }

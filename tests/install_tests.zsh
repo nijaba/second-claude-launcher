@@ -146,6 +146,8 @@ test_I9_same_slug_under_another_name_is_refused() {
   # an app under another file name with the same slug (as on a case-sensitive disk) is found too
   mv "$(app_of Work)" "$HOME/Applications/Renamed.app"
   expect_not install_app --no-icon WoRk 2>/dev/null
+  # also with a folder of its own, so it's the name that is refused
+  expect_not install_app --no-icon --data "$HOME/Elsewhere" WoRk 2>/dev/null
   expect_not test -e "$(app_of WoRk)"
 }
 
