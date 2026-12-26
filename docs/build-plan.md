@@ -3,7 +3,7 @@
 Work on one phase at a time; tick items as they pass.
 
 ## Phase 1: tests and scripts
-- [ ] Project files: CLAUDE.md, README stub, .gitignore, CHANGELOG, LICENSE (after D6), CONTRIBUTING, SECURITY
+- [x] Project files: CLAUDE.md, README stub, .gitignore, CHANGELOG, LICENSE (after D6), CONTRIBUTING, SECURITY
 - [x] docs/test-plan.md and the test runner (`tests/run.zsh`), with stand-ins for Claude, ps, osascript, lsregister, killall, mv
 - [x] Tests land first and fail for the right reason
 - [x] `launcher.zsh`, `install.sh`, `uninstall.sh`, `lib/` until all tests pass (30 pass)
@@ -11,7 +11,7 @@ Work on one phase at a time; tick items as they pass.
 
 ## Phase 2: docs
 - [x] README: what it is, install, first sign-in, windOh settings, limits, uninstall, credit
-- [x] docs/admin-guide.md is the README's troubleshooting section (no server to run): one file, not two
+- [x] No docs/admin-guide.md (no server to run): the README's Limits section covers known problems
 
 ## Phase 3: real-app check (owner told before any Dock restart or Claude quit)
 - [x] Install "Test" (default folder, as the owner approved)
