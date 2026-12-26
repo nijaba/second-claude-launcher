@@ -234,7 +234,9 @@ Read in Claude's code, not tested:
 2. **None running:** open the link with `Claude.app`, as macOS would without the router.
 3. **One running:** it gets the link.
 4. **Two or more, sign-in link:** ask. The dialog names each copy: "Claude" for the main one, "Claude Work" for one made
-   here, or the data folder for any other. The most recently used one is the default. Cancel drops the link.
+   here, or for any other the short name of its data folder: the last part, or the one before it if that is `desktop`.
+   If two copies would get the same name, those with a data folder show the whole folder instead. The most recently
+   used one is the default. Cancel drops the link.
 5. **Two or more, any other link:** the most recently used copy gets it.
 
 Sign-in links are `claude://login/...`, and `claude://claude.ai/` followed by `magic-link`, `sso-callback` or

@@ -134,7 +134,9 @@ as_text() { local s=${1//\\/\\\\}; print -r -- "\"${s//\"/\\\"}\"" }    # as an 
   print -r -- "property CLAUDE_APP : $(as_text "$CLAUDE_APP")"
   cat -- "$HERE/lib/router.applescript" "$HERE/lib/route.applescript"
 } > "$stage/router.applescript" || die "Could not write the router's program."
-/usr/bin/osacompile -s -o "$new" "$stage/router.applescript" || die "Could not build the router; nothing was changed."
+# It reports its signing on stderr even when all is well: shown only if it fails
+said=$(/usr/bin/osacompile -s -o "$new" "$stage/router.applescript" 2>&1) ||
+  die "Could not build the router; nothing was changed. $said"
 
 {
   print -r -- '#!/bin/zsh'

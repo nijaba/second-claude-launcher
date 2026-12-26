@@ -51,6 +51,37 @@ icon, it never starts a second copy on the same data.
 
 Run `./install.sh --help` for details.
 
+## Link router (optional)
+
+macOS sees both copies as the same app, so a `claude://` link can open in the wrong one. `Claude Link Router` is a small
+app, off by default, that sends each link to one copy:
+
+```bash
+./router.sh install
+```
+
+- **With one copy running**, that copy gets the link. With none, your main Claude opens.
+- **With two or more**, the copy you used last gets it. For a sign-in link, it asks which copy; Cancel drops the link.
+
+It has no window or Dock icon, and starts at login: macOS may say that a background item was added. Claude takes the
+links back each time it starts, so the router checks every 2 seconds and takes them again. It never takes them from an
+app other than Claude. It never logs or shows a link, as links can hold sign-in codes.
+
+**Limits**
+
+- It can't tell which account a link is for. A link meant for one opens in the other if you used that copy last.
+- While it has the links, connectors sign in through the browser rather than inside Claude. One was tried, and worked.
+- Don't install it if your organization turned off Claude's links: it would send them anyway.
+- *Not tested yet:* signing in to an account with the router on, links clicked in a browser or in Mail, a link with no
+  Claude running, starting after a restart of the Mac, and windOh beside it.
+
+```bash
+./router.sh status       # is it running, and which app has the links?
+./router.sh uninstall    # gives the links back to Claude and removes it
+```
+
+After `git pull`, run `./router.sh install` again to update it. `install.sh` and `uninstall.sh` don't touch it.
+
 ## windOh
 
 [windOh](https://github.com/nijaba/windOh) is an optional window manager that can mark the second Claude's windows

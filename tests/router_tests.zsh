@@ -295,6 +295,7 @@ test_R13_copies_and_the_router_do_not_mix() {
   add_proc 12 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$d/work/desktop"
   add_proc 13 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$HOME/My Data/play/desktop --flag"
   add_proc 14 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$d/work2/desktop --flag"
+  add_proc 16 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$HOME/Old Copies/mine --flag"
   add_proc 15 "$TOOLS/Claude.app/Contents/Frameworks/Claude Helper.app/Contents/MacOS/Claude Helper" \
     "Claude Helper --user-data-dir=$d/work/desktop"
   list=$(ROUTER_APP)/Contents/Resources/copies.zsh
@@ -302,7 +303,15 @@ test_R13_copies_and_the_router_do_not_mix() {
   expect_eq "$(zsh "$list")" "11"$'\t'"Claude
 12"$'\t'"Claude Work
 13"$'\t'"Claude Play
-14"$'\t'"$d/work2/desktop"
+14"$'\t'"work2
+16"$'\t'"mine"
+  # two that would have the same name show their whole folder, so the question can't mix them up
+  add_proc 17 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$HOME/other/work2"
+  add_proc 18 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$HOME/other/claude"
+  expect_eq "$(zsh "$list" | grep -E '^1[1478]')" "11"$'\t'"Claude
+14"$'\t'"$d/work2/desktop
+17"$'\t'"$HOME/other/work2
+18"$'\t'"$HOME/other/claude"
   : > "$TOOLS/procs"
   expect_eq "$(zsh "$list")" ''
   : > "$TOOLS/ps.fail"
