@@ -25,7 +25,9 @@ dir=${0:A:h}
 [[ -f $dir/ps.fail ]] && exit 1
 if [[ " $* " == *" -p "* ]]; then
   want=${@[-1]}
-  while IFS=$'\t' read -r pid comm cmd; do [[ $pid == $want ]] && print -r -- "$cmd"; done < "$dir/procs"
+  # like the real one, it fails only if there's no such process
+  while IFS=$'\t' read -r pid comm cmd; do [[ $pid == $want ]] && { print -r -- "$cmd"; exit 0 }; done < "$dir/procs"
+  exit 1
 else
   while IFS=$'\t' read -r pid comm cmd; do printf '%5s %s\n' "$pid" "$comm"; done < "$dir/procs"
 fi
@@ -36,6 +38,13 @@ EOF
 dir=${0:A:h}
 print -r -- "ARGS: $*" >> "$dir/osa.log"
 [[ -f $dir/osa.real ]] && exec /usr/bin/osascript "$@"
+# router.js: which app has claude:// is kept in the file scheme; scheme.stuck makes a change do nothing
+if [[ " $* " == *"/router.js get "* ]]; then cat "$dir/scheme"; exit; fi
+if [[ " $* " == *"/router.js set "* ]]; then
+  print -r -- "scheme set ${@[-1]}" >> "$dir/tools.log"
+  [[ -f $dir/scheme.stuck ]] || print -r -- "${@[-1]}" > "$dir/scheme"
+  exit 0
+fi
 [[ " $* " == *" - "* ]] && cat >> "$dir/osa.log"
 [[ -f $dir/osa.fail ]] && exit 1
 exit 0
@@ -45,6 +54,20 @@ EOF
     print -r -- '#!/bin/zsh
 print -r -- "'$tool' $*" >> "${0:A:h}/tools.log"' > "$TOOLS/$tool"
   done
+  print -r -- com.anthropic.claudefordesktop > "$TOOLS/scheme"
+  # launchctl: the file agent is there while the router's LaunchAgent is loaded; launchctl.fail makes loading fail
+  cat > "$TOOLS/launchctl" <<'EOF3'
+#!/bin/zsh
+dir=${0:A:h}
+[[ $1 == print ]] || print -r -- "launchctl $*" >> "$dir/tools.log"
+case $1 in
+  bootstrap) [[ -f $dir/launchctl.fail ]] && exit 5; : > "$dir/agent" ;;
+  bootout) [[ -f $dir/agent ]] || exit 3; [[ -f $dir/bootout.fail ]] && exit 5; rm -f "$dir/agent" ;;
+  kickstart) [[ -f $dir/agent ]] || exit 113; : > "$dir/agent" ;;
+  print) [[ -f $dir/agent ]] || exit 113; print "	state = ${$(cat "$dir/agent"):-running}" ;;
+esac
+exit 0
+EOF3
   # mv: the real one, except that with mv.fail it refuses to move the newly built app into place
   cat > "$TOOLS/mv" <<'EOF2'
 #!/bin/zsh
@@ -53,7 +76,7 @@ print -r -- "mv $*" >> "$dir/tools.log"
 [[ -f $dir/mv.fail && " $* " == *"/new/"* ]] && { print -u2 "mv: stand-in failure"; exit 1 }
 exec /bin/mv "$@"
 EOF2
-  chmod +x "$TOOLS"/mv "$TOOLS"/ps "$TOOLS"/osascript "$TOOLS"/lsregister "$TOOLS"/killall "$TOOLS/Claude.app/Contents/MacOS/Claude"
+  chmod +x "$TOOLS"/mv "$TOOLS"/ps "$TOOLS"/osascript "$TOOLS"/lsregister "$TOOLS"/killall "$TOOLS"/launchctl "$TOOLS/Claude.app/Contents/MacOS/Claude"
 }
 
 # add_proc <pid> <program path> <command line>

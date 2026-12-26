@@ -1,7 +1,8 @@
-# Shared by install.sh and uninstall.sh. Only zsh and tools that ship with macOS.
+# Shared by install.sh, uninstall.sh and router.sh. Only zsh and tools that ship with macOS.
 
 SCL_MARKER=.second-claude-launcher
 SCL_BUNDLE_PREFIX=local.second-claude-launcher
+CLAUDE_BUNDLE_ID=com.anthropic.claudefordesktop
 SCL_LETTERS=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789
 
 die() { print -u2 -r -- "$*"; exit 1 }
@@ -13,6 +14,7 @@ scl_tools() {
   MV=/bin/mv
   KILLALL=/usr/bin/killall
   LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+  LAUNCHCTL=/bin/launchctl
   CLAUDE_APP=/Applications/Claude.app
   if [[ -n ${SCL_TEST_TOOLS:-} ]]; then
     print -u2 -r -- "WARNING: SCL_TEST_TOOLS is set: using stand-in tools from $SCL_TEST_TOOLS. This is for tests only."
@@ -21,6 +23,7 @@ scl_tools() {
     MV=$SCL_TEST_TOOLS/mv
     KILLALL=$SCL_TEST_TOOLS/killall
     LSREGISTER=$SCL_TEST_TOOLS/lsregister
+    LAUNCHCTL=$SCL_TEST_TOOLS/launchctl
     CLAUDE_APP=$SCL_TEST_TOOLS/Claude.app
   fi
   CLAUDE=$CLAUDE_APP/Contents/MacOS/Claude
@@ -29,7 +32,7 @@ scl_tools() {
 # The settings block at the top of an app's program: scl_launcher_settings <name> <slug> <instance folder>
 scl_launcher_settings() {
   local name="Claude $1" slug=$2 data=$3
-  local desktop=$data/desktop code=$data/code
+  local desktop=$data/desktop code=$data/code router=$SCL_BUNDLE_PREFIX.link-router
   print -r -- "NAME=${(q-)name}"
   print -r -- "SLUG=${(q-)slug}"
   print -r -- "DATA=${(q-)data}"
@@ -37,6 +40,9 @@ scl_launcher_settings() {
   print -r -- "CODE=${(q-)code}"
   print -r -- "PS=${(q-)PS}"
   print -r -- "OSASCRIPT=${(q-)OSASCRIPT}"
+  print -r -- "LAUNCHCTL=${(q-)LAUNCHCTL}"
+  print -r -- "ROUTER_ID=$router"
+  print -r -- "ROUTER_AGENT=${(q-)REAL_HOME}/Library/LaunchAgents/$router.plist"
   print -r -- "CLAUDE=${(q-)CLAUDE}"
 }
 

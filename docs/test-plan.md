@@ -1,7 +1,7 @@
 # Test plan
 
 Each test's name starts with its ID. Tests run with `HOME` set to a temporary folder and stand-ins for Claude, `ps`,
-`osascript`, `lsregister`, `killall` and `mv`, so they never touch the real apps, data or Dock. `tests/run.zsh` checks
+`osascript`, `lsregister`, `killall`, `launchctl` and `mv`, so they never touch the real apps, data or Dock. `tests/run.zsh` checks
 that every ID here is used and every used ID is here. `<inst>` is `~/.claude-instances/<slug>`. The temporary `HOME` is resolved with `pwd -P`, as install does.
 
 | ID | Behavior | Design |
@@ -14,6 +14,7 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | L6 | Claude.app missing → alert, exit non-zero, nothing exec'd | |
 | L7 | `ps` fails → alert, nothing exec'd | D13 |
 | L8 | Reopen fails → alert telling to click the Dock icon | |
+| L9 | Link router installed: the app's program starts it if it was stopped or not loaded, also when that copy is already running; not installed: nothing; can't be started: Claude opens all the same | D27 |
 | I1 | Install makes the app (bundle ID, name, program, recorded settings), `<inst>/desktop`, `<inst>/code` and a marker holding the slug; registers it; no Dock restart | D8, D10 |
 | I2 | Names other than 1 to 30 ASCII letters and digits refused, nothing created | D9 |
 | I3 | Valid names: case kept in the app name, lowercase slug; 30 characters accepted | D9 |
@@ -37,4 +38,19 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | U5 | `--delete-data` keeps a folder without our marker, with another slug's marker, or that is a symbolic link (and its target) | D10 |
 | U6 | With the app gone, `--delete-data` (default folder or `--data`) deletes only what's ours after the typed name; refuses, deleting nothing, if a Claude uses the folder, `ps` fails, another installed copy uses it, the folder is missing, unmarked, marked for another slug or a link; `--data` without `--delete-data` refused | D20 |
 | I17 | A reinstall with the same icon neither restarts the Dock nor mentions it; a changed icon restarts it, or with `--no-dock-restart` says the old one may show | D21 |
+| R1 | `install` makes the app and the LaunchAgent, starts it and takes `claude://`; an update keeps working | D22, D24 |
+| R2 | `install` and `uninstall` refuse an app or a LaunchAgent of that name that isn't ours | D22 |
+| R3 | `uninstall` stops the router before giving `claude://` back, then removes both files; copies and data untouched | D22 |
+| R4 | `uninstall` leaves `claude://` alone if another app has it, and works when the app is already gone | D24 |
+| R5 | `status` tells apart not installed, stopped, running, and another app having `claude://` | D24 |
+| R6 | No copy running → `Claude.app` opens the link; one → that copy gets it, sign-in links included | D25 |
+| R7 | Two copies → the most recently used gets an ordinary link; the front window decides if none was seen; else ask | D25 |
+| R8 | Two copies and a sign-in link → asks, with the most recently used as default; Cancel sends nothing | D25 |
+| R9 | Each sign-in form is recognized; similar ones (`claude.ai/new`, `claude.ai/magic-links`) aren't | D25 |
+| R10 | The process ended or is no longer Claude, or sending fails → an alert, and nothing sent elsewhere | D23 |
+| R11 | `claude://` is taken back from Claude but never from another app | D24 |
+| R12 | No link in any file, alert, dialog or argument of another program | D26 |
+| R13 | `install.sh`, `uninstall.sh` and the launcher ignore the router, and the router ignores Claude's helpers; the list names a copy made elsewhere by its short folder name, or the whole folder if two names match | D22, D25 |
+| R14 | A link to a session goes to the running copy that has it, whichever was used last; none has it → says so and asks, even with one copy; none running → the main Claude only if it has it, else an alert; `local_` elsewhere in a link, or not an ID, changes nothing | D28 |
+| R15 | A copy has a session if its data folder has that file name in either sessions folder; other files and missing folders don't count; the list gives each copy's data folder | D28 |
 | P1 | No personal details in tracked files or commit authors | |

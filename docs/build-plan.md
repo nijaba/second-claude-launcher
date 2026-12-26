@@ -23,6 +23,14 @@ Work on one phase at a time; tick items as they pass.
 
 ## Phase 4: publish (each step asked first)
 - [x] Create the GitHub repo, push, make it public
-- [ ] windOh README: link here instead of the Automator script (separate PR)
+- [x] windOh README: link here instead of the Automator script (separate PR)
 - [ ] CI on a macOS runner (actions pinned by SHA, at least 14 days old), if the owner wants it
-- [ ] Final commands for the blog post
+- [x] Final commands for the blog post
+
+## Phase 5: link router (optional app)
+- [x] Prototype on a real Mac: forwarding, taking `claude://` and giving it back, one connector sign-in
+- [x] Owner approves the design (D22 to D26)
+- [x] Tests R1 to R13 land first and fail for the right reason
+- [x] `router.sh`, `lib/route.applescript` and the applet, until all tests pass
+- [ ] Real-Mac checks listed in the design, owner told before `claude://` is switched
+- [x] README (what it does, limits, uninstall) and CHANGELOG

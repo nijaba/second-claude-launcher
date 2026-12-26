@@ -51,6 +51,44 @@ icon, it never starts a second copy on the same data.
 
 Run `./install.sh --help` for details.
 
+## Link router (optional)
+
+macOS sees both copies as the same app, so a `claude://` link can open in the wrong one. `Claude Link Router` is a small
+app, off by default, that sends each link to one copy:
+
+```bash
+./router.sh install
+```
+
+- **With one copy running**, that copy gets the link. With none, your main Claude opens.
+- **With two or more**, the copy you used last gets it. For a sign-in link, it asks which copy; Cancel drops the link.
+- **A link to a Claude Code session** goes to the running copy that has that session. If none has it, it says so and
+  asks. It finds out from the names of Claude's session files, and never opens them.
+
+It has no window or Dock icon, and starts at login: macOS may say that a background item was added. Claude takes the
+links back each time it starts, so the router checks every 2 seconds and takes them again. It never takes them from an
+app other than Claude. It never logs or shows a link, as links can hold sign-in codes.
+
+**Limits**
+
+- Except for sessions, it can't tell which account a link is for. A link meant for one opens in the other if you used
+  that copy last.
+- While it has the links, connectors sign in through the browser rather than inside Claude. One was tried, and worked.
+- Don't install it if your organization turned off Claude's links: it would send them anyway.
+- Signing in to the second copy with the main one open was tried once, and worked. Other sign-in methods may differ.
+- *Not tested yet:* links clicked in a browser or in Mail, a link with no Claude running, and starting after a restart
+  of the Mac.
+
+```bash
+./router.sh status       # is it running, and which app has the links?
+./router.sh uninstall    # gives the links back to Claude and removes it
+```
+
+Starting a copy from its own icon also starts the router if it is installed but not running. For a copy made before this
+was added, run `./install.sh <Name>` again.
+
+After `git pull`, run `./router.sh install` again to update it. `install.sh` and `uninstall.sh` don't touch it.
+
 ## windOh
 
 [windOh](https://github.com/nijaba/windOh) is an optional window manager that can mark the second Claude's windows

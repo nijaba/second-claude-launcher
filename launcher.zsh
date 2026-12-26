@@ -1,5 +1,5 @@
 # The body of each app's program. install.sh puts before it: #!/bin/zsh, the settings (NAME, SLUG, DATA, DESKTOP,
-# CODE, PS, OSASCRIPT, CLAUDE) and lib/find.zsh. It reads no other setting from outside.
+# CODE, PS, OSASCRIPT, LAUNCHCTL, ROUTER_ID, ROUTER_AGENT, CLAUDE) and lib/find.zsh. It reads no other setting from outside.
 #
 # If this copy of Claude is already running, it is asked to come forward and show its window, as a click in the Dock
 # does. It is never started twice: Claude doesn't stop two copies from using the same data folder.
@@ -16,6 +16,11 @@ if [[ ! -d $DATA ]]; then
     fail "Could not create its folder, $DATA."
 fi
 /bin/mkdir -p -- "$DESKTOP" "$CODE" || fail "Could not create its folders in $DATA."
+
+# The optional link router (router.sh), if installed: started if it isn't running. Claude opens even if that fails.
+if [[ -f $ROUTER_AGENT ]]; then
+  "$LAUNCHCTL" kickstart "gui/$UID/$ROUTER_ID" || "$LAUNCHCTL" bootstrap "gui/$UID" "$ROUTER_AGENT"
+fi >/dev/null 2>&1
 
 pid=$(scl_find_running "$DESKTOP")
 found=$?

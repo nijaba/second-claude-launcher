@@ -97,3 +97,31 @@ test_L8_reopen_failure_says_to_click_the_dock_icon() {
   expect_not test -f "$TOOLS/claude.log"
   expect contains "$TOOLS/osa.log" "Click its icon in the Dock"
 }
+
+test_L9_opening_the_app_starts_the_link_router() {
+  install_app --no-icon Work >/dev/null 2>&1
+  launch Work work
+  expect contains "$TOOLS/claude.log" "--user-data-dir=$(DESK work)"
+  expect_not contains "$TOOLS/tools.log" launchctl
+
+  # not loaded
+  router install >/dev/null 2>&1
+  rm "$TOOLS/agent" "$TOOLS/claude.log"
+  launch Work work
+  expect test -f "$TOOLS/agent"
+  expect contains "$TOOLS/claude.log" "--user-data-dir=$(DESK work)"
+
+  # loaded but stopped, and this copy already runs
+  print -r -- waiting > "$TOOLS/agent"
+  add_proc 4242 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$(DESK work)"
+  launch Work work
+  expect_eq "$(cat "$TOOLS/agent")" ''
+  expect contains "$TOOLS/osa.log" "-l JavaScript - 4242"
+
+  # it can't be started: no message in the way, and Claude opens
+  : > "$TOOLS/procs"; : > "$TOOLS/launchctl.fail"; rm "$TOOLS/agent" "$TOOLS/claude.log"
+  out=$(launch Work work 2>&1)
+  expect_eq "$out" ''
+  expect contains "$TOOLS/claude.log" "--user-data-dir=$(DESK work)"
+  expect_not contains "$TOOLS/osa.log" "display alert"
+}
