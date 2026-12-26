@@ -35,6 +35,11 @@ It is unofficial: not made or supported by Anthropic.
 | D20 | `uninstall.sh --delete-data <Name>` also works once the app is gone, on the default folder or on `--data DIR`, with every other check kept: the marker with this slug, the typed name, the link rules, only `desktop/`, `code/` and the marker deleted. It still checks with `ps` that no Claude uses the folder (and refuses if `ps` fails), and refuses if another installed copy uses it. No folder or no valid marker: nothing is deleted and it says why. A normal uninstall prints where the data is and the exact command that deletes it, with `--data` when the folder was custom. | Owner, 2026-12-26, after the real-app check |
 | D21 | A reinstall restarts the Dock, or says the old icon may show, only when the new icon file differs from the old one. | Owner, 2026-12-26, after the real-app check |
 | D16 | windOh: match `.claude-instances/<slug>/` with the final slash. windOh marks only one second Claude. | Owner, 2026-12-26; checked against windOh 0.19.1's code |
+| D22 | An optional link router, `Claude Link Router.app`, off by default, with its own script, `router.sh`. `install.sh` and `uninstall.sh` never install, change or remove it. | Owner, 2026-12-26 |
+| D23 | The router becomes macOS's app for `claude://` links and sends each link to one running copy, by process ID. It never opens a link itself. | Owner, 2026-12-26 |
+| D24 | It stays running and starts at login, through a LaunchAgent, because Claude takes `claude://` back when its main window loads. It only takes the links back from Claude, never from another app. | Owner, 2026-12-26 |
+| D25 | A link goes to the most recently used copy. With two or more copies running, it asks which one gets a sign-in link. | Owner, 2026-12-26 |
+| D26 | It never logs, stores or shows a link, nor passes one to another program: links can hold sign-in codes. | Owner, 2026-12-26 |
 
 ## Commands
 
@@ -174,6 +179,108 @@ its `desktop/` (or `ps` fails). Then it asks for the name as below.
   otherwise the app is removed, the folder kept, and it says why. Then only `desktop/`, `code/` and the marker are
   deleted (a link there is removed, never followed), and the folder itself if that leaves it empty. Anything else
   in it is kept and listed (D19).
+
+## Link router (D22 to D26)
+
+### Why
+
+Every copy is the same app to macOS, so a `claude://` link can open in the wrong one, and the link formats seen in
+Claude's code don't name an account. The router can't know the right copy for certain: it picks the likeliest one, and
+asks when a mistake would matter.
+
+### What was found (Claude 20.3155.1, 2026-12-26)
+
+Tested on a real Mac with two copies running, using a throwaway router:
+
+- A link sent as a `GURL/GURL` Apple event to a process ID opened in that copy, whichever was in front.
+- `LSSetDefaultHandlerForURLScheme` switched `claude://` to the router and back, without a macOS prompt.
+- A newly launched copy took `claude://` back within about 4 seconds. The router could take it again.
+- One connector sign-in worked with the router in place. The only link that arrived was `claude.ai/new`, and it went to
+  the right copy. Other connectors weren't tried.
+- An applet written in JavaScript for Automation didn't receive links; an AppleScript one did.
+
+Read in Claude's code, not tested:
+
+- When Claude isn't the `claude://` app, account sign-in uses a macOS sign-in window that answers the copy that opened
+  it, and connector sign-in inside the app is reported as unavailable.
+
+### Commands
+
+```
+./router.sh install      makes or updates the router, starts it, and gives it claude://
+./router.sh uninstall    gives claude:// back to Claude, stops the router and removes it
+./router.sh status       says whether it is installed and running, and which app has claude://
+```
+
+### What install makes
+
+```
+~/Applications/Claude Link Router.app        an AppleScript applet, compiled on this Mac with osacompile
+~/Library/LaunchAgents/local.second-claude-launcher.link-router.plist     starts it at login
+```
+
+- The bundle ID is `local.second-claude-launcher.link-router`. Names are letters and digits only (D9), so no copy can
+  have that ID or app name.
+- Its `Info.plist` has the marker key `SCLRouter`, not `SecondClaudeLauncher`, so it is never taken for a copy. Install
+  and uninstall refuse an app or a LaunchAgent of that name that isn't ours.
+- It has no Dock icon (`LSUIElement`). macOS may show a notice that a background item was added; install says so first.
+- An update uses the same swap as D12.
+
+### Which copy gets a link (D25)
+
+1. List the running copies: Claude's main processes, not helpers, as the launcher does. If that fails, show an alert.
+2. **None running:** open the link with `Claude.app`, as macOS would without the router.
+3. **One running:** it gets the link.
+4. **Two or more, sign-in link:** ask. The dialog names each copy: "Claude" for the main one, "Claude Work" for one made
+   here, or the data folder for any other. The most recently used one is the default. Cancel drops the link.
+5. **Two or more, any other link:** the most recently used copy gets it.
+
+Sign-in links are `claude://login/...`, and `claude://claude.ai/` followed by `magic-link`, `sso-callback` or
+`mcp-auth-callback`.
+
+"Most recently used" is the copy that was last the active app, which the router notes while it runs. If it hasn't seen
+one yet, it takes the copy whose window is most in front. If there is none, it asks.
+
+Just before sending, it checks that the process is still that copy of Claude. If it isn't, or sending fails, an alert
+says the link wasn't opened and to click it again.
+
+### Keeping claude:// (D24)
+
+- Every 2 seconds the router checks which app has `claude://`. If it is Claude, the router takes it back.
+- If it is any other app, the user or that app chose it: the router leaves it alone, and `status` says so.
+- Between a Claude launch and the next check, a link can still go to the wrong copy.
+
+### Privacy (D26)
+
+- The link stays inside the router's own process: it is never an argument of another program, where `ps` would show it.
+- The router keeps no log. Dialogs and alerts say what kind of link it is ("a sign-in link"), never the link.
+
+### Uninstall
+
+It stops the LaunchAgent first, so nothing takes the links back, then gives `claude://` to Claude (only if the router
+has it), and removes the app and the LaunchAgent. It touches no copy and no data. If the app is deleted by hand, macOS
+should go back to Claude, and `router.sh uninstall` still removes the LaunchAgent.
+
+### Tests
+
+The choice of copy is written as plain handlers in `lib/route.applescript`, which tests call with made-up processes and
+links. Taking and giving back `claude://`, `launchctl` and the dialog are behind stand-ins, so tests never change the
+real link handler or LaunchAgents.
+
+### To check on a real Mac before release
+
+- Links reach a router started by its LaunchAgent, also right after login.
+- The router notices which copy was last active, also across Spaces and after a window is closed.
+- An account sign-in on the second copy with the main one open, for each sign-in method the owner uses.
+- Links from a browser and from Mail, and one with no Claude running.
+- windOh and the launcher still work while the router runs.
+
+### Limits
+
+- It guesses: a link clicked for one account opens in the other if that copy was used last.
+- Connector sign-in inside the app is off while the router has the links, so it goes through the browser.
+- A Claude update can change its links or how it claims them.
+- If an organization turned off Claude's links, don't install the router: it would send them anyway.
 
 ## windOh (D16)
 
