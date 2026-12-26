@@ -30,9 +30,11 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | I14 | Reinstall while that copy runs says to quit and reopen; when `ps` fails it says it couldn't check | D13 |
 | I15 | With `SCL_TEST_TOOLS` set, install and uninstall warn; without it the launcher gets only the real system paths | D15 |
 | I16 | A home folder given through a symbolic link: the real paths are recorded and used, and `--data` under the link's name is accepted | D17 |
-| U1 | Uninstall removes the app, unregisters it, and keeps the data | D5 |
+| U1 | Uninstall removes the app, unregisters it, keeps the data, and prints the exact delete command (with `--data` when custom) | D5, D20 |
 | U2 | Uninstall refuses an app without the marker key, a running copy, and when `ps` fails | D13 |
 | U3 | `--delete-data` with the name typed deletes `desktop/`, `code/` and the marker, then the empty folder; another file in it is kept and named; another answer removes nothing | D5, D19 |
 | U4 | `--delete-data` without a terminal refuses and removes nothing | D5 |
 | U5 | `--delete-data` keeps a folder without our marker, with another slug's marker, or that is a symbolic link (and its target) | D10 |
+| U6 | With the app gone, `--delete-data` (default folder or `--data`) deletes only what's ours after the typed name; refuses, deleting nothing, if a Claude uses the folder, `ps` fails, another installed copy uses it, the folder is missing, unmarked, marked for another slug or a link; `--data` without `--delete-data` refused | D20 |
+| I17 | A reinstall with the same icon neither restarts the Dock nor mentions it; a changed icon restarts it, or with `--no-dock-restart` says the old one may show | D21 |
 | P1 | No personal details in tracked files or commit authors | |

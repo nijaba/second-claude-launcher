@@ -1,6 +1,6 @@
 # Design: second-claude-launcher
 
-Design approved by the owner on 2026-12-26, with the changes of that day's reviews (D8 to D19).
+Design approved by the owner on 2026-12-26, with the changes of that day's reviews (D8 to D21).
 
 ## What it is
 
@@ -32,13 +32,15 @@ It is unofficial: not made or supported by Anthropic.
 | D17 | Paths are resolved first: the home folder with `pwd -P` (on macOS `/var` and `/tmp` are links), and the real path is what's stored. Symbolic links are refused only in the home folder's subfolders on the way to the data folder, and in the data folder itself. Tests resolve their temporary `HOME` the same way. | Owner, 2026-12-26 |
 | D18 | Folders are compared by device and inode when both exist (Mac disks usually ignore case), and by text ignoring case when neither exists. | Owner, 2026-12-26 |
 | D19 | `--delete-data` deletes only `desktop/`, `code/` and our marker, then the instance folder if it is then empty. Anything else in it is kept, and it says so. | Owner, 2026-12-26 |
+| D20 | `uninstall.sh --delete-data <Name>` also works once the app is gone, on the default folder or on `--data DIR`, with every other check kept: the marker with this slug, the typed name, the link rules, only `desktop/`, `code/` and the marker deleted. It still checks with `ps` that no Claude uses the folder (and refuses if `ps` fails), and refuses if another installed copy uses it. No folder or no valid marker: nothing is deleted and it says why. A normal uninstall prints where the data is and the exact command that deletes it, with `--data` when the folder was custom. | Owner, 2026-12-26, after the real-app check |
+| D21 | A reinstall restarts the Dock, or says the old icon may show, only when the new icon file differs from the old one. | Owner, 2026-12-26, after the real-app check |
 | D16 | windOh: match `.claude-instances/<slug>/` with the final slash. windOh marks only one second Claude. | Owner, 2026-12-26; checked against windOh 0.19.1's code |
 
 ## Commands
 
 ```
 ./install.sh [options] <Name>
-./uninstall.sh [--delete-data] <Name>
+./uninstall.sh [--delete-data [--data DIR]] <Name>
 ```
 
 ### Name (D9)
@@ -131,7 +133,8 @@ writes the marker, since it made it.
   app inside the other. The temporary folder is removed at the end, whatever happened.
 - Icon: drawn with JavaScript for Automation (AppKit) at 1024 px from the installed Claude's icon, turned into
   `.icns` with `sips` and `iconutil`. Then the app is registered with `lsregister`. The Dock is restarted only when an
-  existing app's icon changed, and install says so first; `--no-dock-restart` skips it.
+  existing app's icon file changed (D21: compared byte for byte with the old one), and install says so first;
+  `--no-dock-restart` skips it.
 
 ### The launcher at run time
 
@@ -157,7 +160,14 @@ print `WARNING: SCL_TEST_TOOLS is set: using stand-in tools from <dir>. This is 
 ### Uninstall
 
 - Refuses if the app lacks the marker key, if that copy is running, or if `ps` fails (D13).
-- Removes the app (after `lsregister -u`), and prints where the data is kept.
+- Removes the app (after `lsregister -u`), and prints where the data is kept and the exact command that deletes it:
+  the full path of `uninstall.sh`, `--delete-data`, `--data <folder>` if it isn't the default, and the name (D20).
+- `--data` only goes with `--delete-data`. With the app installed, it must name the folder the app records.
+
+**With the app gone (D20)**, `--delete-data` works on `--data DIR` (resolved and checked as in D17) or on the default
+folder. Before asking anything it refuses, deleting nothing and saying why, if: the folder doesn't exist, has no
+marker with this slug, breaks the link rules, is used by another installed copy (overlap, D18), or a Claude is using
+its `desktop/` (or `ps` fails). Then it asks for the name as below.
 - `--delete-data`: before removing anything, shows the instance folder and its size and asks the user to type the
   name. Any other answer removes nothing. Without a terminal it refuses and removes nothing.
 - The data is deleted only if the instance folder passes the link rules of D17 and holds a marker with this slug;

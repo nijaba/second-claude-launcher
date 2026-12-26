@@ -289,3 +289,20 @@ test_I16_a_home_folder_given_through_a_link_is_resolved() {
   HOME=$T/homelink launch Work work
   expect contains "$TOOLS/claude.log" "--user-data-dir=$real/.claude-instances/work/desktop"
 }
+
+test_I17_the_dock_restarts_only_when_the_icon_changed() {
+  : > "$TOOLS/osa.real"
+  install_app Work >/dev/null
+  out=$(install_app Work 2>&1)
+  expect_not contains "$TOOLS/tools.log" "killall"
+  [[ $out != *Dock* ]] || fail_test "mentions the Dock with the same icon: $out"
+
+  out=$(install_app --badge X Work 2>&1)
+  expect contains "$TOOLS/tools.log" "killall Dock"
+  [[ $out == *"Restarting the Dock"* ]] || fail_test "doesn't say it restarts the Dock: $out"
+
+  : > "$TOOLS/tools.log"
+  out=$(install_app --no-dock-restart --color '#112233' Work 2>&1)
+  expect_not contains "$TOOLS/tools.log" "killall"
+  [[ $out == *"old icon"* ]] || fail_test "doesn't say the old icon may show: $out"
+}
