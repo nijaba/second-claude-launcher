@@ -76,8 +76,7 @@ app other than Claude. It never logs or shows a link, as links can hold sign-in 
 - While it has the links, connectors sign in through the browser rather than inside Claude. One was tried, and worked.
 - Don't install it if your organization turned off Claude's links: it would send them anyway.
 - Signing in to the second copy with the main one open was tried once, and worked. Other sign-in methods may differ.
-- *Not tested yet:* links clicked in a browser or in Mail, a link with no Claude running, and starting after a restart
-  of the Mac.
+- *Not tested yet:* a link with no Claude running, and starting after a restart of the Mac.
 
 ```bash
 ./router.sh status       # is it running, and which app has the links?
