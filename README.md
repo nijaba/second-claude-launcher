@@ -10,6 +10,7 @@ copied or changed.
 
 - macOS. Tested on macOS 27.3 with Claude 20.3155.1.
 - Claude installed in `/Applications/Claude.app`.
+- git, to clone this repository. The first time you use it, macOS may offer to install Apple's command line tools.
 - Nothing else: the scripts use zsh and tools that come with macOS.
 
 ## Install
@@ -24,11 +25,13 @@ cd second-claude-launcher
 - Its data goes in `~/.claude-instances/work/`: `desktop/` for the app, `code/` for the Code tab's settings.
 - The name is 1 to 30 letters and digits.
 
-Open it from `~/Applications`. While it runs it has its own Dock icon; to keep it there, Control-click that icon and
-choose Options > Keep in Dock. *(Keep in Dock not tested.)*
+Open it from `~/Applications`. While it runs it has its own Dock icon.
 
-Clicking its icon while it runs brings its window forward, also after you closed the window. It never starts a second
-copy on the same data.
+To keep it in the Dock: in Finder, press Cmd+Shift+G, enter `~/Applications`, and drag "Claude Work" to the Dock.
+Don't use Options > Keep in Dock on the running copy: it has Claude.app's bundle ID, so that may pin the regular Claude.
+
+Clicking its icon while it runs brings its window forward, also after you closed the window. When opened from its
+icon, it never starts a second copy on the same data.
 
 ## First sign-in
 
@@ -52,9 +55,11 @@ Run `./install.sh --help` for details.
 
 ## windOh
 
-In windOh's Extras, under Second Claude:
+[windOh](https://github.com/nijaba/windOh) is an optional window manager that can mark the second Claude's windows
+with a colored border and a label. Tested with windOh 0.19.1. In windOh's Extras, turn on Second Claude and set:
 
 - **Its data folder:** `.claude-instances/work/`, with the final slash, so that `work2` doesn't match.
+- **Label:** a name such as `Work`.
 - **App that starts it:** `Claude Work`. *(Not tested.)*
 
 Tested with a copy named Test and `.claude-instances/test/`: its window got the border and the other second Claude's
