@@ -1,31 +1,37 @@
 # Test plan
 
 Each test's name starts with its ID. Tests run with `HOME` set to a temporary folder and stand-ins for Claude, `ps`,
-`osascript`, `lsregister` and `killall`, so they never touch the real apps, data or Dock. `tests/run.zsh` checks that
-every ID here is used and every used ID is here.
+`osascript`, `lsregister`, `killall` and `mv`, so they never touch the real apps, data or Dock. `tests/run.zsh` checks
+that every ID here is used and every used ID is here. `<inst>` is `~/.claude-instances/<slug>`.
 
-| ID | Behavior |
-| --- | --- |
-| L1 | Fresh start: nothing running → Claude is exec'd with `--user-data-dir=<desktop>` and `CLAUDE_CONFIG_DIR=<code>`; folders exist |
-| L2 | Already running → no new Claude; reopen sent to that process ID |
-| L3 | Only the main Claude running (no `--user-data-dir`) → starts a new one |
-| L4 | `work2` running, launching `work` → starts `work`; `work` running, launching `work2` → starts `work2` |
-| L5 | A Claude helper process with the same folder is ignored |
-| L6 | Claude.app missing → alert, exit non-zero, nothing exec'd |
-| L7 | `ps` fails → alert, nothing exec'd |
-| L8 | Reopen fails → alert telling to click the Dock icon |
-| I1 | Install makes the app: plist with bundle ID `local.second-claude-launcher.<slug>`, launcher executable, marker; data folders with marker |
-| I2 | Odd names refused, nothing created: empty, quotes, slash, `.`, leading or trailing space, double space, newline, too long |
-| I3 | Names with an inner space or `-` accepted; slug correct |
-| I4 | Reinstall updates the launcher and keeps files in the data folders |
-| I5 | Refuses to overwrite an app without the marker; leaves it unchanged |
-| I6 | Claude.app missing → refused |
-| I7 | `--data`, `--badge`, `--color`, `--no-icon` respected; bad values refused |
-| I8 | Reinstall without `--data` keeps the recorded custom folder |
-| I9 | Same slug, different name (`Work` installed, then `work`) refused |
-| I10 | Every script passes `zsh -n`; the generated launcher too |
-| U1 | Uninstall removes the app and keeps the data |
-| U2 | Uninstall refuses an app without the marker, and a running copy |
-| U3 | `--delete-data` with the right typed name deletes only marked folders; a wrong answer deletes nothing |
-| U4 | `--delete-data` without a terminal refuses |
-| P1 | No personal details: the repo has no username, home path, account or company names |
+| ID | Behavior | Design |
+| --- | --- | --- |
+| L1 | Fresh start: Claude is exec'd with `--user-data-dir=<inst>/desktop` and `CLAUDE_CONFIG_DIR=<inst>/code`; a missing instance folder is recreated with a marker | D1, D8, D10 |
+| L2 | Already running → no new Claude; reopen sent to that process ID | D2 |
+| L3 | Only the main Claude running (no `--user-data-dir`) → starts a new one | D2 |
+| L4 | `work2` running, launching `work` → starts `work`; and the other way round | D2 |
+| L5 | A Claude helper process with the same folder is ignored | D2 |
+| L6 | Claude.app missing → alert, exit non-zero, nothing exec'd | |
+| L7 | `ps` fails → alert, nothing exec'd | D13 |
+| L8 | Reopen fails → alert telling to click the Dock icon | |
+| I1 | Install makes the app (bundle ID, name, program, recorded settings), `<inst>/desktop`, `<inst>/code` and a marker holding the slug; registers it; no Dock restart | D8, D10 |
+| I2 | Names other than 1 to 30 ASCII letters and digits refused, nothing created | D9 |
+| I3 | Valid names: case kept in the app name, lowercase slug; 30 characters accepted | D9 |
+| I4 | Reinstall updates the program and keeps files in the data folders | D5 |
+| I5 | Refuses to overwrite an app without the marker key; leaves it unchanged | |
+| I6 | Claude.app missing → refused | |
+| I7 | `--data`, `--badge`, `--color`, `--no-icon` respected; bad values refused; the icon is drawn with the badge and color | |
+| I8 | Reinstall keeps the recorded folder, badge, color and icon choice; a new `--data` says where the old data is | D14 |
+| I9 | A name whose slug another name uses, ignoring case, refused (`Work` then `WORK`) | D9 |
+| I10 | Every script passes `zsh -n`; the generated program too | |
+| I11 | `--data` refused: home, `~/.claude` and inside it, the main Claude's data and inside it, their parents, another app's folder, inside it, or containing it; a name that only starts the same is fine | D11 |
+| I12 | Marker only on a folder install created or found empty; a folder with content needs `yes` typed in a terminal, isn't marked, and is refused without a terminal or with another answer; a marker for another slug and a symbolic link are refused | D10 |
+| I13 | A failed move of the new app puts the old app back unchanged; no temporary folder left | D12 |
+| I14 | Reinstall while that copy runs says to quit and reopen; when `ps` fails it says it couldn't check | D13 |
+| I15 | With `SCL_TEST_TOOLS` set, install and uninstall warn; without it the launcher gets only the real system paths | D15 |
+| U1 | Uninstall removes the app, unregisters it, and keeps the data | D5 |
+| U2 | Uninstall refuses an app without the marker key, a running copy, and when `ps` fails | D13 |
+| U3 | `--delete-data` with the name typed deletes the instance folder; another answer removes nothing | D5 |
+| U4 | `--delete-data` without a terminal refuses and removes nothing | D5 |
+| U5 | `--delete-data` keeps a folder without our marker, with another slug's marker, or that is a symbolic link (and its target) | D10 |
+| P1 | No personal details in tracked files or commit authors | |

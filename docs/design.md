@@ -1,6 +1,6 @@
 # Design: second-claude-launcher
 
-Design approved by the owner on 2026-12-26.
+Design approved by the owner on 2026-12-26, with the changes of that day's review (D8 to D16).
 
 ## What it is
 
@@ -16,11 +16,20 @@ It is unofficial: not made or supported by Anthropic.
 | --- | --- | --- |
 | D1 | The app's program is a zsh script that `exec`s `/Applications/Claude.app/Contents/MacOS/Claude --user-data-dir=<desktop>`, with `CLAUDE_CONFIG_DIR=<code>`. The running Claude then belongs to the launcher's Dock icon. Idea credited to liyezhou/claude-desktop-two-accounts-mac (link only: no licence found there, so nothing is copied). | Owner, brief 2026-12-26 |
 | D2 | Before starting, the launcher looks for a running Claude with exactly that `--user-data-dir`. If there is one, it sends it a reopen event and brings it forward, and starts nothing. Claude doesn't stop two copies from sharing a data folder. | Owner, brief |
-| D3 | Only zsh and tools that ship with macOS. No Homebrew, no other runtime dependency. | Proposed |
+| D3 | Only zsh and tools that ship with macOS. No Homebrew, no other runtime dependency. | Owner, 2026-12-26 (design approval) |
 | D4 | The icon is made on the user's Mac at install time from the installed Claude's icon plus a badge. Claude's icon is never committed. | Owner, brief |
-| D5 | Installed data is never touched by install or uninstall. Deleting it needs `--delete-data` and typing the name. | Owner, brief |
+| D5 | Install and uninstall never delete data. Only `uninstall.sh --delete-data`, after the user types the name, deletes an instance folder, and only one we can prove is ours (D10). | Owner, brief |
 | D6 | MIT licence, like windOh. | Owner, 2026-12-26 |
 | D7 | Commits use the GitHub no-reply address of the repo's handle; the handle is the one approved personal detail (links, LICENSE). | Owner, 2026-12-26 |
+| D8 | Layout: one instance folder, `~/.claude-instances/<slug>/`, holding `desktop/` and `code/`. A name can no longer land on another's Code folder. The owner's existing hand-made copy is not migrated. | Owner, 2026-12-26 |
+| D9 | Names are ASCII letters and digits only, 1 to 30. The slug is the name in lowercase. A name whose slug another name already uses, ignoring case, is refused. | Owner, 2026-12-26 |
+| D10 | The marker file goes only in an instance folder that install (or the launcher) created, or found empty, and records the slug. A folder that already has content may be used after the user confirms, but is never deletable by us. Deleting never follows a symbolic link. | Owner, 2026-12-26 |
+| D11 | `--data` refuses the home folder, `~/.claude`, the main Claude's data folder, anything inside them or a parent of them, and a folder another launcher uses (the same, inside it, or containing it). | Owner, 2026-12-26 |
+| D12 | Updating builds the new app next to the target, moves the old app aside, moves the new one in, and moves the old one back if that fails. | Owner, 2026-12-26 |
+| D13 | If `ps` fails, uninstall refuses: it never assumes the copy is stopped. A reinstall while it runs tells the user to quit and reopen it. | Owner, 2026-12-26 |
+| D14 | A reinstall keeps the recorded data folder, badge text, color and icon choice unless an option changes them. If `--data` changes, it says where the old data still is. | Owner, 2026-12-26 |
+| D15 | When `SCL_TEST_TOOLS` is set, install and uninstall print a clear warning. A normal install writes only the real system paths into the app. | Owner, 2026-12-26 |
+| D16 | windOh: match `.claude-instances/<slug>/` with the final slash. windOh marks only one second Claude. | Owner, 2026-12-26; checked against windOh 0.19.1's code |
 
 ## Commands
 
@@ -29,77 +38,129 @@ It is unofficial: not made or supported by Anthropic.
 ./uninstall.sh [--delete-data] <Name>
 ```
 
-### Name
+### Name (D9)
 
-- 1 to 30 characters: letters, digits, spaces and `-`. It must start and end with a letter or digit, with no two spaces
-  in a row. Refused: empty, quotes, slashes, `.`, control characters, anything else. Refused names print why.
-- `Name` gives the app name `Claude <Name>` and the **slug**: lowercase, spaces turned into `-`. `Work` → `work`,
-  `Big Work` → `big-work`.
-- Two names with the same slug (`Work` and `work`) are the same instance: the second install updates the first's app
-  only if it has the same name; otherwise it is refused, as the app would be a different file name on the same data.
+- 1 to 30 ASCII letters and digits; nothing else (no spaces, dashes, dots, quotes, slashes, accents). Refused names
+  print why, and nothing is created.
+- `Name` gives the app name `Claude <Name>`, the program `claude-<slug>` and the bundle ID
+  `local.second-claude-launcher.<slug>`, where the slug is the name in lowercase: `Work` → `work`.
+- Install looks at every app in `~/Applications` made by install (marker key in its `Info.plist`). If one has the same
+  slug under a different name (`Work` and `WORK`), it refuses. The same name again is an update.
+- The bundle ID contains no user or company name, only the name the user chose.
 
-### What install makes
+### What install makes (D8)
 
 ```
 ~/Applications/Claude <Name>.app/Contents/
-  Info.plist           CFBundleIdentifier local.second-claude-launcher.<slug>, name, icon, marker keys
-  MacOS/claude-<slug>  the launcher (from launcher.zsh, with its settings filled in)
-  Resources/AppIcon.icns   unless --no-icon
+  Info.plist           bundle ID, name, icon, and the recorded settings (below)
+  MacOS/claude-<slug>  the launcher: its settings, lib/find.zsh, then launcher.zsh
+  Resources/AppIcon.icns   unless the icon is turned off
+
+~/.claude-instances/<slug>/      the instance folder (or --data DIR)
+  .second-claude-launcher        the marker, holding "slug=<slug>" (D10)
+  desktop/                       the desktop app's data (--user-data-dir)
+  code/                          the Code tab's settings (CLAUDE_CONFIG_DIR)
 ```
 
-Data folders, created by the installer if missing, each with a small marker file `.second-claude-launcher`:
-
-- desktop app data: `~/.claude-instances/<slug>` (or `--data DIR`)
-- Code tab settings (`CLAUDE_CONFIG_DIR`): the same path with `-code` appended
-
-The bundle ID contains no user or company name, only the slug the user chose.
+Recorded in `Info.plist`: `SecondClaudeLauncher` (true), `SCLName`, `SCLSlug`, `SCLDataDir` (the instance folder),
+`SCLBadge`, `SCLColor`, `SCLIcon` (true or false).
 
 ### Install options
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--badge TEXT` | `C2` | Badge text, 1 to 3 letters or digits |
-| `--color HEX` | `#009E94` (teal, windOh's default) | Badge color, `#RRGGBB` |
-| `--data DIR` | `~/.claude-instances/<slug>` | Desktop data folder; must be an absolute path inside the home folder, not the home folder itself, without quotes or newlines. The Code folder is `DIR-code`. |
-| `--no-icon` | | Don't make an icon: the app shows the generic app icon |
+| `--badge TEXT` | `C2`, or the recorded one | Badge text, 1 to 3 ASCII letters or digits |
+| `--color HEX` | `#009E94` (teal, windOh's default), or the recorded one | Badge color, `#RRGGBB` |
+| `--data DIR` | `~/.claude-instances/<slug>`, or the recorded one | The instance folder (D11) |
+| `--no-icon` / `--icon` | icon on, or the recorded choice | Make no icon (the generic app icon shows), or make one again |
 | `--no-dock-restart` | | Don't restart the Dock after changing an existing app's icon |
 | `-h`, `--help` | | Usage |
 
+### Folder rules (D10, D11)
+
+`--data DIR` must be an absolute path inside the home folder, written plainly: no `.` or `..` parts, no `//`, no
+trailing `/`, and only letters, digits, spaces and `._-` in it. It is refused if it is, contains, or is inside:
+
+- the home folder itself (it may only be inside it),
+- `~/.claude` (the main Claude Code folder),
+- `~/Library/Application Support/Claude` (the main Claude's data),
+- the instance folder of another app made by install.
+
+So `~/Library` and `~/Library/Application Support` are refused as parents of the main Claude's data, and
+`~/.claude-instances` as the parent of other instances. A folder whose name only starts the same
+(`~/.claude-instances/workshop` next to `work`) is not an overlap.
+
+Then:
+
+- **Missing**: install creates it and writes the marker. **Exists and empty** (no entries at all, hidden ones
+  included): install writes the marker. Either way `--delete-data` can later remove it.
+- **Exists with content and no marker**: install says it will use the folder as it is and that `--delete-data` will
+  never remove it, and asks to type `yes`. Without a terminal it refuses. It is not marked.
+- **Has a marker for another slug**: refused.
+- **A symbolic link**: refused (the whole path is checked, parents included).
+- On a reinstall, the recorded folder is accepted without asking.
+
+The launcher makes `desktop/` and `code/` if missing. If the whole instance folder is missing, it creates it and
+writes the marker, since it made it.
+
 ### Safety rules for install
 
-- **Only its own apps.** If `Claude <Name>.app` exists and its `Info.plist` lacks the marker key
-  `SecondClaudeLauncher`, install refuses and changes nothing.
-- **Run again = update.** It rewrites the app's launcher, plist and icon, and keeps the data folders and their
-  contents. If `--data` is left out on a reinstall, the folder recorded in the app is kept; changing it needs `--data`
-  and prints both folders.
-- If that copy is running, install still updates the files and says to quit and reopen it for the change to apply.
-- `Claude.app` missing from `/Applications`: install refuses (the launcher would fail anyway).
-- Writes go to a temporary folder next to the app and are moved into place at the end, so a failed install leaves the
-  old app working.
-- Icon: drawn with JavaScript for Automation (AppKit) at 1024 px, turned into `.icns` with `sips` and `iconutil`, then
-  the app is re-registered with `lsregister`. The Dock is restarted only when an existing app's icon changed, and the
-  installer says so before doing it; `--no-dock-restart` skips it and says the icon updates after the next login.
+- **Only its own apps.** If `Claude <Name>.app` exists and its `Info.plist` lacks `SecondClaudeLauncher`, install
+  refuses and changes nothing.
+- **Run again = update (D14).** It rewrites the app's launcher, plist and icon, and keeps the data. Settings not
+  given as options keep their recorded values. If `--data` names another folder, it prints that the old data is
+  still in the old folder and wasn't moved.
+- **Running (D13).** If that copy is running, install still updates the app and says: quit it and reopen it from its
+  icon for the change to apply. If `ps` fails, it says it couldn't check, and to do the same if it's running.
+- `Claude.app` missing from `/Applications`: refused.
+- **Replacing the app (D12).** The new app is built in a temporary folder in `~/Applications`, next to the target.
+  If an old app exists, it is renamed aside into that temporary folder, then the new app is renamed into place; if
+  that fails, the old app is renamed back. `mv` is only given destinations that don't exist, so it can't move one
+  app inside the other. The temporary folder is removed at the end, whatever happened.
+- Icon: drawn with JavaScript for Automation (AppKit) at 1024 px from the installed Claude's icon, turned into
+  `.icns` with `sips` and `iconutil`. Then the app is registered with `lsregister`. The Dock is restarted only when an
+  existing app's icon changed, and install says so first; `--no-dock-restart` skips it.
 
 ### The launcher at run time
 
-1. Make the data folders if missing (with the marker file); on failure show an alert (via `osascript`) and stop.
-2. List processes with `ps`; keep those whose program path ends in `/Contents/MacOS/Claude` (the app, not its helpers);
-   pick the one whose command line contains `--user-data-dir=<desktop>` followed by a space or the end. So `work`
-   doesn't match `work2`, and the main Claude (no `--user-data-dir`) is never matched.
-3. Found: send it a reopen (`aevt/rapp`) event and activate it; exit. On failure, an alert says to click its Dock icon.
+1. Make the instance folder (with the marker), `desktop/` and `code/` as needed; on failure show an alert (via
+   `osascript`) and stop.
+2. List processes with `ps`; keep those whose program path ends in `/Contents/MacOS/Claude` (the app, not its
+   helpers); pick the one whose command line contains `--user-data-dir=<desktop>` followed by a space or the end.
+   So `work` never matches `work2`, and the main Claude (no `--user-data-dir`) is never matched. If `ps` fails, an
+   alert says so and nothing starts.
+3. Found: send it a reopen (`aevt/rapp`) event and activate it; exit. On failure, an alert says to click its Dock
+   icon.
 4. Not found: if `Claude.app` is missing, an alert says so. Otherwise `exec` Claude as in D1.
 
-Tool paths (`/bin/ps`, `/usr/bin/osascript`, Claude's path) are settings at the top of the generated launcher, filled
-in by install. Tests install with stand-ins via an environment variable read **only by install.sh**
-(`SCL_TEST_TOOLS=<dir>`); a real install never has it, so the shipped launcher reads no environment overrides.
+### Tool paths and tests (D15)
+
+The tool paths (`/bin/ps`, `/usr/bin/osascript`, `/bin/mv`, `lsregister`, `/usr/bin/killall`, `/Applications/Claude.app`)
+are constants in `lib/common.zsh`, and install writes the ones the launcher needs into its settings. The installed
+launcher reads no environment overrides.
+
+Tests set `SCL_TEST_TOOLS=<dir>`: install and uninstall then take every tool, and Claude.app, from that folder, and
+print `WARNING: SCL_TEST_TOOLS is set: using stand-in tools from <dir>. This is for tests only.` to stderr.
 
 ### Uninstall
 
-- Refuses if the app lacks the marker, or if that copy is running (quit it first).
-- Removes the app and re-registers nothing else. Prints where the data is kept.
-- `--delete-data`: before removing anything, lists the two folders and their sizes and asks the user to type the name.
-  Any other answer removes nothing. It deletes a folder only if it contains the marker file. Without a terminal it
-  refuses and removes nothing.
+- Refuses if the app lacks the marker key, if that copy is running, or if `ps` fails (D13).
+- Removes the app (after `lsregister -u`), and prints where the data is kept.
+- `--delete-data`: before removing anything, shows the instance folder and its size and asks the user to type the
+  name. Any other answer removes nothing. Without a terminal it refuses and removes nothing. The folder is deleted only
+  if it is not a symbolic link and holds a marker with this slug; otherwise the app is removed, the folder kept, and
+  it says why.
+
+## windOh (D16)
+
+windOh 0.19.1's Second Claude extra reads each Claude's command line with `ps` and marks it if it contains the text in
+"Its data folder" (`bundled/ClaudeTint.js`). For an app made here, set:
+
+- Its data folder: `.claude-instances/work/`, with the final slash, so `work2` doesn't match (its command line has
+  `.claude-instances/work2/desktop`).
+- App that starts it: `Claude Work`.
+
+With `--data`, use the end of that folder, with a final slash. windOh marks only one second Claude.
 
 ## Limits (for the README)
 
@@ -108,10 +169,11 @@ in by install. Tests install with stand-ins via an environment variable read **o
   Code folder.
 - Sign in with the other copy closed: `claude://` links can go to the wrong copy.
 - Not a sandbox: both copies run as the same macOS user and can read each other's files.
-- An Automator app can't do this: its script runs as a separate process, so Claude gets its own Dock icon.
-- windOh's Second Claude extra matches part of the command line, so it can't tell `work` from `work2`: pick names
-  where neither starts with the other.
+- An Automator app can't do this: Automator runs its script as a separate process, so even `exec` can't make the
+  Automator app become Claude; Claude shows up as another Dock icon.
+- windOh marks only one second Claude.
 
 ## Not in scope
 
-Copying or patching Claude.app, sharing a single sign-in, Windows or Linux, more than one main Claude location.
+Copying or patching Claude.app, sharing a single sign-in, Windows or Linux, more than one main Claude location,
+migrating a hand-made copy.

@@ -46,7 +46,7 @@ tests/           run.zsh and stand-ins for Claude, ps, osascript, lsregister and
 - A running copy is matched on its whole `--user-data-dir` (so `work` never matches `work2`), and only on Claude's
   main process, not its helpers.
 - The installed launcher reads no environment overrides. Only `install.sh` and `uninstall.sh` read `SCL_TEST_TOOLS`,
-  which only tests set.
+  which only tests set; both print a warning when it is set.
 - Tests run with a temporary `HOME` and stand-ins: they never touch the real apps, data or Dock.
 - Check scripts with `zsh -n`, not bash.
 

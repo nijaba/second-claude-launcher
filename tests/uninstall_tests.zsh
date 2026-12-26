@@ -1,0 +1,83 @@
+# Tests of uninstall.sh
+
+test_U1_uninstall_removes_the_app_and_keeps_the_data() {
+  install_app --no-icon Work >/dev/null
+  print -r -- "my chats" > "$HOME/.claude-instances/work/desktop/keep.txt"
+  out=$(uninstall_app Work 2>/dev/null)
+  expect_not test -e "$(app_of Work)"
+  expect_eq "$(cat "$HOME/.claude-instances/work/desktop/keep.txt")" "my chats"
+  expect test -f "$HOME/.claude-instances/work/.second-claude-launcher"
+  expect contains "$TOOLS/tools.log" "lsregister -u $(app_of Work)"
+  [[ $out == *"$HOME/.claude-instances/work"* ]] || fail_test "doesn't say where the data is: $out"
+}
+
+test_U2_uninstall_refuses_what_it_cannot_safely_remove() {
+  # not made by install
+  mkdir -p "$(app_of Mine)/Contents"
+  print -r -- '<?xml version="1.0"?><plist version="1.0"><dict></dict></plist>' > "$(app_of Mine)/Contents/Info.plist"
+  expect_not uninstall_app Mine 2>/dev/null
+  expect test -e "$(app_of Mine)"
+
+  # running
+  install_app --no-icon Work >/dev/null
+  add_proc 4242 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$HOME/.claude-instances/work/desktop"
+  expect_not uninstall_app Work 2>/dev/null
+  expect test -e "$(app_of Work)"
+
+  # ps fails: it can't tell, so it refuses
+  : > "$TOOLS/procs"
+  : > "$TOOLS/ps.fail"
+  expect_not uninstall_app Work 2>/dev/null
+  expect test -e "$(app_of Work)"
+
+  # not installed, and bad names
+  expect_not uninstall_app Nothing 2>/dev/null
+  expect_not uninstall_app 'a/b' 2>/dev/null
+  expect_not uninstall_app 2>/dev/null
+}
+
+test_U3_delete_data_needs_the_name_typed() {
+  install_app --no-icon Work >/dev/null
+  print -r -- "my chats" > "$HOME/.claude-instances/work/desktop/keep.txt"
+  in_terminal nope zsh "$ROOT/uninstall.sh" --delete-data Work >/dev/null || true
+  expect test -e "$(app_of Work)"
+  expect test -f "$HOME/.claude-instances/work/desktop/keep.txt"
+
+  in_terminal Work zsh "$ROOT/uninstall.sh" --delete-data Work >/dev/null
+  expect_not test -e "$(app_of Work)"
+  expect_not test -e "$HOME/.claude-instances/work"
+}
+
+test_U4_delete_data_without_a_terminal_refuses() {
+  install_app --no-icon Work >/dev/null
+  expect_not uninstall_app --delete-data Work </dev/null 2>/dev/null
+  expect test -e "$(app_of Work)"
+  expect test -d "$HOME/.claude-instances/work/desktop"
+}
+
+test_U5_delete_data_keeps_folders_that_are_not_provably_ours() {
+  # used as it was, so never marked
+  mkdir -p "$HOME/Documents"
+  print -r -- "important" > "$HOME/Documents/report.txt"
+  in_terminal yes zsh "$ROOT/install.sh" --no-icon --data "$HOME/Documents" Alpha >/dev/null
+  in_terminal Alpha zsh "$ROOT/uninstall.sh" --delete-data Alpha >/dev/null || true
+  expect_not test -e "$(app_of Alpha)"
+  expect_eq "$(cat "$HOME/Documents/report.txt")" important
+
+  # its marker now names another slug
+  install_app --no-icon Beta >/dev/null
+  print -r -- "slug=someone" > "$HOME/.claude-instances/beta/.second-claude-launcher"
+  in_terminal Beta zsh "$ROOT/uninstall.sh" --delete-data Beta >/dev/null || true
+  expect test -d "$HOME/.claude-instances/beta/desktop"
+
+  # replaced by a symbolic link since: neither the link nor its target is deleted
+  install_app --no-icon Gamma >/dev/null
+  mkdir -p "$HOME/Elsewhere"
+  print -r -- "slug=gamma" > "$HOME/Elsewhere/.second-claude-launcher"
+  print -r -- "keep" > "$HOME/Elsewhere/file.txt"
+  rm -rf -- "$HOME/.claude-instances/gamma"
+  ln -s "$HOME/Elsewhere" "$HOME/.claude-instances/gamma"
+  in_terminal Gamma zsh "$ROOT/uninstall.sh" --delete-data Gamma >/dev/null || true
+  expect test -L "$HOME/.claude-instances/gamma"
+  expect_eq "$(cat "$HOME/Elsewhere/file.txt")" keep
+}
