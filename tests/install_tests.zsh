@@ -159,7 +159,7 @@ test_I9_same_slug_under_another_name_is_refused() {
 
 test_I10_every_script_passes_zsh_n() {
   local f
-  for f in "$ROOT"/install.sh "$ROOT"/uninstall.sh "$ROOT"/launcher.zsh "$ROOT"/lib/*.zsh "$ROOT"/tests/*.zsh; do
+  for f in "$ROOT"/install.sh "$ROOT"/uninstall.sh "$ROOT"/router.sh "$ROOT"/launcher.zsh "$ROOT"/lib/*.zsh "$ROOT"/tests/*.zsh; do
     expect zsh -n "$f"
   done
   install_app --no-icon Work >/dev/null

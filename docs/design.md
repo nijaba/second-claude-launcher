@@ -159,7 +159,7 @@ The tool paths (`/bin/ps`, `/usr/bin/osascript`, `/bin/mv`, `lsregister`, `/usr/
 are constants in `lib/common.zsh`, and install writes the ones the launcher needs into its settings. The installed
 launcher reads no environment overrides.
 
-Tests set `SCL_TEST_TOOLS=<dir>`: install and uninstall then take every tool, and Claude.app, from that folder, and
+Tests set `SCL_TEST_TOOLS=<dir>`: install, uninstall and `router.sh` then take every tool, and Claude.app, from that folder, and
 print `WARNING: SCL_TEST_TOOLS is set: using stand-in tools from <dir>. This is for tests only.` to stderr.
 
 ### Uninstall
@@ -225,6 +225,8 @@ Read in Claude's code, not tested:
   and uninstall refuse an app or a LaunchAgent of that name that isn't ours.
 - It has no Dock icon (`LSUIElement`). macOS may show a notice that a background item was added; install says so first.
 - An update uses the same swap as D12.
+- If an app other than Claude has `claude://`, install refuses and changes nothing (D24). If the router can't be
+  started, Claude keeps the links.
 
 ### Which copy gets a link (D25)
 
@@ -262,6 +264,9 @@ has it), and removes the app and the LaunchAgent. It touches no copy and no data
 should go back to Claude, and `router.sh uninstall` still removes the LaunchAgent.
 
 ### Tests
+
+The code: `router.sh`, the applet (`lib/router.applescript`), the choice of copy (`lib/route.applescript`), the list of
+copies (`lib/copies.zsh`) and what only JavaScript for Automation can ask macOS (`lib/router.js`, never given a link).
 
 The choice of copy is written as plain handlers in `lib/route.applescript`, which tests call with made-up processes and
 links. Taking and giving back `claude://`, `launchctl` and the dialog are behind stand-ins, so tests never change the

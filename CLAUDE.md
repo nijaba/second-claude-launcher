@@ -33,11 +33,14 @@ zsh tests/run.zsh L2       # tests whose ID starts with L2
 ```
 install.sh       makes or updates ~/Applications/Claude <Name>.app
 uninstall.sh     removes it; --delete-data also removes its data after confirmation
+router.sh        installs, removes or checks the optional router for claude:// links
 launcher.zsh     body of the app's program (install adds its settings and lib/find.zsh)
-lib/common.zsh   shared by install and uninstall: tool paths, name rules, plist reads
+lib/common.zsh   shared by install, uninstall and router.sh: tool paths, name rules, plist reads
 lib/find.zsh     finds the running copy for a data folder; also copied into the launcher
 lib/icon.js      draws the badged icon (JavaScript for Automation)
-tests/           run.zsh, stand-ins for Claude, ps, osascript, lsregister, killall and mv; answer.exp types answers
+lib/router.applescript, route.applescript   the router's applet, and its choice of a copy
+lib/router.js, copies.zsh                   what the router asks macOS; its list of running copies
+tests/           run.zsh, stand-ins for Claude, ps, osascript, lsregister, killall, launchctl and mv; answer.exp types answers
 ```
 
 ## Rules that must always hold
@@ -45,9 +48,10 @@ tests/           run.zsh, stand-ins for Claude, ps, osascript, lsregister, killa
 - The launcher never starts a second Claude on a data folder that one already uses.
 - A running copy is matched on its whole `--user-data-dir` (so `work` never matches `work2`), and only on Claude's
   main process, not its helpers.
-- The installed launcher reads no environment overrides. Only `install.sh` and `uninstall.sh` read `SCL_TEST_TOOLS`,
-  which only tests set; both print a warning when it is set.
+- The installed launcher reads no environment overrides. Only `install.sh`, `uninstall.sh` and `router.sh` read
+  `SCL_TEST_TOOLS`, which only tests set; all print a warning when it is set.
 - Tests run with a temporary `HOME` and stand-ins: they never touch the real apps, data or Dock.
+- The router never logs or shows a link, nor passes one to another program: links can hold sign-in codes.
 - Check scripts with `zsh -n`, not bash.
 
 ## How to work here
