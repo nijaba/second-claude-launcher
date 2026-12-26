@@ -207,6 +207,13 @@ if (( mark )); then
 fi
 /bin/mkdir -p -- "$real_data/desktop" "$real_data/code" || die "Could not create the folders in $real_data."
 
+# Did the icon change? Compared byte for byte with the old app's (D21)
+icon_changed=0
+if (( existing )) && [[ $icon == true ]] &&
+   ! /usr/bin/cmp -s -- "$app/Contents/Resources/AppIcon.icns" "$new/Contents/Resources/AppIcon.icns"; then
+  icon_changed=1
+fi
+
 # --- Swap: old aside, new in, old back if that fails (D12) -------------------------------------------------------
 if (( existing )); then
   "$MV" -- "$app" "$stage/old.app" || die "Could not move the old app aside. Nothing was changed."
@@ -233,7 +240,7 @@ if [[ -n $rec_data ]] && ! scl_same "$real_data" "$rec_data"; then
 fi
 (( unmarked_note )) && print -r -- "That folder already had files, so uninstall.sh --delete-data will never remove it."
 
-if (( existing )) && [[ $icon == true ]]; then
+if (( icon_changed )); then
   if (( dock_restart )); then
     print -r -- "Restarting the Dock so it shows the new icon."
     "$KILLALL" Dock || true
