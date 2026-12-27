@@ -34,7 +34,7 @@ It is unofficial: not made or supported by Anthropic.
 | D19 | `--delete-data` deletes only `desktop/`, `code/` and our marker, then the instance folder if it is then empty. Anything else in it is kept, and it says so. | Owner, 2026-12-26 |
 | D20 | `uninstall.sh --delete-data <Name>` also works once the app is gone, on the default folder or on `--data DIR`, with every other check kept: the marker with this slug, the typed name, the link rules, only `desktop/`, `code/` and the marker deleted. It still checks with `ps` that no Claude uses the folder (and refuses if `ps` fails), and refuses if another installed copy uses it. No folder or no valid marker: nothing is deleted and it says why. A normal uninstall prints where the data is and the exact command that deletes it, with `--data` when the folder was custom. | Owner, 2026-12-26, after the real-app check |
 | D21 | A reinstall restarts the Dock, or says the old icon may show, only when the new icon file differs from the old one. | Owner, 2026-12-26, after the real-app check |
-| D16 | windOh: match `.claude-instances/<slug>/` with the final slash. windOh marks only one second Claude. | Owner, 2026-12-26; checked against windOh 0.19.1's code |
+| D16 | windOh: match `.claude-instances/<slug>/` with the final slash. Copies after the first go in its More Claudes list (windOh 0.20.0 or later). | Owner, 2026-12-26, updated 2026-12-27; checked against windOh 0.19.1's code, and 0.20.0 on a test machine |
 | D22 | An optional link router, `Claude Link Router.app`, off by default, with its own script, `router.sh`. `install.sh` and `uninstall.sh` never install, change or remove it. | Owner, 2026-12-26 |
 | D23 | The router becomes macOS's app for `claude://` links and sends each link to one running copy, by process ID. It never opens a link itself. | Owner, 2026-12-26 |
 | D24 | It stays running and starts at login, through a LaunchAgent, because Claude takes `claude://` back when its main window loads. It only takes the links back from Claude, never from another app. | Owner, 2026-12-26 |
@@ -344,7 +344,8 @@ windOh 0.19.1's Second Claude extra reads each Claude's command line with `ps` a
   `.claude-instances/work2/desktop`).
 - App that starts it: `Claude Work`.
 
-With `--data`, use the end of that folder, with a final slash. windOh marks only one second Claude.
+With `--data`, use the end of that folder, with a final slash. Each further copy gets a row under More Claudes, with its
+own label, data folder and color (windOh 0.20.0 or later).
 
 ## Limits (for the README)
 
@@ -355,7 +356,6 @@ With `--data`, use the end of that folder, with a final slash. windOh marks only
 - Not a sandbox: both copies run as the same macOS user and can read each other's files.
 - An Automator app can't do this: Automator runs its script as a separate process, so even `exec` can't make the
   Automator app become Claude; Claude shows up as another Dock icon.
-- windOh marks only one second Claude.
 
 ## Not in scope
 

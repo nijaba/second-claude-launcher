@@ -109,11 +109,14 @@ After `git pull`, run `./router.sh install` again to update it. `install.sh` and
 ## windOh
 
 [windOh](https://github.com/nijaba/windOh) is an optional window manager that can mark the second Claude's windows
-with a colored border and a label. Tested with windOh 0.19.1. In windOh's Extras, turn on Second Claude and set:
+with a colored border and a label. Tested with windOh 0.19.1 and 0.20.0. In windOh's Extras, turn on Second Claude and set:
 
 - **Its data folder:** `.claude-instances/work/`, with the final slash, so that `work2` doesn't match.
 - **Label:** a name such as `Work`.
 - **App that starts it:** `Claude Work`. Then ⌃⌥⌘2 opens it when it isn't running.
+
+For more copies, add each one under More Claudes in the same settings (windOh 0.20.0 or later), with its own label,
+data folder and color. Tested with two copies, both signed out.
 
 Tested with a copy named Test and `.claude-instances/test/`: its window got the border and the other second Claude's
 didn't. Tested with a copy named Work: ⌃⌥⌘2 opened it when it wasn't running.
@@ -123,7 +126,6 @@ didn't. Tested with a copy named Work: ⌃⌥⌘2 opened it when it wasn't runni
 - **After a Claude update**, quit the second copy and reopen it from its own icon. Otherwise it can lose its icon and
   its separate Code folder. *(Not tested.)*
 - **Not a sandbox:** both copies run as the same macOS user and can read each other's files.
-- **windOh marks only one second Claude.**
 
 ## Update and uninstall
 
