@@ -2,6 +2,8 @@
 
 Design approved by the owner on 2026-12-26, with the changes of that day's reviews (D8 to D21).
 
+Proposed, not approved and not built: a setup app, in [app-design.md](app-design.md).
+
 ## What it is
 
 A small set of zsh scripts that makes a macOS app, `~/Applications/Claude <Name>.app`. Opening it runs a second
