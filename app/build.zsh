@@ -71,8 +71,9 @@ can_install() {
   [[ ! -L $target ]] || die "$target is a link, so it wasn't replaced."
   [[ ! -e $target ]] || [[ $(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$target/Contents/Info.plist" 2>/dev/null) == io.github.nijaba.secundoh ]] ||
     die "$target is another app, so it wasn't replaced. Move or rename it first."
-  /bin/ps -axww -o comm= | grep -qxF -- "$target/Contents/MacOS/SecundOh" && die "SecundOh is open. Quit it, then run this again."
-  return 0
+  local -a running
+  running=(${(f)"$(/bin/ps -axww -o comm=)"}) && (( ${#running} )) || die "couldn't check whether SecundOh is open."
+  (( ! ${running[(Ie)$target/Contents/MacOS/SecundOh]} )) || die "SecundOh is open. Quit it, then run this again."
 }
 
 install=0
