@@ -49,4 +49,5 @@ Work on one phase at a time; tick items as they pass.
 - [x] `router.sh`, `lib/route.applescript` and the applet, until all tests pass
 - [x] README and CHANGELOG
 - [x] Real-Mac check: a connector sign-in with `last`
-- [ ] Real-Mac check: a connector sign-in with a named copy, while another was used last
+- [x] Real-Mac check: a sign-in link without a code reaches the named copy while the other was used last, both ways, and
+  the copy used last with `last`, both ways
