@@ -312,3 +312,118 @@ test_I17_the_dock_restarts_only_when_the_icon_changed() {
   expect_not contains "$TOOLS/tools.log" "killall"
   [[ $out == *"old icon"* ]] || fail_test "doesn't say the old icon may show: $out"
 }
+
+COMMAND() { print -r -- "$HOME/.local/bin/claude-$1" }
+
+# make_claude_code <folder>: a stand-in for Claude Code that records its folder and arguments, and exits with 7
+make_claude_code() {
+  mkdir -p "$1"
+  cat > "$1/claude" <<EOF
+#!/bin/zsh
+{ print -r -- "\$0"; print -r -- "CLAUDE_CONFIG_DIR=\${CLAUDE_CONFIG_DIR-unset}"; print -rl -- "\$@" } > "$TOOLS/code.log"
+exit 7
+EOF
+  chmod +x "$1/claude"
+}
+
+test_I18_install_makes_a_terminal_command() {
+  local system=/usr/bin:/bin:/usr/sbin:/sbin code=0
+  make_claude_code "$T/bin"
+  out=$(PATH=$T/bin:$system install_app --no-icon --data "$HOME/My Data/work" Work 2>&1)
+  [[ $out == *claude-work* ]] || fail_test "doesn't mention the command: $out"
+  [[ $out == *'.zshrc'* && $out == *'.local/bin'* ]] || fail_test "doesn't say how to put it on the PATH: $out"
+  expect_not test -e "$HOME/.zshrc"
+  expect_eq "$(plist_get Work SCLCommand)" true
+  expect /bin/zsh -n "$(COMMAND work)"
+
+  PATH=$T/bin:$system CLAUDE_CONFIG_DIR=/elsewhere "$(COMMAND work)" -p 'two  words' '' '$x' || code=$?
+  expect_eq $code 7
+  expect_eq "$(<"$TOOLS/code.log")" "$T/bin/claude
+CLAUDE_CONFIG_DIR=$HOME/My Data/work/code
+-p
+two  words
+
+\$x"
+
+  # the user's own variables reach Claude Code unchanged
+  print -r -- '#!/bin/zsh -f
+print -r -- "$NAME|$CODE|$OWN"' > "$T/bin/claude"
+  out=$(PATH=$T/bin:$system NAME=a CODE=b OWN=c "$(COMMAND work)")
+  expect_eq "$out" "a|b|c"
+
+  # not on the PATH: the one in ~/.local/bin
+  make_claude_code "$HOME/.local/bin"
+  PATH=$system "$(COMMAND work)" || true
+  expect_eq "$(head -1 "$TOOLS/code.log")" "$HOME/.local/bin/claude"
+
+  # an update makes it again, also for an app made before there was one, and is silent about a PATH that is fine
+  rm -f -- "$(COMMAND work)"
+  /usr/libexec/PlistBuddy -c "Delete :SCLCommand" "$(app_of Work)/Contents/Info.plist"
+  out=$(PATH=$HOME/.local/bin:$system install_app --no-icon Work 2>&1)
+  expect test -x "$(COMMAND work)"
+  [[ $out != *'.zshrc'* ]] || fail_test "PATH advice when it is already there: $out"
+}
+
+test_I19_the_command_can_be_turned_off() {
+  install_app --no-icon --no-command Work >/dev/null
+  expect_not test -e "$(COMMAND work)"
+  expect_eq "$(plist_get Work SCLCommand)" false
+  install_app Work >/dev/null
+  expect_not test -e "$(COMMAND work)"
+  install_app --command Work >/dev/null
+  expect test -x "$(COMMAND work)"
+  install_app --no-command Work >/dev/null
+  expect_not test -e "$(COMMAND work)"
+}
+
+test_I20_a_command_that_is_not_ours_is_left_alone() {
+  mkdir -p "$HOME/.local/bin"
+  print -r -- "mine" > "$(COMMAND work)"
+  out=$(install_app --no-icon Work 2>&1)
+  expect test -e "$(app_of Work)"
+  expect_eq "$(<"$(COMMAND work)")" mine
+  [[ $out == *"$(COMMAND work)"* && $out == *"left alone"* ]] || fail_test "doesn't say it was left alone: $out"
+  install_app --no-command Work >/dev/null
+  expect_eq "$(<"$(COMMAND work)")" mine
+
+  # a link, even to a file of ours, and a folder
+  install_app --no-icon Alpha >/dev/null
+  mv "$(COMMAND alpha)" "$HOME/kept"
+  before=$(<"$HOME/kept")
+  ln -s "$HOME/kept" "$(COMMAND alpha)"
+  install_app Alpha >/dev/null 2>&1
+  expect test -L "$(COMMAND alpha)"
+  expect_eq "$(<"$HOME/kept")" "$before"
+  mkdir "$(COMMAND beta)"
+  install_app --no-icon Beta >/dev/null 2>&1
+  expect_eq "$(ls -A "$(COMMAND beta)")" ""
+
+  # another copy's command
+  install_app --no-icon Gamma >/dev/null
+  cp "$(COMMAND gamma)" "$(COMMAND delta)"
+  install_app --no-icon Delta >/dev/null 2>&1
+  expect cmp -s "$(COMMAND gamma)" "$(COMMAND delta)"
+
+  # one elsewhere on the PATH
+  mkdir -p "$T/bin"
+  print -r -- '#!/bin/zsh' > "$T/bin/claude-eps"
+  chmod +x "$T/bin/claude-eps"
+  out=$(PATH=$T/bin:$PATH install_app --no-icon Eps 2>&1)
+  expect test -e "$(app_of Eps)"
+  expect_not test -e "$(COMMAND eps)"
+  [[ $out == *"$T/bin/claude-eps"* ]] || fail_test "doesn't name the other command: $out"
+}
+
+test_I21_the_command_says_what_is_missing() {
+  local system=/usr/bin:/bin:/usr/sbin:/sbin
+  install_app --no-icon Work >/dev/null
+  out=$(PATH=$system "$(COMMAND work)" 2>&1) && fail_test "no Claude Code, yet it succeeded"
+  [[ $out == *"Claude Code"* ]] || fail_test "doesn't say what is missing: $out"
+
+  make_claude_code "$T/bin"
+  rm -rf -- "$(INSTANCES)/work"
+  out=$(PATH=$T/bin:$system "$(COMMAND work)" 2>&1) && fail_test "no folder, yet it succeeded"
+  [[ $out == *"$(INSTANCES)/work/code"* ]] || fail_test "doesn't name the folder: $out"
+  expect_not test -e "$(INSTANCES)/work"
+  expect_not test -e "$TOOLS/code.log"
+}

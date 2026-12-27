@@ -47,9 +47,26 @@ icon, it never starts a second copy on the same data.
 | `--color #RRGGBB` | `#009E94` | Badge color |
 | `--data FOLDER` | `~/.claude-instances/<name>` | Its data folder, inside your home folder. A folder that already has files must be confirmed, and is then never deleted by uninstall |
 | `--no-icon` / `--icon` | icon on | Use the generic app icon, or the badged icon again |
+| `--no-command` / `--command` | command on | Make no terminal command, or make it again |
 | `--no-dock-restart` | | When an update changes the icon, don't restart the Dock to show it |
 
 Run `./install.sh --help` for details.
+
+## Terminal command
+
+Install also makes `~/.local/bin/claude-work`, which runs [Claude Code](https://code.claude.com/docs) with the second
+account:
+
+```bash
+claude-work
+```
+
+- You need Claude Code installed. Sign in the first time: it doesn't use the app's sign-in.
+- It uses the same settings as Claude Work's Code tab, in `~/.claude-instances/work/code/`. The plain `claude` command
+  keeps your main account.
+- If the command isn't found, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc`, then open a new Terminal window.
+- Keys set in your shell, such as `ANTHROPIC_API_KEY`, come before the signed-in account.
+- Install never replaces a command that isn't its own. If you have one with that name, it says so and makes none.
 
 ## Link router (optional)
 
@@ -117,7 +134,7 @@ running, it tells you to quit it and reopen it.
 ./uninstall.sh Work
 ```
 
-This removes the app and keeps the data. It refuses while that copy is running. It prints the exact command that
+This removes the app and its terminal command, and keeps the data. It refuses while that copy is running. It prints the exact command that
 deletes the data:
 
 ```bash
@@ -125,7 +142,7 @@ deletes the data:
 ```
 
 You type the name to confirm. It deletes only `desktop/`, `code/` and its own marker file, then the folder if nothing
-else is in it. It never deletes a folder it didn't create (or find empty), or one a running Claude is using. If you
+else is in it. Close any `claude-work` session in Terminal first: it can't check for those. It never deletes a folder it didn't create (or find empty), or one a running Claude is using. If you
 installed with `--data`, add the same `--data FOLDER`.
 
 ## Credit and licence

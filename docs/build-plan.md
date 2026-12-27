@@ -34,3 +34,10 @@ Work on one phase at a time; tick items as they pass.
 - [x] `router.sh`, `lib/route.applescript` and the applet, until all tests pass
 - [x] Real-Mac checks listed in the design, owner told before `claude://` is switched (one sign-in method tried)
 - [x] README (what it does, limits, uninstall) and CHANGELOG
+
+## Phase 6: terminal command
+- [x] Owner decides how it is offered (D30)
+- [x] Tests I18 to I21 and U7 land first and fail for the right reason
+- [x] `install.sh`, `uninstall.sh` and `lib/common.zsh` until all tests pass
+- [x] README and CHANGELOG
+- [ ] Real-Mac check: the command signs in and works with the second account

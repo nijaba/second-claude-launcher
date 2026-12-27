@@ -21,12 +21,13 @@ Options (on a reinstall, those left out keep their earlier value):
   --color #RRGGBB    badge color (default #009E94)
   --data FOLDER      its folder, inside your home folder (default ~/.claude-instances/<name in lowercase>)
   --no-icon          make no icon (the app shows the generic app icon); --icon makes one again
+  --no-command       make no terminal command (claude-<name in lowercase>); --command makes it again
   --no-dock-restart  don't restart the Dock when an existing app's icon changes
   -h, --help         this help
 EOF
 }
 
-badge= color= data= icon= dock_restart=1
+badge= color= data= icon= command= dock_restart=1
 names=()
 while (( $# )); do
   case $1 in
@@ -40,6 +41,8 @@ while (( $# )); do
       shift 2 ;;
     --no-icon) icon=false; shift ;;
     --icon) icon=true; shift ;;
+    --no-command) command=false; shift ;;
+    --command) command=true; shift ;;
     --no-dock-restart) dock_restart=0; shift ;;
     -h|--help) usage; exit 0 ;;
     --) shift; names+=("$@"); break ;;
@@ -61,7 +64,7 @@ app="$apps/Claude $name.app"
 label="Claude $name"
 
 # --- Its own app, or none (design: "Only its own apps") ---------------------------------------------------------
-existing=0 rec_data= rec_badge= rec_color= rec_icon=
+existing=0 rec_data= rec_badge= rec_color= rec_icon= rec_command=
 if [[ -e $app || -L $app ]]; then
   scl_is_ours "$app" || die "$app exists and wasn't made by this installer, so it was left alone. Rename it or pick another name."
   rec_name=$(scl_plist_get "$app" SCLName)
@@ -72,6 +75,7 @@ if [[ -e $app || -L $app ]]; then
   rec_badge=$(scl_plist_get "$app" SCLBadge)
   rec_color=$(scl_plist_get "$app" SCLColor)
   rec_icon=$(scl_plist_get "$app" SCLIcon)
+  rec_command=$(scl_plist_get "$app" SCLCommand)
 fi
 
 # Other apps made by install: their slug and their folder
@@ -87,6 +91,7 @@ done
 badge=${badge:-${rec_badge:-C2}}
 color=${color:-${rec_color:-#009E94}}
 icon=${icon:-${rec_icon:-true}}
+command=${command:-${rec_command:-true}}
 [[ ${#badge} -le 3 && $badge != *[^$SCL_LETTERS]* ]] || die "The badge must be 1 to 3 letters or digits: $badge"
 [[ $color =~ '^#[0-9A-Fa-f]{6}$' ]] || die "The color must look like #009E94: $color"
 
@@ -182,6 +187,7 @@ cat > "$new/Contents/Info.plist" <<EOF || die "Could not write the app's Info.pl
 	<key>SCLBadge</key><string>$badge</string>
 	<key>SCLColor</key><string>$color</string>
 	<key>SCLIcon</key>$(bool $icon)
+	<key>SCLCommand</key>$(bool $command)
 </dict>
 </plist>
 EOF
@@ -233,6 +239,32 @@ fi
 
 "$LSREGISTER" -f "$app" || print -u2 -r -- "Note: macOS didn't take note of the app yet; it will when it's opened."
 
+# --- The terminal command (D30). The app is in place and works without it, so a problem here is only told ----------
+command_file=$(scl_command_path "$slug") command_note=
+if [[ $command == false ]]; then
+  if scl_command_is_ours "$slug"; then
+    /bin/rm -f -- "$command_file" && command_note="Removed its terminal command, $command_file." ||
+      command_note="Could not remove its terminal command, $command_file."
+  fi
+else
+  bin=${command_file:h} on_path=0 elsewhere=
+  for p in $path; do
+    scl_same "$p" "$bin" && { on_path=1; continue }
+    [[ -z $elsewhere && -f $p/claude-$slug && -x $p/claude-$slug ]] && elsewhere=$p/claude-$slug
+  done
+  if [[ -e $command_file || -L $command_file ]] && ! scl_command_is_ours "$slug"; then
+    command_note="No terminal command was made: $command_file isn't ours, so it was left alone."
+  elif [[ -n $elsewhere && ! -e $command_file ]]; then
+    command_note="No terminal command was made: you already have a command with that name, $elsewhere."
+  elif scl_command_text "$name" "$slug" "$real_data" > "$stage/command" && /bin/chmod 755 "$stage/command" &&
+       /bin/mkdir -p -- "$bin" && /bin/mv -f -- "$stage/command" "$command_file"; then
+    command_note="In Terminal, claude-$slug runs Claude Code with this account. Sign in there once."
+    (( on_path )) || command_note+=$'\n'"To use it, add this line to ~/.zshrc, then open a new Terminal window:"$'\n'"  export PATH=\"\$HOME/.local/bin:\$PATH\""
+  else
+    command_note="Could not make its terminal command, $command_file. The app works without it."
+  fi
+fi
+
 # --- Tell the user -------------------------------------------------------------------------------------------------
 (( existing )) && print -r -- "Updated $app." || print -r -- "Made $app."
 print -r -- "Its data: $real_data"
@@ -255,4 +287,5 @@ case $running in
   2) print -r -- "Couldn't check whether $label is running. If it is, quit it and reopen it from its icon." ;;
 esac
 (( existing )) || print -r -- "Open it from $apps, sign in, and keep it in the Dock if you like."
+[[ -z $command_note ]] || print -r -- "$command_note"
 exit 0

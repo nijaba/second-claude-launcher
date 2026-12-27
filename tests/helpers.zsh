@@ -3,6 +3,8 @@
 setup_env() {
   # T, the test's own temporary folder, is made and removed by run.zsh
   export HOME=$T/home
+  # not the user's own: a command they installed, such as claude-work, must not count
+  export PATH=/usr/bin:/bin:/usr/sbin:/sbin
   mkdir -p "$HOME/Applications"
   TOOLS=$T/tools
   mkdir -p "$TOOLS"
