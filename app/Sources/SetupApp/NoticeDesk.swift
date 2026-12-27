@@ -55,7 +55,7 @@ import UserNotifications
       try? await Task.sleep(for: delay)
       guard !Task.isCancelled, let result = try? await runner.run(ScriptCall("status.sh", ["--json"])), result.code == 0,
             let status = try? Status(json: Data(result.output.utf8)) else { return }
-      let center = UNUserNotificationCenter.current(), all = Notice.all(status)
+      let center = UNUserNotificationCenter.current(), all = Notice.all(status, appName: AppName.of)
       center.removeDeliveredNotifications(withIdentifiers: Notice.Kind.allCases.filter { k in !all.contains { $0.kind == k } }.map(\.rawValue))
       // Not remembered if they aren't allowed: it can still be given once they are
       guard await center.notificationSettings().authorizationStatus == .authorized else { return }

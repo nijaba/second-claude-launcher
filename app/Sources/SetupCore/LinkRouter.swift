@@ -58,7 +58,7 @@ public struct RunningClaude: Equatable, Sendable {
     let what = signIn ? "a sign-in link" : session != nil ? "a link to a session" : "a link"
 
     guard let claudes = try? await services.claudes() else {
-      return services.alert("Couldn't check which copies of Claude are running, so \(what) wasn't opened. Click it again.")
+      return services.alert("Couldn't check which Claudes are running, so \(what) wasn't opened. Click it again.")
     }
     do {
       guard !claudes.isEmpty else { return try openWithoutAny(link, signIn: signIn, session: session) }
@@ -84,7 +84,7 @@ public struct RunningClaude: Equatable, Sendable {
     if signIn, !["ask", "last", "claude"].contains(services.signIn.lowercased()) {
       services.alert("Sign-in links go to \(services.signIn), which isn't running. Open it, then click the link again.")
     } else if let session, !services.mainHas(session) {
-      services.alert("This link is for a session that your main Claude doesn't have, and no other copy is running. Open the copy that has it, then click the link again.")
+      services.alert("This link is for a session that your main Claude doesn't have, and no other Claude is running. Open the one that has it, then click the link again.")
     } else {
       try services.openMain(link)
     }
@@ -108,7 +108,7 @@ public struct RunningClaude: Equatable, Sendable {
   private func chooseForSession(_ claudes: [RunningClaude], _ session: String) async -> RunningClaude? {
     let having = claudes.filter { services.has(session, $0) }
     if !having.isEmpty { return await choose(having, asks: false, "a link to a session") }
-    return await ask(claudes, recent(claudes), "a link to a session that no running copy has")
+    return await ask(claudes, recent(claudes), "a link to a session that no running Claude has")
   }
 
   /// The copy used last, or else the one whose window is most in front

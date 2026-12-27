@@ -5,11 +5,14 @@ public enum Action: Equatable, Sendable {
   case add(name: String, badge: String, color: String, options: AddOptions = AddOptions())
   case edit(Status.Copy, CopySettings)
   case remove(name: String, delete: DeleteData? = nil)
+  /// All that need it, at once
+  case update
 
   public var name: String {
     switch self {
     case .add(let name, _, _, _), .remove(let name, _): name
     case .edit(let copy, _): copy.name
+    case .update: ""
     }
   }
 
@@ -26,11 +29,12 @@ public enum Action: Equatable, Sendable {
     case .remove(let name, let delete?):
       // What was typed goes as it is: the script compares it with the name itself (D40)
       ScriptCall("uninstall.sh", ["--delete-data", "--data", delete.folder, "--typed-name", delete.typed, "--", name])
+    case .update: ScriptCall("update.sh")
     }
   }
 
   /// False for what is never started: a deletion whose name wasn't typed exactly, adding a name that is taken (that
-  /// would change the copy that has it), and an edit that changes nothing
+  /// would change the copy that has it), an edit that changes nothing, and an update that nothing needs
   func canStart(with status: Status) -> Bool {
     switch self {
     case .add(let name, _, _, _): !status.isTaken(name)
@@ -40,6 +44,7 @@ public enum Action: Equatable, Sendable {
         && (new.folder == nil || status.copies.first { $0.app == copy.app }?.running == .no)
     case .remove(_, nil): true
     case .remove(let name, let delete?): delete.confirms(name)
+    case .update: !status.toUpdate.isEmpty
     }
   }
 }
@@ -107,7 +112,7 @@ public struct FolderQuestion: Equatable, Sendable {
     case .edit(let copy, var new):
       new.acceptedFolder = folder
       accepted = .edit(copy, new)
-    case .remove: return nil
+    case .remove, .update: return nil
     }
   }
 }
@@ -213,7 +218,7 @@ public struct Report: Equatable, Sendable {
     next = NextStep(code: result.code)
     question = FolderQuestion(action, code: result.code, errors: result.errors)
     let said = [result.errors, result.output].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-    message = said.filter { !$0.isEmpty }.joined(separator: "\n")
+    message = ForWindow.words(said.filter { !$0.isEmpty }.joined(separator: "\n"))
     if succeeded, let folder, case .remove(let name, nil) = action { keptData = KeptData(name: name, folder: folder) }
   }
 

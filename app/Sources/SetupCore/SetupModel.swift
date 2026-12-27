@@ -21,6 +21,9 @@ import Observation
   }
 
   public var canChange: Bool { status != nil && !busy }
+  public var canAdd: Bool { canChange && status?.claude.installed == true }
+  /// Whether the add form is, or should be, open: the window and the menu both open it
+  public var wantsAdd = false
   public func isTaken(_ name: String) -> Bool { status?.isTaken(name) ?? false }
 
   /// Reads the state again. During a change it does nothing: the change ends with that.
@@ -82,7 +85,7 @@ import Observation
     var problem: String?
     do {
       let result = try await runner.run(call)
-      if result.code != 0 { problem = result.errors.isEmpty ? "It ended with code \(result.code)." : result.errors }
+      if result.code != 0 { problem = result.errors.isEmpty ? "It ended with code \(result.code)." : ForWindow.words(result.errors) }
     } catch {
       problem = error.localizedDescription
     }

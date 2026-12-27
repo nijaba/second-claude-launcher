@@ -519,3 +519,15 @@ test_I27_nothing_is_drawn_outside_the_shape() {
     expect_eq "$b $seen[3]" "$b inside"
   done
 }
+
+test_I28_the_badge_text_can_be_read_on_a_light_color() {
+  : > "$TOOLS/osa.real"
+  # The disc's middle, which the letter I covers
+  local seen
+  install_app --badge I --color '#FFFF00' Work >/dev/null 2>&1
+  seen=(${=$(pixels "$(icon_file Work)" 696,696)})
+  expect looks_like $seen[1] 000000
+  install_app --badge I --color '#000080' Work >/dev/null 2>&1
+  seen=(${=$(pixels "$(icon_file Work)" 696,696)})
+  expect looks_like $seen[1] FFFFFF
+}

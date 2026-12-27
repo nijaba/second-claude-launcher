@@ -43,6 +43,7 @@ import Testing
   await m.perform(.remove(name: "Work"))
   #expect(m.report?.succeeded == true && m.status?.copies.isEmpty == true)
   #expect(box.read("home/.claude-instances/work/desktop/keep.txt") == "my chats")
+  #expect(m.report?.message.contains(".sh") == false && m.report?.message.contains("Its data is kept in") == true)
 
   // Its data, once the app is gone; then an app and its data together
   let kept = try #require(m.report?.keptData)

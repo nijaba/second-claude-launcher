@@ -85,7 +85,7 @@ struct FinishedView: View {
     GroupBox {
       VStack(alignment: .leading, spacing: 8) {
         Label("Claude \(copy.name) is ready", systemImage: "checkmark.circle").font(.headline)
-        Text("You can use all your Claudes at the same time now. To keep this one in the Dock, drag its app there from the folder.")
+        Text("You can use all your Claudes at the same time now. To keep this one in the Dock, click Show Its App in Finder, then drag it to the Dock.")
           .font(.callout).fixedSize(horizontal: false, vertical: true)
         HStack {
           Button("Open the Main Claude", action: openMain)

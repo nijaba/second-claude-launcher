@@ -134,7 +134,7 @@ import SetupCore
     if let preselected { choice.selectItem(withTitle: preselected) }
     let alert = NSAlert()
     alert.messageText = "Which Claude is this for?"
-    alert.informativeText = "You opened \(what)."
+    alert.informativeText = "You opened \(what). Cancel drops it: you can click the link again."
     alert.accessoryView = choice
     alert.addButton(withTitle: "Open")
     alert.addButton(withTitle: "Cancel")

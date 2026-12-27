@@ -8,7 +8,8 @@ public struct Notice: Equatable, Sendable {
   /// The same for the same thing to do
   public let id: String
 
-  public static func all(_ status: Status) -> [Notice] {
+  /// `appName`: the name of the app with that bundle ID
+  public static func all(_ status: Status, appName: (String) -> String = { $0 }) -> [Notice] {
     var found: [Notice] = []
     var old = status.copies.filter(\.mustReopen).map { "Claude \($0.name)" }
     if status.claude.mustReopen { old.insert("Claude", at: 0) }
@@ -16,14 +17,15 @@ public struct Notice: Equatable, Sendable {
       found.append(Notice(kind: .reopen, title: "Claude was updated", body: "Quit and reopen \(words(old)) to use the new version.",
                           id: "\(status.claude.version) \(old.joined(separator: ", "))"))
     }
-    let behind = status.copies.filter { $0.update == .available }.map { "Claude \($0.name)" }
+    let behind = status.toUpdate
     if !behind.isEmpty {
-      found.append(Notice(kind: .update, title: "SecundOh was updated", body: "Open SecundOh to update \(words(behind)) too.",
+      found.append(Notice(kind: .update, title: "SecundOh was updated", body: "Open SecundOh and click Update to update \(words(behind)) too.",
                           id: "\(status.version) \(behind.joined(separator: ", "))"))
     }
     if status.router.installed, status.router.links == .other {
       found.append(Notice(kind: .links, title: "Claude links go to another app",
-                          body: "\(status.router.linksApp) has them now, so SecundOh can't send them to the right Claude.", id: status.router.linksApp))
+                          body: "\(appName(status.router.linksApp)) has them now. To get them back, quit and reopen Claude.",
+                          id: status.router.linksApp))
     }
     return found
   }

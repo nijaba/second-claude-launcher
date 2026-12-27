@@ -22,7 +22,7 @@ enum User {
   static let name = NSUserName()
 }
 
-@MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+@MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
   /// The login item started this one
   private let background: Bool
   private let runner = ScriptRunner(
@@ -153,7 +153,7 @@ enum User {
     NSApp.setActivationPolicy(.regular)
     if window == nil {
       let isFine = Place.isFine(app: Bundle.main.bundlePath, home: User.home)
-      let new = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 640),
+      let new = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 740),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
       new.title = "SecundOh"
       new.isReleasedWhenClosed = false
@@ -162,7 +162,7 @@ enum User {
       content.sizingOptions = .minSize
       new.contentViewController = content
       if !new.setFrameUsingName("SecundOh") {
-        new.setContentSize(isFine ? NSSize(width: 600, height: 640) : NSSize(width: 460, height: 280))
+        new.setContentSize(isFine ? NSSize(width: 600, height: 740) : NSSize(width: 460, height: 280))
         new.center()
       }
       new.setFrameAutosaveName("SecundOh")
@@ -205,6 +205,18 @@ enum User {
     return .terminateLater
   }
 
+  @objc private func addSecondClaude(_ sender: Any?) {
+    showWindow()
+    model.wantsAdd = true
+  }
+
+  @objc private func showHelp(_ sender: Any?) { NSWorkspace.shared.open(Links.repository) }
+  @objc private func showPrivacy(_ sender: Any?) { NSWorkspace.shared.open(Links.privacy) }
+
+  func validateMenuItem(_ item: NSMenuItem) -> Bool {
+    item.action != #selector(addSecondClaude) || (model.canAdd && window?.attachedSheet == nil)
+  }
+
   private func mainMenu() -> NSMenu {
     let bar = NSMenu()
     func add(_ title: String, _ items: [NSMenuItem]) -> NSMenu {
@@ -224,11 +236,13 @@ enum User {
       item("Hide SecundOh", "hide:", "h"), item("Hide Others", "hideOtherApplications:", "h", [.command, .option]),
       item("Show All", "unhideAllApplications:", ""), .separator(), item("Quit SecundOh", "terminate:", "q"),
     ])
+    _ = add("File", [item("Add a Second Claude…", "addSecondClaude:", "n"), .separator(), item("Close", "performClose:", "w")])
     _ = add("Edit", [
       item("Undo", "undo:", "z"), item("Redo", "redo:", "z", [.command, .shift]), .separator(),
       item("Cut", "cut:", "x"), item("Copy", "copy:", "c"), item("Paste", "paste:", "v"), item("Select All", "selectAll:", "a"),
     ])
-    NSApp.windowsMenu = add("Window", [item("Close", "performClose:", "w"), item("Minimize", "performMiniaturize:", "m"), item("Zoom", "performZoom:", "")])
+    NSApp.windowsMenu = add("Window", [item("Minimize", "performMiniaturize:", "m"), item("Zoom", "performZoom:", "")])
+    NSApp.helpMenu = add("Help", [item("SecundOh Help", "showHelp:", "?"), item("Privacy Policy", "showPrivacy:", "")])
     return bar
   }
 }

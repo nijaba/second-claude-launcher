@@ -31,17 +31,18 @@ SecundOh opens when it's ready. It's in the Applications folder inside your home
 `secundoh` folder, as updates need it.
 
 Don't want Xcode? The [command line](docs/advanced.md) makes and manages second Claudes without it. Only the three
-switches below need the app.
+switches [in the background](#let-secundoh-help-in-the-background) need the app.
 
 ## Add a second Claude
 
 <img src="docs/images/add.png" width="400" alt="The form to add a second Claude: a preview of its icon, its name, icon, badge and badge color, and More options.">
 
 1. Click **Add a Second Claude…**
-2. Type a name, such as `Work`. It can't be changed later.
+2. Type a name, such as `Work`: letters and digits, with no spaces. It can't be changed later.
 3. Choose what tells its icon apart, then click **Add**:
    - **Icon:** Claude's current icon, its orange one, or a picture of yours, cropped to a square.
-   - **Badge** and **Badge color:** the round mark on top of it.
+   - **Badge** and **Badge color:** the round mark on top of it. SecundOh offers ones that your other Claudes don't
+     have.
 
 Under **More options**, you can turn off the badged icon or the
 [terminal command](docs/advanced.md#terminal-command), and choose where its data goes. If that folder already has files,
@@ -69,7 +70,8 @@ From then on, use all your Claudes at the same time.
 
 ## Let SecundOh help in the background
 
-Three switches at the bottom of the window, all off at first:
+Three switches at the bottom of the window, all off at first. While the sign-in steps are shown, they're at the end of
+the list instead.
 
 - **Colored borders** tell the windows apart: each second Claude's get a border in its badge color and a label with its
   name. Clicks go through both. Your main Claude stays as it is.
@@ -79,9 +81,9 @@ Three switches at the bottom of the window, all off at first:
 - **Notifications** say when a Claude must be reopened after an update, when a second Claude needs an update, or when
   another app took Claude's links. macOS asks you to allow them.
 
-While one of them is on, SecundOh starts when you log in and keeps running, hidden, without a Dock icon. macOS may say
-that a background item was added. Closing the window or quitting SecundOh only hides it: to stop it, turn all three
-off.
+While one of them is on, SecundOh starts when you log in and keeps running, with no window or Dock icon. macOS may say
+that a background item was added. Closing the window or quitting SecundOh then only hides it. To get the window back,
+open SecundOh again: press Cmd+Space and type its name. To stop it, turn all three off.
 
 ## Every day
 
@@ -111,11 +113,10 @@ If SecundOh's window is open, quit SecundOh. In Terminal, go to the `secundoh` f
 ```bash
 git pull
 app/build.zsh --install
-./update.sh
 ```
 
-The last line updates every second Claude that says **Needs an update**, and keeps its data and settings. If one is
-running, quit and reopen it afterwards.
+If a second Claude then needs an update too, SecundOh says so: click **Update**. It keeps their data and settings. If
+one is running, quit and reopen it afterwards.
 
 **When Claude itself updates**, one update covers all your Claudes. Any that was open keeps running the old version, and
 SecundOh's list says **Claude was updated: quit and reopen it**. Reopen it from its own icon or from SecundOh, not with

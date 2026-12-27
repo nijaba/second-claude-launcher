@@ -113,6 +113,9 @@ public struct Status: Decodable, Equatable, Sendable {
   /// The notifications are on (D57)
   public var notifies: Bool { reminder == true }
 
+  /// The names of those that an update would change
+  public var toUpdate: [String] { copies.filter { $0.update == .available }.map { "Claude \($0.name)" } }
+
   /// Whether a listed copy has that name, whatever its case: macOS and the scripts ignore it
   public func isTaken(_ name: String) -> Bool { copies.contains { $0.name.lowercased() == name.lowercased() } }
 

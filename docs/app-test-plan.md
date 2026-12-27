@@ -73,8 +73,12 @@ The tests above also cover the actions added then.
 | A52 | The copy that got the link is then shown, and only that one; not if sending failed or was canceled; if showing it fails, no alert and no second send | D29 |
 | A53 | Sign-in setting: `last` sends to the most recently used copy, else asks; a named copy gets it, or it asks if others run without it, or an alert if none runs; other links don't change | D31 |
 | A54 | What is on, and the sign-in setting, are read from the login item; without one, or with one that isn't ours, nothing is on | D60 |
-| A55 | A notice for second Claudes to update, and for links that another app took while the router is on. Each is given once, until what it asks is done | D57 |
+| A55 | A notice for second Claudes to update, and for links that another app took while the router is on. The second names the app and says how to get them back. Each is given once, until what it asks is done | D57 |
 | A56 | The switch for the notifications runs `reminder.sh` and shows the state that is read afterwards, or why it failed | D57 |
+| A57 | The add and edit forms accept only a name and badge that install.sh accepts, so a refusal never costs what was typed | D61 |
+| A58 | A new second Claude is offered a badge from its name and a color, neither used by another one | D61 |
+| A59 | Update runs `update.sh` once, only when a second Claude needs it, and shows what it says | D37 |
+| A60 | What the app shows of a script's words holds no command for Terminal | D34 |
 
 ## The build
 

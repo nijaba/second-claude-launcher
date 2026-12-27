@@ -4,9 +4,10 @@
 folder you choose), and a command for each in `~/.local/bin`. Colored borders, links and notifications, all optional,
 add one login item that keeps SecundOh running, hidden.
 
-**What it reads:** never Claude's sign-in data or chats. It measures the size of the data folders, and the link router
-looks at the names of session files, not inside them. It never logs or shows a `claude://` link, as links can hold
-sign-in codes.
+**What it reads:** never Claude's sign-in data or chats. In the data folders, it measures the size and looks at names
+only: of a folder that shows that a Claude was signed in, and, for links, of session files. It never logs or shows a
+`claude://` link, as links can hold sign-in codes. With borders or links on, it sees which app each window on screen
+belongs to and where it is, never titles or contents. It reads one setting of windOh: whether that marks Claudes too.
 
 **What it isn't:** a sandbox. All your Claudes run as the same macOS user and can read each other's files.
 

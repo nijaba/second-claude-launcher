@@ -76,6 +76,7 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | I25 | `--base` and `--picture` choose what is under the badge: Claude's current icon by default, the one in the file `Claude.app` names, or the picture, cropped to the icon's shape; the last one given counts; a bad value, a missing file and a file that isn't a picture are refused, with nothing changed | D55 |
 | I26 | A reinstall and `update.sh` keep the base icon, also when the original picture is gone, and with the icon turned off and on; the kept copy holds no details of the original; another base removes it | D55, D14 |
 | I27 | Nothing is drawn outside the icon's shape, the badge included, with any badge text | D56 |
+| I28 | The badge text is black on a light color, white on a dark one | D61 |
 | S19 | `status.sh` gives the base icon, `claude` for a copy made before that choice; `preview.sh` draws each one and refuses the same bad values | D55 |
 | S20 | `reminder.sh` turns the notifications on and off, and `status.sh` says which; doing either twice is fine | D57 |
 | U8 | `uninstall.sh --delete-data` still refuses without a terminal, whatever other options than `--typed-name` are given | D40, D5 |

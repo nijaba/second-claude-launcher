@@ -27,6 +27,10 @@ private func item(_ arguments: [String]) throws -> Data {
   #expect(update.map(\.kind) == [.update] && update[0].body.contains("Claude Work") && !update[0].body.contains("Play"))
   let taken = try notices(router: Sample.router(installed: true, links: "other", app: "com.example.other"))
   #expect(taken.map(\.kind) == [.links] && taken[0].body.contains("com.example.other"))
+  // it says how to get them back, and gives the app's name if it is known
+  let named = Notice.all(try Status(json: Data(Sample.status(router: Sample.router(installed: true, links: "other", app: "com.example.other")).utf8))) { _ in "Other" }
+  #expect(named[0].body.contains("Other") && !named[0].body.contains("com.example") && named[0].body.contains("reopen Claude"))
+  #expect(named[0].id == taken[0].id)
   // the links are none of its business when it doesn't route them
   #expect(try notices(router: Sample.router(links: "other", app: "com.example.other")).isEmpty)
 }

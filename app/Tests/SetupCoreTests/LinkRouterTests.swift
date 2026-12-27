@@ -145,8 +145,8 @@ private let id = "local_01234567-89ab-cdef-0123-456789abcdef"
   let u = "claude://claude.ai/epitaxy/\(id)"
   // no running copy has it
   let two = StandIn(main, work, last: 11); two.choice = "Claude Work"
-  #expect(await two.route(u) == ["ask [Claude|Claude Work] default [Claude] about a link to a session that no running copy has", "send 12 \(u)"])
-  #expect(await StandIn(main, last: 11).route(u) == ["ask [Claude] default [Claude] about a link to a session that no running copy has"])
+  #expect(await two.route(u) == ["ask [Claude|Claude Work] default [Claude] about a link to a session that no running Claude has", "send 12 \(u)"])
+  #expect(await StandIn(main, last: 11).route(u) == ["ask [Claude] default [Claude] about a link to a session that no running Claude has"])
   // nothing running
   let mine = StandIn(); mine.mainHasIt = true
   #expect(await mine.route(u) == ["openmain \(u)"])

@@ -19,8 +19,7 @@ struct MoveView: View {
 }
 
 struct CopiesView: View {
-  let model: SetupModel
-  @State private var adding = false
+  @Bindable var model: SetupModel
   @State private var editing: Status.Copy?
   @State private var removing: Removal?
   @State private var openProblem: String?
@@ -36,6 +35,14 @@ struct CopiesView: View {
         FinishedView(copy: copy) { Task { openProblem = await model.openMain() } } dismiss: { model.guide.dismissFinished() }
       }
       list.frame(maxWidth: .infinity, maxHeight: .infinity)
+      // Always in sight, but for the sign-in steps, which leave no room for it: then it's in the list
+      if !isGuiding, let status = model.status {
+        GroupBox {
+          VStack(alignment: .leading, spacing: 6) { backgroundRows(status) }.padding(6)
+        } label: {
+          Text(backgroundTitle).font(.headline).accessibilityAddTraits(.isHeader)
+        }
+      }
       if let report = model.report, report.question == nil { ReportView(report: report, canChange: model.canChange) { model.dismissReport() } deleteData: {
         removing = Removal(name: $0.name, folder: $0.folder, installed: false)
       } }
@@ -43,10 +50,8 @@ struct CopiesView: View {
         Spacer()
         if model.busy { ProgressView().controlSize(.small).accessibilityLabel("Working") }
         Button("Claude Usage") { NSWorkspace.shared.open(Links.usage) }
-          .help("Opens Claude's usage page in your browser, for the account signed in there. That may not be a copy's account.")
-        Button("Add a Second Claude…") { adding = true }
-          .disabled(!model.canChange || model.status?.claude.installed != true)
-          .keyboardShortcut("n")
+          .help("Opens Claude's usage page in your browser, for the account signed in there. That may not be the account you want to check.")
+        Button("Add a Second Claude…") { model.wantsAdd = true }.disabled(!model.canAdd)
       }
       HStack(spacing: 4) {
         Text(Links.nameAndVersion(model.status)) + Text(" (trial) ·")
@@ -60,7 +65,7 @@ struct CopiesView: View {
     }
     .padding([.horizontal, .top], 20)
     .padding(.bottom, 12)
-    .frame(minWidth: 560, minHeight: isGuiding ? 620 : 440)
+    .frame(minWidth: 560, minHeight: 620)
     .task { await model.refresh() }
     // The steps tick themselves
     .task(id: isGuiding) {
@@ -72,7 +77,7 @@ struct CopiesView: View {
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
       Task { await model.refresh() }
     }
-    .sheet(isPresented: $adding) { AddView(model: model) }
+    .sheet(isPresented: $model.wantsAdd) { AddView(model: model) }
     .sheet(item: $editing) { EditView(model: model, copy: $0) }
     .sheet(item: $removing) { RemoveView(model: model, removal: $0) }
     .alert("Use a folder that already has files?", isPresented: .constant(model.report?.question != nil),
@@ -90,12 +95,13 @@ struct CopiesView: View {
     } message: {
       Text("You would see two borders. To use SecundOh's, first turn off Second Claude in windOh's settings. SecundOh doesn't change windOh.")
     }
-    .alert("Send Claude links to the right Claude?", isPresented: $askingLinks) {
+    .alert("Send links to the right Claude?", isPresented: $askingLinks) {
       Button("Turn On") { background { await model.setLinks(true) } }.keyboardShortcut(.defaultAction)
       Button("Cancel", role: .cancel) {}
     } message: {
-      Text("SecundOh will open claude:// links in place of Claude. Connectors then sign in through your browser. "
-        + "Don't turn this on if your organization has turned off Claude's links.")
+      Text("SecundOh will receive the links that open in Claude (they start with claude://) and pass each one to one of your Claudes. "
+        + "It asks you which Claude a sign-in link is for.\n\nWhile this is on, connectors sign in through your browser instead of inside Claude. "
+        + "Don't turn it on if your organization has turned off Claude's links.")
     }
     .alert("It didn't work", isPresented: .isSet($backgroundProblem)) {} message: { Text(backgroundProblem ?? "") }
     .alert("Couldn't open it", isPresented: .isSet($openProblem)) {} message: { Text(openProblem ?? "") }
@@ -106,42 +112,50 @@ struct CopiesView: View {
     Task { backgroundProblem = await change() }
   }
 
-  /// What SecundOh goes on doing when its window is closed (D60)
-  @ViewBuilder private func backgroundSection(_ status: Status) -> some View {
-    Section {
-      if let borders = status.borders {
-        BackgroundRow(title: "Colored borders", detail: "A border and a label around each second Claude's windows, in its badge color",
-                      isOn: borders.on, isStopped: borders.on && !borders.running, canChange: model.canChange) { on in
-          if on, model.bordersNeedQuestion { askingBorders = true } else { background { await model.setBorders(on) } }
-        }
+  private let backgroundTitle = "In the background"
+
+  /// What SecundOh goes on doing when its window is closed (D60). A list draws its own lines.
+  @ViewBuilder private func backgroundRows(_ status: Status) -> some View {
+    if let borders = status.borders {
+      BackgroundRow(title: "Colored borders", detail: "A border and a label around each second Claude's windows, in its badge color",
+                    isOn: borders.on, isStopped: borders.on && !borders.running, canChange: model.canChange) { on in
+        if on, model.bordersNeedQuestion { askingBorders = true } else { background { await model.setBorders(on) } }
       }
-      BackgroundRow(title: "Send links to the right Claude",
-                    detail: status.router.links == .other ? "Another app, \(status.router.linksApp), has Claude's links" : "Opens claude:// links in the Claude they are for",
-                    isOn: status.router.installed, isStopped: status.router.installed && !status.router.running,
-                    canChange: model.canChange && (status.router.installed || status.router.canTurnOn)) { on in
-        if on, !status.router.installed { askingLinks = true } else { background { await model.setLinks(on) } }
+      if !isGuiding { Divider() }
+    }
+    BackgroundRow(title: "Send links to the right Claude",
+                  detail: status.router.links == .other
+                    ? "\(AppName.of(status.router.linksApp)) has Claude's links now. To get them back, quit and reopen Claude."
+                    : "Opens claude:// links in the Claude they are for",
+                  isOn: status.router.installed, isStopped: status.router.installed && !status.router.running,
+                  canChange: model.canChange && (status.router.installed || status.router.canTurnOn)) { on in
+      if on, !status.router.installed { askingLinks = true } else { background { await model.setLinks(on) } }
+    }
+    if status.router.isEarlierApp {
+      HStack {
+        Text("Claude Link Router, an app of its own, still does this.").font(.callout).foregroundStyle(.secondary)
+        Spacer()
+        Button("Move Into SecundOh") { background { await model.setLinks(true) } }.disabled(!model.canChange)
       }
-      if status.router.isEarlierApp {
-        HStack {
-          Text("Claude Link Router, an app of its own, still does this.").font(.callout).foregroundStyle(.secondary)
-          Spacer()
-          Button("Move Into SecundOh") { background { await model.setLinks(true) } }.disabled(!model.canChange)
-        }
-      } else if status.router.installed {
+    } else if status.router.installed {
+      HStack {
+        Text("Sign-in links go to").accessibilityHidden(true)
+        Spacer()
         Picker("Sign-in links go to", selection: Binding(get: { status.router.signIn }, set: { choice in background { await model.setSignIn(choice) } })) {
           ForEach(status.router.signInOptions, id: \.self) { option in
             Text(option == "ask" ? "The Claude I choose each time" : option == "last" ? "The Claude used last" : option).tag(option)
           }
         }
-        .disabled(!model.canChange)
+        .labelsHidden().fixedSize().disabled(!model.canChange)
       }
-      BackgroundRow(title: "Notifications", detail: "When a Claude must be reopened or updated, or links stop working",
-                    isOn: status.notifies, isStopped: false, canChange: model.canChange, change: notify)
-    } header: {
-      Text("Also when this window is closed")
-    } footer: {
-      Text("While one of these is on, SecundOh starts at login and keeps running, hidden.").font(.callout).fontWeight(.regular)
     }
+    if !isGuiding { Divider() }
+    BackgroundRow(title: "Notifications", detail: "When a Claude must be reopened or updated, or links stop working",
+                  isOn: status.notifies, isStopped: false, canChange: model.canChange, change: notify)
+    if !isGuiding { Divider() }
+    Text("While one of these is on, SecundOh starts at login and keeps running, with no window or Dock icon. "
+      + "Quit then only closes the window: open SecundOh again to get it back.")
+      .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
   }
 
   private func notify(_ on: Bool) {
@@ -170,22 +184,30 @@ struct CopiesView: View {
           if status.claude.installed {
             MainRow(claude: status.claude, canOpen: model.canChange) { Task { openProblem = await model.openMain() } }
           } else {
-            Label("Claude isn't in the Applications folder. Install it to add a copy.", systemImage: "exclamationmark.triangle")
+            Label("Claude isn't in the Applications folder. Install it to add or open a second Claude.", systemImage: "exclamationmark.triangle")
           }
         }
         Section("Second Claudes") {
           if status.copies.isEmpty {
-            Text("None yet. Add one for your other account. Copies made by hand aren't listed.")
+            Text("None yet. Add one for your other account. Those made by hand aren't listed.")
               .foregroundStyle(.secondary).padding(.vertical, 6)
           }
+          if !status.toUpdate.isEmpty {
+            HStack {
+              Label("\(status.toUpdate.formatted(.list(type: .and))) can be updated. Settings and data are kept.", systemImage: "arrow.down.circle")
+              Spacer()
+              Button(status.toUpdate.count == 1 ? "Update" : "Update All") { Task { await model.perform(.update) } }.disabled(!model.canChange)
+            }
+            .padding(.vertical, 6)
+          }
           ForEach(status.copies) { copy in
-            CopyRow(copy: copy, version: status.claude.versionWords, canChange: model.canChange,
+            CopyRow(copy: copy, version: status.claude.versionWords, canChange: model.canChange, hasClaude: status.claude.installed,
                     showSteps: model.guide.isWaiting(copy.data) ? { model.guide.show(copy.data) } : nil) { open(copy) } edit: { editing = copy } remove: {
               removing = Removal(name: copy.name, folder: copy.data, installed: true)
             }
           }
         }
-        backgroundSection(status)
+        if isGuiding { Section(backgroundTitle) { backgroundRows(status) } }
       }
     } else {
       ProgressView("Checking what is installed…")
@@ -234,12 +256,18 @@ private struct BackgroundRow: View {
 
   var body: some View {
     HStack {
-      Toggle(isOn: Binding(get: { isOn }, set: change)) {
+      VStack(alignment: .leading) {
         Text(title)
-        Text(detail).font(.callout).foregroundStyle(.secondary)
+        Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       }
-      .toggleStyle(.switch).controlSize(.small).disabled(!canChange)
-      if isStopped { Button("Stopped: Start") { change(true) }.buttonStyle(.link).disabled(!canChange) }
+      .accessibilityHidden(true)
+      Spacer()
+      if isStopped {
+        Text("Not running.").font(.callout)
+        Button("Start") { change(true) }.disabled(!canChange).accessibilityLabel("Start \(title)")
+      }
+      Toggle(title, isOn: Binding(get: { isOn }, set: change))
+        .toggleStyle(.switch).controlSize(.small).labelsHidden().disabled(!canChange).accessibilityHint(detail)
     }
     .padding(.vertical, 2)
   }
@@ -266,6 +294,8 @@ private struct CopyRow: View {
   let copy: Status.Copy
   let version: String
   let canChange: Bool
+  /// Without Claude itself, it can only be removed
+  let hasClaude: Bool
   /// Set when its first sign-in isn't finished, and its steps aren't shown
   let showSteps: (() -> Void)?
   let open: () -> Void
@@ -277,8 +307,8 @@ private struct CopyRow: View {
       Summary(app: copy.app, name: "Claude \(copy.name)", state: copy.stateWords,
               version: version, size: copy.sizeWords, note: copy.mustReopen ? reopenWords : copy.updateWords, showSteps: showSteps)
       Spacer()
-      Button("Open", action: open).accessibilityLabel("Open Claude \(copy.name)")
-      Button("Edit…", action: edit).disabled(!canChange || !copy.canEdit).accessibilityLabel("Edit Claude \(copy.name)")
+      Button("Open", action: open).disabled(!hasClaude).accessibilityLabel("Open Claude \(copy.name)")
+      Button("Edit…", action: edit).disabled(!canChange || !copy.canEdit || !hasClaude).accessibilityLabel("Edit Claude \(copy.name)")
         .help(copy.canEdit ? "Change its icon, terminal command and data folder" : "Made by a newer SecundOh: update this one first")
       Button("Remove…", action: remove).disabled(!canChange).accessibilityLabel("Remove Claude \(copy.name)")
     }
@@ -335,6 +365,7 @@ private struct RemoveView: View {
     _deleting = State(initialValue: !removal.installed)
   }
 
+  private var isRunning: Bool { removal.installed && model.status?.copies.first { $0.data == removal.folder }?.running == .yes }
   private var delete: DeleteData? { deleting ? DeleteData(folder: removal.folder, typed: typed) : nil }
 
   var body: some View {
@@ -349,6 +380,9 @@ private struct RemoveView: View {
               systemImage: "exclamationmark.triangle")
         TextField("Type \(removal.name) to confirm", text: $typed).textFieldStyle(.roundedBorder).autocorrectionDisabled()
       }
+      if isRunning {
+        Label("Claude \(removal.name) is running. Quit it first, then come back here.", systemImage: "exclamationmark.triangle")
+      }
       HStack {
         Spacer()
         Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
@@ -357,7 +391,7 @@ private struct RemoveView: View {
           Task { await model.perform(.remove(name: removal.name, delete: delete)) }
           dismiss()
         }
-        .disabled(!model.canChange || delete?.confirms(removal.name) == false)
+        .disabled(!model.canChange || isRunning || delete?.confirms(removal.name) == false)
       }
     }
     .fixedSize(horizontal: false, vertical: true)
@@ -391,13 +425,19 @@ private struct IconPreview: View {
         Circle().fill(.white).frame(width: 400 * scale, height: 400 * scale)
         Circle().fill(Color(hex: color) ?? .gray).frame(width: 358 * scale, height: 358 * scale)
         Text(badge.prefix(3)).font(.system(size: [0, 228, 196, 144][min(badge.count, 3)] * scale, weight: .bold))
-          .lineLimit(1).minimumScaleFactor(0.4).foregroundStyle(.white).frame(width: 310 * scale)
+          .lineLimit(1).minimumScaleFactor(0.4).foregroundStyle(isLight ? .black : .white).frame(width: 310 * scale)
       }
       .position(x: 696 * scale, y: (1024 - 328) * scale)
     }
     .task(id: base) { image = base.image }
     .accessibilityElement()
-    .accessibilityLabel("Icon preview")
+    .accessibilityLabel("Icon preview, with the badge \(badge)")
+  }
+
+  // As lib/icon.js has it
+  private var isLight: Bool {
+    guard let c = NSColor(Color(hex: color) ?? .gray).usingColorSpace(.sRGB) else { return false }
+    return 0.299 * c.redComponent + 0.587 * c.greenComponent + 0.114 * c.blueComponent > 0.65
   }
 
   private let scale: CGFloat = 72 / 1024
@@ -481,14 +521,46 @@ private func pictureRow(_ base: BaseIcon, shown: Bool) -> CGFloat {
   if shown, case .picture = base { 38 } else { 0 }
 }
 
+private let badgeRule = "The badge is 1 to 3 letters (a to z) or digits."
+
+/// A sheet doesn't follow its content when that grows, which would hide its buttons
+private struct SheetFitter: NSViewRepresentable {
+  /// Only so that this is called when it changes
+  let height: CGFloat
+
+  func makeNSView(context: Context) -> NSView { NSView() }
+
+  func updateNSView(_ view: NSView, context: Context) {
+    // Once the content has its new size
+    Task { @MainActor in
+      guard let window = view.window, window.isSheet, let content = window.contentView else { return }
+      let change = content.fittingSize.height - content.frame.height
+      guard abs(change) > 0.5 else { return }
+      var frame = window.frame
+      frame.origin.y -= change
+      frame.size.height += change
+      window.setFrame(frame, display: true)
+    }
+  }
+}
+
 private struct AddView: View {
   let model: SetupModel
   @Environment(\.dismiss) private var dismiss
   @State private var name = ""
-  @State private var badge = "C2"
-  @State private var color = "#009E94"
+  /// nil until the user types one: then it follows the name
+  @State private var ownBadge: String?
+  @State private var color: String
   @State private var options = AddOptions()
   @State private var showsMore = false
+
+  init(model: SetupModel) {
+    self.model = model
+    _color = State(initialValue: model.status?.newColor ?? "#009E94")
+  }
+
+  private var badge: String { ownBadge ?? model.status?.newBadge(for: name) ?? "C2" }
+  private var height: CGFloat { (showsMore ? 488 : 388) + pictureRow(options.base, shown: options.icon) }
 
   var body: some View {
     VStack(spacing: 0) {
@@ -496,10 +568,8 @@ private struct AddView: View {
       Form {
         Section {
           TextField("Name", text: $name, prompt: Text("Work"))
-          if options.icon { LookFields(base: $options.base, badge: $badge, color: $color) }
-          Text(model.isTaken(name) ? "You already have a Claude \(name). To change it, close this and click Edit."
-            : "The name is 1 to 30 letters and digits, and can't be changed later.")
-            .font(.footnote).foregroundStyle(model.isTaken(name) ? .primary : .secondary)
+          if options.icon { LookFields(base: $options.base, badge: Binding(get: { badge }, set: { ownBadge = $0 }), color: $color) }
+          hint
         }
         Section {
           DisclosureGroup("More options", isExpanded: $showsMore) {
@@ -521,7 +591,8 @@ private struct AddView: View {
       }
       .formStyle(.grouped)
     }
-    .frame(width: 440, height: (showsMore ? 488 : 388) + pictureRow(options.base, shown: options.icon))
+    .frame(width: 440, height: height)
+    .background(SheetFitter(height: height))
     .toolbar {
       ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
       ToolbarItem(placement: .confirmationAction) {
@@ -529,12 +600,24 @@ private struct AddView: View {
           Task { await model.perform(.add(name: name, badge: badge, color: color, options: options)) }
           dismiss()
         }
-        .disabled(name.isEmpty || badge.isEmpty || model.isTaken(name) || !model.canChange)
+        .disabled(!Allowed.name(name) || !Allowed.badge(badge) || model.isTaken(name) || !model.canChange)
       }
     }
   }
 
-  private var shortName: String { name.isEmpty ? "work" : name.lowercased() }
+  /// Stands out once something typed can't be used
+  private var hint: some View {
+    let isWrong = model.isTaken(name) || !(name.isEmpty || Allowed.name(name))
+    let badgeIsWrong = options.icon && !Allowed.badge(badge)
+    return Group {
+      if model.isTaken(name) { Text("You already have a Claude \(name). To change it, close this and click Edit.") }
+      else if badgeIsWrong && !isWrong { Text(badgeRule) }
+      else { Text("The name is 1 to 30 letters (a to z) and digits, with no spaces. It can't be changed later.") }
+    }
+    .font(.footnote).foregroundStyle(isWrong || badgeIsWrong ? .primary : .secondary)
+  }
+
+  private var shortName: String { name.isEmpty ? "work" : Allowed.name(name) ? name.lowercased() : "…" }
   private var shownFolder: String {
     options.folder.map { ($0 as NSString).abbreviatingWithTildeInPath } ?? "~/.claude-instances/\(shortName)"
   }
@@ -590,7 +673,8 @@ private struct EditView: View {
       }
       .formStyle(.grouped)
     }
-    .frame(width: 420, height: 470 + pictureRow(new.base, shown: new.icon))
+    .frame(width: 420, height: height)
+    .background(SheetFitter(height: height))
     .toolbar {
       ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
       ToolbarItem(placement: .confirmationAction) {
@@ -598,20 +682,31 @@ private struct EditView: View {
           Task { await model.perform(.edit(copy, new)) }
           dismiss()
         }
-        .disabled(new == CopySettings(of: copy) || new.badge.isEmpty || !model.canChange)
+        .disabled(new == CopySettings(of: copy) || !Allowed.badge(new.badge) || !model.canChange)
       }
     }
   }
 
   private var shownFolder: String { ((new.folder ?? copy.data) as NSString).abbreviatingWithTildeInPath }
 
+  private var height: CGFloat { 470 + pictureRow(new.base, shown: new.icon) }
+
   private var note: String {
+    if new.icon && !Allowed.badge(new.badge) { return badgeRule }
     if new.folder != nil {
       return "Its chats and sign-in stay in \((copy.data as NSString).abbreviatingWithTildeInPath). Claude \(copy.name) "
         + "will use what is in the new folder: if it's empty, you sign in again."
     }
     return "Its data and sign-in aren't touched. A new icon restarts the Dock, which takes a second."
       + (copy.running == .no ? "" : " Quit and reopen Claude \(copy.name) afterwards to see it. To change its data folder, quit it first.")
+  }
+}
+
+/// What the user calls an app, from its bundle ID
+enum AppName {
+  static func of(_ id: String) -> String {
+    guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return "Another app (\(id))" }
+    return FileManager.default.displayName(atPath: url.path)
   }
 }
 

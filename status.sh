@@ -1,6 +1,6 @@
 #!/bin/zsh
-# Says which copies of Claude and which link router are installed here, and how they are. It changes nothing, and reads
-# nothing inside a data folder: --sizes only lists the files' sizes. Unofficial: not made or supported by Anthropic. See docs/design.md, "For programs".
+# Says which copies of Claude and which link router are installed here, and how they are. It changes nothing, and opens
+# nothing inside a data folder: it looks for a folder named like an account ID (D53), and --sizes lists the files' sizes. Unofficial: not made or supported by Anthropic. See docs/design.md, "For programs".
 emulate -R zsh
 setopt no_unset pipe_fail
 export LC_ALL=C

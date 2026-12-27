@@ -2,7 +2,7 @@
 
 All notable changes are listed here, in the format of [Keep a Changelog](https://keepachangelog.com/).
 
-## Unreleased
+## 0.6.0 (2026-12-27)
 
 ### Added
 - The SecundOh app lists your Claudes, and adds, opens, edits and removes the second ones. There is no download yet:
@@ -13,6 +13,8 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
   - Links: the link router is now part of SecundOh.
   - Notifications: when a Claude must be reopened after an update, a second Claude needs an update, or another app took the
     links.
+- The app updates your second Claudes with one click, when this version is newer than the one that made them.
+- The app's form offers each new Claude a badge from its name, and a color that none of the others has.
 - The badge can go on Claude's current icon, on its orange one, or on a picture of yours: in the app's forms, or with
   `--base` and `--picture` in `install.sh` and `preview.sh`.
 - The app guides the first sign-in of a new Claude, step by step, until you say that it has the right account.
@@ -29,15 +31,15 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
   setting. Without SecundOh.app, the earlier one is left as it is, and keeps working.
 - The README is rewritten around the app. The command line, terminal command, link router and windOh are in
   `docs/advanced.md`.
-- `status.sh` says "made by SecundOh 0.5.0", so that it can't be taken for Claude's version.
+- `status.sh` says "made by SecundOh 0.6.0", so that it can't be taken for Claude's version.
 - The project is now called SecundOh, after a few hours as Secundau, and its repository is `nijaba/secundoh`. Commands,
   files and installed apps keep their names. GitHub sends the earlier addresses to the new one, so an existing clone
   keeps working.
 
 ### Fixed
 - macOS showed a second Claude's icon small, inside a dark frame, because the badge went over the icon's edge. The badge
-  is now inside it. Update your second Claudes with `update.sh`, or change anything with **Edit…**.
-- Wide badge text, such as WWW, went over its disc.
+  is now inside it. Click **Update** in the app, or run `./update.sh`, to fix the ones you have.
+- Wide badge text, such as WWW, went over its disc, and text on a light color was hard to read.
 
 ## 0.5.0 (2026-12-27)
 
