@@ -70,6 +70,15 @@ public struct Status: Decodable, Equatable, Sendable {
     public let links: Links
     public let linksApp, signIn, version, update: String
     public let signInChoices: [String]
+    /// The links are never taken from another app (D24)
+    public var canTurnOn: Bool { links != .other && links != .unknown }
+    /// Still the separate app of earlier versions (D60)
+    public var isEarlierApp: Bool { installed && update == "available" }
+    /// Who can get sign-in links. The one that is set stays shown, even if that copy isn't there any more.
+    public var signInOptions: [String] {
+      let known = ["ask", "last"] + signInChoices
+      return known.contains(signIn) || signIn.isEmpty ? known : known + [signIn]
+    }
   }
 
   /// The colored borders (D59)
@@ -101,8 +110,8 @@ public struct Status: Decodable, Equatable, Sendable {
   /// nil if the scripts say nothing of them
   public let borders: Borders?
   let reminder: Bool?
-  /// The login item of D57 is there
-  public var remindsAfterUpdates: Bool { reminder == true }
+  /// The notifications are on (D57)
+  public var notifies: Bool { reminder == true }
 
   /// Whether a listed copy has that name, whatever its case: macOS and the scripts ignore it
   public func isTaken(_ name: String) -> Bool { copies.contains { $0.name.lowercased() == name.lowercased() } }

@@ -98,14 +98,14 @@ test_L8_reopen_failure_says_to_click_the_dock_icon() {
   expect contains "$TOOLS/osa.log" "Click its icon in the Dock"
 }
 
-test_L9_opening_the_app_starts_the_link_router() {
+test_L9_opening_the_app_starts_secundoh_in_the_background() {
   install_app --no-icon Work >/dev/null 2>&1
   launch Work work
   expect contains "$TOOLS/claude.log" "--user-data-dir=$(DESK work)"
   expect_not contains "$TOOLS/tools.log" launchctl
 
   # not loaded
-  router install >/dev/null 2>&1
+  make_secundoh; router install >/dev/null 2>&1
   rm "$TOOLS/agent" "$TOOLS/claude.log"
   launch Work work
   expect test -f "$TOOLS/agent"

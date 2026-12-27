@@ -67,19 +67,23 @@ print -r -- "p$pid"
 grep -qx -- "$pid" "$dir/old" 2>/dev/null && print i1 || print "i$(/usr/bin/stat -f %i "$dir/Claude.app/Contents/MacOS/Claude")"
 print i2
 EOF4
-  # launchctl: the file agent is there while the router's LaunchAgent is loaded, agent.borders for that of the borders;
-  # launchctl.fail makes loading fail
+  # launchctl: the file agent is there while SecundOh's login item is loaded, agent.old while the earlier router's is.
+  # launchctl.fail makes loading fail. SecundOh ends by itself once its login item is gone, unless window.open is there.
   cat > "$TOOLS/launchctl" <<'EOF3'
 #!/bin/zsh
 dir=${0:A:h}
 [[ $1 == print ]] || print -r -- "launchctl $*" >> "$dir/tools.log"
 agent=agent
-[[ $* == *.borders* ]] && agent=agent.borders
+[[ $* == *link-router* ]] && agent=agent.old
 case $1 in
   bootstrap) [[ -f $dir/launchctl.fail ]] && exit 5; : > "$dir/$agent" ;;
   bootout) [[ -f $dir/$agent ]] || exit 3; [[ -f $dir/bootout.fail ]] && exit 5; rm -f "${dir:?}/${agent:?}" ;;
   kickstart) [[ -f $dir/$agent ]] || exit 113; : > "$dir/$agent" ;;
-  print) [[ -f $dir/$agent ]] || exit 113; print "	state = ${$(cat "$dir/$agent"):-running}" ;;
+  print) [[ -f $dir/$agent ]] || exit 113
+    state=${$(cat "$dir/$agent"):-running}
+    [[ $agent == agent && ! -f $dir/window.open ]] &&
+      [[ ! -f $HOME/Library/LaunchAgents/local.second-claude-launcher.secundoh-background.plist ]] && state="not running"
+    print "	state = $state" ;;
 esac
 exit 0
 EOF3
@@ -92,6 +96,26 @@ print -r -- "mv $*" >> "$dir/tools.log"
 exec /bin/mv "$@"
 EOF2
   chmod +x "$TOOLS"/lsof "$TOOLS"/mv "$TOOLS"/ps "$TOOLS"/osascript "$TOOLS"/lsregister "$TOOLS"/killall "$TOOLS"/open "$TOOLS"/launchctl "$TOOLS/Claude.app/Contents/MacOS/Claude"
+}
+
+SECUNDOH_ID=io.github.nijaba.secundoh
+LOGIN_ITEM() { print -r -- "$HOME/Library/LaunchAgents/local.second-claude-launcher.secundoh-background.plist" }
+# What the login item starts, without the program: "--background" and what is on
+background() {
+  local i=1 a all=()
+  while a=$(/usr/bin/plutil -extract ProgramArguments.$i raw -o - "$(LOGIN_ITEM)" 2>/dev/null); do all+=$a; (( ++i )); done
+  print -r -- "$all"
+}
+login_get() { /usr/libexec/PlistBuddy -c "Print :$1" "$(LOGIN_ITEM)" }
+# make_secundoh [Applications folder]: a stand-in for the installed app
+make_secundoh() {
+  local a="${1:-$HOME/Applications}/SecundOh.app"
+  mkdir -p "$a/Contents/MacOS"
+  print '#!/bin/zsh' > "$a/Contents/MacOS/SecundOh"; chmod 755 "$a/Contents/MacOS/SecundOh"
+  /usr/bin/plutil -create xml1 "$a/Contents/Info.plist"
+  /usr/bin/plutil -insert CFBundleIdentifier -string $SECUNDOH_ID "$a/Contents/Info.plist"
+  /usr/bin/plutil -insert CFBundleShortVersionString -string "$(<"$ROOT/VERSION")" "$a/Contents/Info.plist"
+  /usr/bin/plutil -insert SCLBackground -bool true "$a/Contents/Info.plist"
 }
 
 # add_proc <pid> <program path> <command line>

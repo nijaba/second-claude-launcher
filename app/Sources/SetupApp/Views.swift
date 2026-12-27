@@ -24,9 +24,9 @@ struct CopiesView: View {
   @State private var editing: Status.Copy?
   @State private var removing: Removal?
   @State private var openProblem: String?
-  @State private var bordersProblem: String?
+  @State private var backgroundProblem: String?
   @State private var askingBorders = false
-  @State private var reminderProblem: String?
+  @State private var askingLinks = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
@@ -40,10 +40,6 @@ struct CopiesView: View {
         removing = Removal(name: $0.name, folder: $0.folder, installed: false)
       } }
       HStack {
-        bordersSwitch
-        Toggle("Remind me after Claude updates", isOn: Binding(get: { model.status?.remindsAfterUpdates == true }, set: remind))
-          .disabled(!model.canChange)
-          .help("After a Claude update, a notification says which Claudes to quit and reopen")
         Spacer()
         if model.busy { ProgressView().controlSize(.small).accessibilityLabel("Working") }
         Button("Claude Usage") { NSWorkspace.shared.open(Links.usage) }
@@ -89,41 +85,72 @@ struct CopiesView: View {
         + "SecundOh never deletes that folder, even if you remove Claude \(question.accepted.name) and its data.")
     }
     .alert("windOh marks your second Claudes too", isPresented: $askingBorders) {
-      Button("Turn On Anyway") { setBorders(true) }
+      Button("Turn On Anyway") { background { await model.setBorders(true) } }
       Button("Cancel", role: .cancel) {}.keyboardShortcut(.defaultAction)
     } message: {
       Text("You would see two borders. To use SecundOh's, first turn off Second Claude in windOh's settings. SecundOh doesn't change windOh.")
     }
-    .alert("Couldn't change the borders", isPresented: .isSet($bordersProblem)) {} message: { Text(bordersProblem ?? "") }
-    .alert("Couldn't change the reminder", isPresented: .isSet($reminderProblem)) {} message: { Text(reminderProblem ?? "") }
+    .alert("Send Claude links to the right Claude?", isPresented: $askingLinks) {
+      Button("Turn On") { background { await model.setLinks(true) } }.keyboardShortcut(.defaultAction)
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text("SecundOh will open claude:// links in place of Claude. Connectors then sign in through your browser. "
+        + "Don't turn this on if your organization has turned off Claude's links.")
+    }
+    .alert("It didn't work", isPresented: .isSet($backgroundProblem)) {} message: { Text(backgroundProblem ?? "") }
     .alert("Couldn't open it", isPresented: .isSet($openProblem)) {} message: { Text(openProblem ?? "") }
   }
 
-  @ViewBuilder private var bordersSwitch: some View {
-    if let borders = model.status?.borders {
-      Toggle("Colored borders", isOn: Binding(get: { borders.on }, set: { on in
-        if on, model.bordersNeedQuestion { askingBorders = true } else { setBorders(on) }
-      }))
-      .toggleStyle(.switch).controlSize(.small).disabled(!model.canChange)
-      .help("Draws a border and a label over each second Claude's windows, in its badge color, also when SecundOh is closed")
-      if borders.on, !borders.running, !model.busy {
-        Button("Not drawn: Start") { setBorders(true) }.buttonStyle(.link).font(.callout)
+  /// Runs one change, and shows why it failed if it did
+  private func background(_ change: @escaping @MainActor () async -> String?) {
+    Task { backgroundProblem = await change() }
+  }
+
+  /// What SecundOh goes on doing when its window is closed (D60)
+  @ViewBuilder private func backgroundSection(_ status: Status) -> some View {
+    Section {
+      if let borders = status.borders {
+        BackgroundRow(title: "Colored borders", detail: "A border and a label around each second Claude's windows, in its badge color",
+                      isOn: borders.on, isStopped: borders.on && !borders.running, canChange: model.canChange) { on in
+          if on, model.bordersNeedQuestion { askingBorders = true } else { background { await model.setBorders(on) } }
+        }
       }
+      BackgroundRow(title: "Send links to the right Claude",
+                    detail: status.router.links == .other ? "Another app, \(status.router.linksApp), has Claude's links" : "Opens claude:// links in the Claude they are for",
+                    isOn: status.router.installed, isStopped: status.router.installed && !status.router.running,
+                    canChange: model.canChange && (status.router.installed || status.router.canTurnOn)) { on in
+        if on, !status.router.installed { askingLinks = true } else { background { await model.setLinks(on) } }
+      }
+      if status.router.isEarlierApp {
+        HStack {
+          Text("Claude Link Router, an app of its own, still does this.").font(.callout).foregroundStyle(.secondary)
+          Spacer()
+          Button("Move Into SecundOh") { background { await model.setLinks(true) } }.disabled(!model.canChange)
+        }
+      } else if status.router.installed {
+        Picker("Sign-in links go to", selection: Binding(get: { status.router.signIn }, set: { choice in background { await model.setSignIn(choice) } })) {
+          ForEach(status.router.signInOptions, id: \.self) { option in
+            Text(option == "ask" ? "The Claude I choose each time" : option == "last" ? "The Claude used last" : option).tag(option)
+          }
+        }
+        .disabled(!model.canChange)
+      }
+      BackgroundRow(title: "Notifications", detail: "When a Claude must be reopened or updated, or links stop working",
+                    isOn: status.notifies, isStopped: false, canChange: model.canChange, change: notify)
+    } header: {
+      Text("Also when this window is closed")
+    } footer: {
+      Text("While one of these is on, SecundOh starts at login and keeps running, hidden.")
     }
   }
 
-  private func remind(_ on: Bool) {
-    Task {
-      if on, await !Notifier.isAllowed() {
-        reminderProblem = "macOS doesn't let SecundOh show notifications. Allow them in System Settings > Notifications > SecundOh, then turn this on again."
-      } else {
-        reminderProblem = await model.remind(on, app: Bundle.main.bundlePath)
+  private func notify(_ on: Bool) {
+    background {
+      if on, await !NoticeDesk.isAllowed() {
+        return "macOS doesn't let SecundOh show notifications. Allow them in System Settings > Notifications > SecundOh, then turn this on again."
       }
+      return await model.setNotifications(on)
     }
-  }
-
-  private func setBorders(_ on: Bool) {
-    Task { bordersProblem = await model.setBorders(on) }
   }
 
   private var isGuiding: Bool { model.guide.current != nil }
@@ -158,6 +185,7 @@ struct CopiesView: View {
             }
           }
         }
+        backgroundSection(status)
       }
     } else {
       ProgressView("Checking what is installed…")
@@ -196,6 +224,24 @@ private struct Summary: View {
       if let note { Label(note, systemImage: "arrow.triangle.2.circlepath").font(.callout) }
       if let showSteps { Button("Finish setting it up", action: showSteps).buttonStyle(.link).font(.callout) }
     }
+  }
+}
+
+private struct BackgroundRow: View {
+  let title, detail: String
+  let isOn, isStopped, canChange: Bool
+  let change: (Bool) -> Void
+
+  var body: some View {
+    HStack {
+      Toggle(isOn: Binding(get: { isOn }, set: change)) {
+        Text(title)
+        Text(detail).font(.callout).foregroundStyle(.secondary)
+      }
+      .toggleStyle(.switch).controlSize(.small).disabled(!canChange)
+      if isStopped { Button("Stopped: Start") { change(true) }.buttonStyle(.link).disabled(!canChange) }
+    }
+    .padding(.vertical, 2)
   }
 }
 

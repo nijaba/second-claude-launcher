@@ -6,15 +6,13 @@ let package = Package(
   platforms: [.macOS(.v14)],
   products: [
     .executable(name: "SecundOh", targets: ["SetupApp"]),
-    .executable(name: "SecundOhBorders", targets: ["Borders"]),
   ],
   targets: [
-    // Runs the scripts and decides what the window offers. No window code.
+    // Runs the scripts, decides what the window offers and which Claude gets a link. No window code.
     .target(name: "SetupCore"),
-    .executableTarget(name: "SetupApp", dependencies: ["SetupCore"]),
-    // The colored borders: what to mark and where, then the helper that draws them
+    // The colored borders: what to mark and where
     .target(name: "BordersCore"),
-    .executableTarget(name: "Borders", dependencies: ["BordersCore"]),
+    .executableTarget(name: "SetupApp", dependencies: ["SetupCore", "BordersCore"]),
     .testTarget(name: "SetupCoreTests", dependencies: ["SetupCore", "BordersCore"]),
   ]
 )

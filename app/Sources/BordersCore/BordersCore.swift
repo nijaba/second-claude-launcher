@@ -92,7 +92,7 @@ public struct Follower: Sendable {
   }
 }
 
-/// Whether the helper's program is still the file it was started from
+/// Whether the program is still the file it was started from
 public struct ProgramFile: Sendable {
   public enum State: Sendable { case same, replaced, gone }
   private let id: UInt64

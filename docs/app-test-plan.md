@@ -55,12 +55,26 @@ The tests above also cover the actions added then.
 | A34 | Add and Edit send the base icon only when it differs: Claude's current one, the orange one, or a picture, whose path arrives unchanged. A picture that is kept isn't sent again | D55 |
 | A35 | With the real scripts, a copy made with a picture keeps it through an edit, and another base can be chosen | D55 |
 | A36 | Edit can change the data folder, only while that copy isn't running; a folder with files brings the same question as Add; the old data stays | D58, D39 |
-| A37 | The reminder names each Claude to reopen, once per update, and says nothing if there is none; the switch shows what `status.sh` says | D57, D54 |
-| A38 | The helper reads the list of marks; a line it can't read is left out | D59 |
+| A37 | After a Claude update, a notice names each Claude to reopen, and there is none if none has to be | D57, D54 |
+| A38 | The list of marks is read; a line that can't be read is left out | D59 |
 | A39 | Only normal, visible windows of a marked Claude get a border, not small or transparent ones; a border is raised only when it isn't just above its window | D59 |
 | A40 | A border is aimed ahead of a window that moves steadily, and is exactly on one that stopped, jumped or was resized | D59 |
-| A41 | The helper knows its program file was replaced, or is gone, and isn't fooled by a file missing for a moment | D59 |
+| A41 | In the background, SecundOh knows its program file was replaced, or is gone, and isn't fooled by a file missing for a moment | D60 |
 | A42 | The switch runs `borders.sh` and shows the state that is read afterwards, or why it failed; with windOh marking Claudes the app asks first | D59 |
+| A43 | No copy running → `Claude.app` opens the link; one → that copy gets it, sign-in links included | D25 |
+| A44 | Two copies → the most recently used gets an ordinary link; the front window decides if none was seen; else ask | D25 |
+| A45 | Two copies and a sign-in link → asks, with the most recently used as default; Cancel sends nothing | D25 |
+| A46 | Each sign-in form is recognized; similar ones (`claude.ai/new`, `claude.ai/magic-links`) aren't | D25 |
+| A47 | The process ended or is now another copy, sending fails, or the copies can't be listed → an alert, and nothing sent elsewhere | D23 |
+| A48 | `claude://` is taken back from Claude but never from another app | D24 |
+| A49 | No alert or question holds a link, or a part of one | D26 |
+| A50 | A link to a session goes to the running copy that has it, whichever was used last; none has it → says so and asks, even with one copy; none running → the main Claude only if it has it, else an alert; `local_` elsewhere in a link, or not an ID, changes nothing | D28 |
+| A51 | A copy has a session if its data folder has that file name in either sessions folder; other files and missing folders don't count | D28 |
+| A52 | The copy that got the link is then shown, and only that one; not if sending failed or was canceled; if showing it fails, no alert and no second send | D29 |
+| A53 | Sign-in setting: `last` sends to the most recently used copy, else asks; a named copy gets it, or it asks if others run without it, or an alert if none runs; other links don't change | D31 |
+| A54 | What is on, and the sign-in setting, are read from the login item; without one, or with one that isn't ours, nothing is on | D60 |
+| A55 | A notice for second Claudes to update, and for links that another app took while the router is on. Each is given once, until what it asks is done | D57 |
+| A56 | The switch for the notifications runs `reminder.sh` and shows the state that is read afterwards, or why it failed | D57 |
 
 ## The build
 

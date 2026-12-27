@@ -424,37 +424,17 @@ import Testing
   }
 }
 
-@Test func A37_the_reminder_names_who_must_be_reopened() throws {
-  func reminder(main: Bool, copies: [(String, Bool)]) throws -> Reminder? {
+@Test func A37_a_notice_names_who_must_be_reopened() throws {
+  func notice(main: Bool, copies: [(String, Bool)]) throws -> Notice? {
     let list = copies.map { name, old in
       Sample.copy(name, running: "yes").replacingOccurrences(of: "\"running\"", with: "\"reopen\":\(old),\"running\"") }
     let json = Sample.status(copies: list).replacingOccurrences(of: "\"installed\":true,\"version\"", with: "\"installed\":true,\"reopen\":\(main),\"version\"")
-    return Reminder(try Status(json: Data(json.utf8)))
+    return Notice.all(try Status(json: Data(json.utf8))).first { $0.kind == .reopen }
   }
-  #expect(try reminder(main: false, copies: [("Work", false)]) == nil)
-  let one = try #require(try reminder(main: false, copies: [("Work", true), ("Play", false)]))
+  #expect(try notice(main: false, copies: [("Work", false)]) == nil)
+  let one = try #require(try notice(main: false, copies: [("Work", true), ("Play", false)]))
   #expect(one.body.contains("Claude Work") && !one.body.contains("Play"))
-  let all = try #require(try reminder(main: true, copies: [("Work", true), ("Play", true)]))
-  #expect(all.body.contains("Claude, Claude Work and Claude Play") || all.body.contains("Claude, Claude Work, and Claude Play"))
+  let all = try #require(try notice(main: true, copies: [("Work", true), ("Play", true)]))
+  #expect(all.body.contains("Claude, Claude Work, and Claude Play"))
   #expect(one.id != all.id)
-}
-
-@Test func A37_once_per_update() throws {
-  let memory = try #require(UserDefaults(suiteName: "secundoh-test-\(UUID().uuidString)"))
-  #expect(Reminder.isNew("1.2.3 Work", memory: memory))
-  Reminder.remember("1.2.3 Work", memory: memory)
-  #expect(!Reminder.isNew("1.2.3 Work", memory: memory))
-  #expect(Reminder.isNew("1.2.4 Work", memory: memory))
-}
-
-@MainActor @Test func A37_the_switch_runs_the_script_and_shows_what_it_did() async throws {
-  let box = try Sandbox()
-  try box.standInStatus()
-  try box.script("reminder.sh", "print -r -- \"reminder $*\" >> '\(box.folder.path)/calls'; [[ $1 == on ]] || { print -u2 no; exit 1 }")
-  let m = model(box)
-  await m.refresh()
-  #expect(m.status?.remindsAfterUpdates == false)
-  #expect(await m.remind(true, app: "/Users/x/Applications/SecundOh.app") == nil)
-  #expect(await m.remind(false, app: "/x")?.contains("no") == true)
-  #expect(box.calls == ["status", "reminder on /Users/x/Applications/SecundOh.app", "status", "reminder off", "status"])
 }

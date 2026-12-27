@@ -42,7 +42,7 @@ test_S1_status_has_every_field() {
   install_app --no-icon --badge W --color '#112233' Work >/dev/null 2>&1
   install_app --no-icon --no-command --data "$HOME/My Data/play" Play >/dev/null 2>&1
   rm -rf -- "$HOME/My Data"
-  router install >/dev/null 2>&1
+  make_secundoh; router install >/dev/null 2>&1
   expect read_status
   expect_eq "$(json claude.version)" 9.8.7
   expect_eq "$(json copies)" 2
@@ -63,6 +63,12 @@ test_S1_status_has_every_field() {
   print stopped > "$TOOLS/agent"
   read_status
   expect_eq "$(json router.running)" false
+  # the router made until 0.5.0
+  router uninstall >/dev/null 2>&1
+  make_old_router last
+  read_status
+  expect_eq "$(json router.installed) $(json router.running) $(json router.signIn) $(json router.links)" "true true last router"
+  expect_eq "$(json router.version) $(json router.update)" "0.4.0 available"
 
   # the text says the same
   set_version "$(app_of Play)" 0.0.1
@@ -110,7 +116,7 @@ test_S4_who_has_the_links() {
   install_app --no-icon Work >/dev/null 2>&1
   expect read_status
   expect_eq "$(json router.links)" claude
-  router install >/dev/null 2>&1
+  make_secundoh; router install >/dev/null 2>&1
   read_status
   expect_eq "$(json router.links)" router
   print -r -- com.example.other > "$TOOLS/scheme"
@@ -128,7 +134,7 @@ test_S4_who_has_the_links() {
 
 test_S5_status_only_looks() {
   install_app --no-icon Work >/dev/null 2>&1
-  router install >/dev/null 2>&1
+  make_secundoh; router install >/dev/null 2>&1
   mkdir -p "$(app_of Mine)/Contents"
   print -r -- '<?xml version="1.0"?><plist version="1.0"><dict></dict></plist>' > "$(app_of Mine)/Contents/Info.plist"
   : > "$TOOLS/tools.log"
@@ -153,7 +159,7 @@ test_S6_the_choices_are_what_sign_in_accepts() {
   install_app --no-icon Work >/dev/null 2>&1
   expect read_status
   expect_eq "$(json router.signInChoices)" 0
-  router install >/dev/null 2>&1
+  make_secundoh; router install >/dev/null 2>&1
   # copies made elsewhere: one with the short name of ours, one named as a setting, and an ordinary one
   add_proc 31 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$HOME/other/work"
   add_proc 32 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$HOME/other/last"
@@ -165,7 +171,7 @@ mine"
   local n
   for n in ${(f)"$(json_list router.signInChoices)"}; do
     expect router sign-in "$n" >/dev/null 2>&1
-    expect_eq "$(router_get SCLSignIn)" "$n"
+    expect_eq "$(background)" "--background links sign-in=$n"
   done
   expect_not router sign-in work >/dev/null 2>&1
 
@@ -190,7 +196,7 @@ test_S7_exit_codes() {
   expect_code 2 "option" preview --frobnicate
   # 1: any other failure
   expect_code 1 "isn't installed" uninstall_app Work
-  expect_code 1 "isn't installed" router uninstall
+  expect_code 1 "isn't on" router uninstall
   expect_code 1 "home folder" install_app --data "$HOME" Work
 
   # 11: files in the folder
@@ -199,7 +205,7 @@ test_S7_exit_codes() {
 
   # 10 and 14: running, or can't tell
   install_app --no-icon Work >/dev/null 2>&1
-  router install >/dev/null 2>&1
+  make_secundoh; router install >/dev/null 2>&1
   add_proc 41 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$w/desktop"
   expect_code 10 "is running" uninstall_app Work
   : > "$TOOLS/ps.fail"
@@ -224,17 +230,20 @@ test_S7_exit_codes() {
   /usr/bin/plutil -remove SecondClaudeLauncher "$(app_of Work)/Contents/Info.plist"
   expect_code 13 "left alone" install_app Work
   expect_code 13 "left alone" uninstall_app Work
-  /usr/bin/plutil -remove SCLRouter "$(ROUTER_APP)/Contents/Info.plist"
+  print -r -- theirs > "$(LOGIN_ITEM)"
   expect_code 13 "left alone" router install
+
+  # 16: SecundOh.app is needed
+  rm -f -- "$(LOGIN_ITEM)"
+  mv "$HOME/Applications/SecundOh.app" "$T/gone.app"
+  expect_code 16 "SecundOh" router install
 }
 
 test_S8_the_version_is_recorded() {
   expect_eq "$(VERSION_NOW)" "$(sed -nE 's/^## ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' "$ROOT/CHANGELOG.md" | head -1)"
   [[ $(VERSION_NOW) == <->.<->.<-> ]] || fail_test "not a version: $(VERSION_NOW)"
   install_app --no-icon Work >/dev/null 2>&1
-  router install >/dev/null 2>&1
   expect_eq "$(plist_get Work SCLVersion)" "$(VERSION_NOW)"
-  expect_eq "$(router_get SCLVersion)" "$(VERSION_NOW)"
   set_version "$(app_of Work)" 0.0.1
   install_app Work >/dev/null 2>&1
   expect_eq "$(plist_get Work SCLVersion)" "$(VERSION_NOW)"
@@ -245,18 +254,16 @@ test_S9_update_keeps_every_setting() {
   mkdir -p "$HOME/Full"; print -r -- kept > "$HOME/Full/x"
   in_terminal yes zsh "$ROOT/install.sh" --no-icon --data "$HOME/Full" Play >/dev/null 2>&1
   print -r -- "my chats" > "$HOME/My Data/work/desktop/keep.txt"
-  router install >/dev/null 2>&1
-  router sign-in Work >/dev/null 2>&1
+  make_secundoh; make_old_router "Claude Work"
   local a
-  for a in "$(app_of Work)" "$(app_of Play)" "$(ROUTER_APP)"; do
+  for a in "$(app_of Work)" "$(app_of Play)"; do
     /usr/bin/plutil -remove SCLVersion "$a/Contents/Info.plist"
     : > "$a/Contents/stale"
   done
   out=$(update 2>&1 </dev/null) || { fail_test "failed: $out"; return 1 }
-  for a in "$(app_of Work)" "$(app_of Play)" "$(ROUTER_APP)"; do expect_not test -e "$a/Contents/stale"; done
+  for a in "$(app_of Work)" "$(app_of Play)"; do expect_not test -e "$a/Contents/stale"; done
   [[ $out == *"Claude Work"* && $out == *"Claude Play"* && $out == *"Claude Link Router"* ]] || fail_test "not all named: $out"
-  expect_eq "$(plist_get Work SCLVersion) $(plist_get Play SCLVersion) $(router_get SCLVersion)" \
-    "$(VERSION_NOW) $(VERSION_NOW) $(VERSION_NOW)"
+  expect_eq "$(plist_get Work SCLVersion) $(plist_get Play SCLVersion)" "$(VERSION_NOW) $(VERSION_NOW)"
   expect_eq "$(plist_get Work SCLBadge) $(plist_get Work SCLColor) $(plist_get Work SCLIcon) $(plist_get Work SCLCommand)" \
     "W #112233 false false"
   expect_eq "$(plist_get Work SCLDataDir)" "$HOME/My Data/work"
@@ -265,8 +272,17 @@ test_S9_update_keeps_every_setting() {
   expect_eq "$(cat "$HOME/My Data/work/desktop/keep.txt")" "my chats"
   expect_eq "$(cat "$HOME/Full/x")" kept
   expect_not test -e "$HOME/Full/.second-claude-launcher"
-  expect_eq "$(router_get SCLSignIn)" "Claude Work"
+  expect_eq "$(background)" "--background links sign-in=Claude Work"
+  expect_not test -e "$(ROUTER_APP)"
   expect test -f "$TOOLS/agent"
+
+  # without SecundOh the earlier router stays as it is, and that is no failure
+  mv "$HOME/Applications/SecundOh.app" "$T/gone.app"
+  make_old_router last
+  out=$(update 2>&1 </dev/null) || { fail_test "failed without SecundOh: $out"; return 1 }
+  [[ $out == *"Claude Link Router"*SecundOh* ]] || fail_test "doesn't say what it needs: $out"
+  expect test -e "$(ROUTER_APP)"
+  expect test -f "$TOOLS/agent.old"
 }
 
 test_S10_update_goes_on_after_a_failure() {
@@ -312,14 +328,12 @@ test_S12_newer_versions_are_left_alone() {
 
   install_app --no-icon Work >/dev/null 2>&1
   install_app --no-icon Play >/dev/null 2>&1
-  router install >/dev/null 2>&1
-  for a in "$(app_of Work)" "$(ROUTER_APP)"; do set_version "$a" 999.0.0; : > "$a/Contents/theirs"; done
+  a=$(app_of Work); set_version "$a" 999.0.0; : > "$a/Contents/theirs"
   set_version "$(app_of Play)" 0.0.1
   expect read_status
-  expect_eq "$(json copies.0.update) $(json copies.1.update) $(json router.update)" "available newer newer"
+  expect_eq "$(json copies.0.update) $(json copies.1.update)" "available newer"
   out=$(update 2>&1) || { fail_test "failed: $out"; return 1 }
   expect test -e "$(app_of Work)/Contents/theirs"
-  expect test -e "$(ROUTER_APP)/Contents/theirs"
   expect_eq "$(plist_get Play SCLVersion)" "$(VERSION_NOW)"
   [[ $out == *"Claude Work"*newer* ]] || fail_test "doesn't say why it was left alone: $out"
 }
@@ -589,6 +603,7 @@ test_U9_a_running_copy_is_still_kept() {
 test_R19_the_downloaded_flag_is_not_passed_on() {
   mkdir "$T/copy"
   cp -R "$ROOT"/{install.sh,router.sh,launcher.zsh,VERSION,lib} "$T/copy/"
+  make_secundoh
   xattr -rw com.apple.quarantine '0081;00000000;Test;' "$T/copy"
   expect test -n "$(xattr -p com.apple.quarantine "$T/copy/lib/router.js")"
   : > "$TOOLS/osa.real"
@@ -596,7 +611,7 @@ test_R19_the_downloaded_flag_is_not_passed_on() {
   rm -f -- "$TOOLS/osa.real"
   zsh "$T/copy/router.sh" install >/dev/null 2>&1
   expect test -e "$(app_of Work)/Contents/Resources/AppIcon.icns"
-  expect test -e "$(ROUTER_APP)/Contents/Resources/router.js"
+  expect test -e "$(LOGIN_ITEM)"
   local found=$(xattr -r "$HOME" 2>/dev/null | grep com.apple.quarantine)
   expect_eq "$found" ""
 }
@@ -622,56 +637,4 @@ test_S19_the_base_icon_in_status_and_preview() {
   expect_code 2 "--base" preview --base teal "$T/out/c.png"
   expect_code 1 "picture" preview --picture "$HOME/none.png" "$T/out/c.png"
   expect_not test -e "$T/out/c.png"
-}
-
-REMINDER() { print -r -- "$HOME/Library/LaunchAgents/local.second-claude-launcher.reminder.plist" }
-reminder() { zsh "$ROOT/reminder.sh" "$@" }
-# make_secundoh <folder>: a stand-in for the app
-make_secundoh() {
-  mkdir -p "$1/Contents/MacOS"
-  print '#!/bin/zsh' > "$1/Contents/MacOS/SecundOh"; chmod 755 "$1/Contents/MacOS/SecundOh"
-  /usr/bin/plutil -create xml1 "$1/Contents/Info.plist"
-  /usr/bin/plutil -insert CFBundleIdentifier -string "${2:-io.github.nijaba.secundoh}" "$1/Contents/Info.plist"
-}
-
-test_S20_the_reminder_can_be_turned_on_and_off() {
-  local app="$HOME/Applications/My & SecundOh.app"
-  make_secundoh "$app"
-  expect read_status; expect_eq "$(json reminder)" false
-  reminder on "$app" >/dev/null 2>&1
-  expect_eq "$(/usr/libexec/PlistBuddy -c 'Print :ProgramArguments:0' "$(REMINDER)")" "$app/Contents/MacOS/SecundOh"
-  expect_eq "$(/usr/libexec/PlistBuddy -c 'Print :ProgramArguments:1' "$(REMINDER)")" --remind
-  expect_eq "$(/usr/libexec/PlistBuddy -c 'Print :WatchPaths:0' "$(REMINDER)")" "$TOOLS/Claude.app/Contents/Info.plist"
-  expect_not /usr/libexec/PlistBuddy -c 'Print :KeepAlive' "$(REMINDER)" >/dev/null 2>&1
-  expect test -f "$TOOLS/agent"
-  expect read_status; expect_eq "$(json reminder)" true
-  [[ $(status) == *"Reminder after a Claude update: on"* ]] || fail_test "the text doesn't say it is on"
-  expect reminder on "$app" >/dev/null 2>&1
-  expect test -f "$TOOLS/agent"
-  expect reminder off >/dev/null 2>&1
-  expect_not test -e "$(REMINDER)"
-  expect_not test -f "$TOOLS/agent"
-  expect read_status; expect_eq "$(json reminder)" false
-  expect reminder off >/dev/null 2>&1
-}
-
-test_S21_the_reminder_touches_only_its_own() {
-  local app="$HOME/Applications/SecundOh.app"
-  make_secundoh "$app" com.example.other
-  expect_code 13 "" reminder on "$app"
-  expect_code 13 "" reminder on "$HOME/Applications/None.app"
-  expect_not test -e "$(REMINDER)"
-  make_secundoh "$app"
-  expect_code 2 "" reminder
-  expect_code 2 "" reminder on
-  expect_code 2 "" reminder maybe
-  : > "$TOOLS/launchctl.fail"
-  expect_code 1 "" reminder on "$app"
-  expect_not test -e "$(REMINDER)"
-  rm "$TOOLS/launchctl.fail"
-  mkdir -p "$HOME/Library/LaunchAgents"
-  print -r -- theirs > "$(REMINDER)"
-  expect_code 13 "" reminder on "$app"
-  expect_code 13 "" reminder off
-  expect_eq "$(<"$(REMINDER)")" theirs
 }

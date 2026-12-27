@@ -14,7 +14,7 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | L6 | Claude.app missing → alert, exit non-zero, nothing exec'd | |
 | L7 | `ps` fails → alert, nothing exec'd | D13 |
 | L8 | Reopen fails → alert telling to click the Dock icon | |
-| L9 | Link router installed: the app's program starts it if it was stopped or not loaded, also when that copy is already running; not installed: nothing; can't be started: Claude opens all the same | D27 |
+| L9 | SecundOh runs in the background: the app's program starts it if it was stopped or not loaded, also when that copy is already running; no login item: nothing; can't be started: Claude opens all the same | D27, D60 |
 | I1 | Install makes the app (bundle ID, name, program, recorded settings), `<inst>/desktop`, `<inst>/code` and a marker holding the slug; registers it; no Dock restart | D8, D10 |
 | I2 | Names other than 1 to 30 ASCII letters and digits refused, nothing created | D9 |
 | I3 | Valid names: case kept in the app name, lowercase slug; 30 characters accepted | D9 |
@@ -43,24 +43,15 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | I20 | A file, link or folder of that name that isn't ours, another copy's command, or a command of that name elsewhere on the `PATH`: left alone, none made, install says so and succeeds | D30 |
 | I21 | The command without Claude Code, or with the `code/` folder gone: says why, fails, creates nothing | D30 |
 | U7 | Uninstall removes our command and leaves one that isn't ours; `--delete-data` with the app gone removes it too; a refused or canceled uninstall keeps it | D30 |
-| R1 | `install` makes the app and the LaunchAgent, starts it and takes `claude://`; an update keeps working | D22, D24 |
-| R2 | `install` and `uninstall` refuse an app or a LaunchAgent of that name that isn't ours | D22 |
-| R3 | `uninstall` stops the router before giving `claude://` back, then removes both files; copies and data untouched | D22 |
-| R4 | `uninstall` leaves `claude://` alone if another app has it, and works when the app is already gone | D24 |
-| R5 | `status` tells apart not installed, stopped, running, and another app having `claude://` | D24 |
-| R6 | No copy running → `Claude.app` opens the link; one → that copy gets it, sign-in links included | D25 |
-| R7 | Two copies → the most recently used gets an ordinary link; the front window decides if none was seen; else ask | D25 |
-| R8 | Two copies and a sign-in link → asks, with the most recently used as default; Cancel sends nothing | D25 |
-| R9 | Each sign-in form is recognized; similar ones (`claude.ai/new`, `claude.ai/magic-links`) aren't | D25 |
-| R10 | The process ended or is no longer Claude, or sending fails → an alert, and nothing sent elsewhere | D23 |
-| R11 | `claude://` is taken back from Claude but never from another app | D24 |
-| R12 | No link in any file, alert, dialog or argument of another program | D26 |
-| R13 | `install.sh`, `uninstall.sh` and the launcher ignore the router, and the router ignores Claude's helpers; the list names a copy made elsewhere by its short folder name, or the whole folder if two names match | D22, D25 |
-| R14 | A link to a session goes to the running copy that has it, whichever was used last; none has it → says so and asks, even with one copy; none running → the main Claude only if it has it, else an alert; `local_` elsewhere in a link, or not an ID, changes nothing | D28 |
-| R15 | A copy has a session if its data folder has that file name in either sessions folder; other files and missing folders don't count; the list gives each copy's data folder | D28 |
-| R16 | The copy that got the link is then shown, and only that one; not if sending failed or was canceled; if showing it fails, no alert and no second send | D29 |
-| R17 | Sign-in setting: `last` sends to the most recently used copy, else asks; a named copy gets it, or it asks if others run without it, or an alert if none runs; other links don't change | D31 |
-| R18 | `router.sh sign-in` records `ask`, `last` or a known copy, in the app and its program; an unknown or ambiguous name, or no router, is refused and changes nothing; an update keeps it, `status` says it, uninstall forgets it | D31 |
+| R1 | `install` makes the login item with the links on, starts SecundOh and takes `claude://`; again, nothing is restarted; without SecundOh it ends with 16 and changes nothing; if it can't start, Claude keeps the links | D22, D24, D60 |
+| R2 | `install` and `uninstall` refuse a login item of that name that isn't ours, and leave alone an app that isn't the earlier router | D22 |
+| R3 | `uninstall` turns the links off, then gives `claude://` back; SecundOh goes on running if something else is on; copies and data untouched | D22, D60 |
+| R4 | `uninstall` leaves `claude://` alone if another app has it, and works when SecundOh is already gone | D24 |
+| R5 | `status` tells apart off, stopped, running, and another app having `claude://` | D24 |
+| R11 | `install` never takes `claude://` from another app (15) | D24 |
+| R13 | `install.sh` and `uninstall.sh` ignore the login item. The list of running copies ignores Claude's helpers, gives each one's data folder, and names a copy made elsewhere by its short folder name, or the whole folder if two names match | D22, D25, D28 |
+| R18 | `router.sh sign-in` records `ask`, `last` or a known copy, without a restart; an unknown or ambiguous name, or the links off, is refused and changes nothing; `install` keeps it, `status` says it, `uninstall` forgets it | D31 |
+| R20 | `install` replaces the router made until 0.5.0: SecundOh first runs, then the earlier app and login item go, with the sign-in setting kept; without SecundOh, or if it can't start, the earlier one stays as it was; `uninstall` removes it too | D60 |
 | S1 | `status.sh --json` is valid JSON with every field of the design, for no copy, one and several, with and without the router; `status.sh` says the same in text | D35 |
 | S2 | A home folder with a space, quotes, a backslash or an accent comes out right in the JSON | D35 |
 | S3 | `running` is `yes`, `no`, or `unknown` when `ps` fails; `work2` running doesn't make `work` running | D35, D13 |
@@ -86,15 +77,16 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | I26 | A reinstall and `update.sh` keep the base icon, also when the original picture is gone, and with the icon turned off and on; the kept copy holds no details of the original; another base removes it | D55, D14 |
 | I27 | Nothing is drawn outside the icon's shape, the badge included, with any badge text | D56 |
 | S19 | `status.sh` gives the base icon, `claude` for a copy made before that choice; `preview.sh` draws each one and refuses the same bad values | D55 |
-| S20 | `reminder.sh on` makes one login item that starts SecundOh for a check when `Claude.app` changes, `off` removes it, and `status.sh` says which; doing either twice is fine | D57 |
-| S21 | `reminder.sh` refuses an app that isn't SecundOh and a login item that isn't ours, and leaves nothing behind if macOS doesn't take it | D57, D22 |
+| S20 | `reminder.sh` turns the notifications on and off, and `status.sh` says which; doing either twice is fine | D57 |
 | U8 | `uninstall.sh --delete-data` still refuses without a terminal, whatever other options than `--typed-name` are given | D40, D5 |
 | U9 | `--typed-name` stands for typing the name: only the exact name counts, anything else removes nothing (code 2); a running copy and a folder that isn't provably ours are still kept; it only goes with `--delete-data` | D40, D5, D10 |
 | R19 | Scripts with the quarantine flag make a copy and a router whose files don't have it | D32 |
 | P1 | No personal details in tracked files or commit authors, but for the privacy policy's address | D52 |
 | S22 | `status.sh` says whether the borders are on, drawn, and whether windOh marks Claudes too, which it doesn't if its file is missing, damaged or says no | D59 |
-| W1 | `borders.sh on` writes a LaunchAgent for the helper inside the installed SecundOh and starts it; again, it uses the SecundOh found now; `status` says so | D59 |
-| W2 | `borders.sh off` stops it and leaves nothing behind; it succeeds if they were off, or if SecundOh is gone | D59 |
-| W3 | Without SecundOh in an Applications folder, `on` ends with 16; a LaunchAgent that isn't ours is left alone (13); if starting or stopping fails, it says so and isn't left half done | D59, D22 |
+| W1 | `borders.sh on` puts the borders in the login item and starts SecundOh; it doesn't touch the links; `status` says so | D59, D60 |
+| W2 | `borders.sh off` leaves nothing behind when nothing else is on; it succeeds if they were off, or if SecundOh is gone | D59, D60 |
+| W3 | Without a SecundOh that can run hidden in an Applications folder, `on` ends with 16; a login item that isn't ours is left alone (13); if starting fails, it says so and nothing is left | D60, D22 |
 | W4 | `lib/marks.zsh` gives the running second Claudes, with name and color: not the main one, helpers, stopped ones or a longer folder name; it fails if `ps` does | D59, D13 |
 | W5 | With windOh marking Claudes, `on` says there will be two borders, and windOh's file is unchanged | D59 |
+| W6 | Borders, links and notifications share one login item: each is turned on and off without changing the others or restarting SecundOh; the last one off removes it; a SecundOh that moved or had stopped is started | D60 |
+| W7 | Everything turned off while SecundOh's window is open: the login item goes, the window stays | D60 |

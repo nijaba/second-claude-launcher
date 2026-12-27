@@ -1,8 +1,7 @@
 import AppKit
 import BordersCore
 
-// The helper that draws the colored borders (docs/design.md, "Colored borders"). borders.sh starts it at login. It needs
-// no permission, keeps nothing and sends nothing.
+// Draws the colored borders (docs/design.md, "Colored borders"). It needs no permission, keeps nothing and sends nothing.
 
 extension NSColor {
   convenience init(rgb: UInt32) {
@@ -80,7 +79,7 @@ final class BorderView: NSView {
   }
 }
 
-@MainActor final class Helper {
+@MainActor final class BordersDrawer {
   private var marks: [Mark] = []
   private var borders: [Int: Border] = [:]
   private var slow, fast: DispatchSourceTimer?
@@ -89,57 +88,63 @@ final class BorderView: NSView {
   private var searching = false, searchAgain = false
   private var searchedAt = 0.0
   private var appsChanged: Date?
-  private var program: ProgramFile
-  private let fixed: [Mark]
+  private var observers: [NSObjectProtocol] = []
+  private var clicks: Any?
+  private var care: Timer?
 
-  private static let programPath = Bundle.main.executablePath ?? CommandLine.arguments[0]
-  private static let apps = (NSHomeDirectoryForUser(NSUserName()) ?? NSHomeDirectory()) + "/Applications"
-  // SecundOh.app/Contents/Helpers/SecundOhBorders.app
-  private static let scripts = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent().appending(path: "Resources/scripts")
+  private static let apps = User.home + "/Applications"
 
-  private static func number(of path: String) -> UInt64? {
-    (try? FileManager.default.attributesOfItem(atPath: path))?[.systemFileNumber] as? UInt64
-  }
-
-  init(fixed: [Mark] = []) {
-    self.fixed = fixed
-    program = ProgramFile(id: Self.number(of: Self.programPath) ?? 0)
-  }
+  #if DEBUG
+  // For trying it on a test window: the process ID in SECUNDOH_MARK
+  private let fixed = ProcessInfo.processInfo.environment["SECUNDOH_MARK"].flatMap(Int.init).map { [Mark(pid: $0, name: "Test window", color: 0x009E94)] } ?? []
+  #else
+  private let fixed: [Mark] = []
+  #endif
 
   func start() {
+    guard care == nil else { return }
     let center = NSWorkspace.shared.notificationCenter
     for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
-      center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+      observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
         MainActor.assumeIsolated {
           self?.search()
           // A launcher becomes Claude only a moment after it is opened
           for wait in [1.0, 4.0] { DispatchQueue.main.asyncAfter(deadline: .now() + wait) { self?.search() } }
         }
-      }
+      })
     }
     for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification] {
-      center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+      observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
         MainActor.assumeIsolated { self?.wake() }
-      }
+      })
     }
     // A click may start a move. Where it was isn't looked at.
-    NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { [weak self] _ in self?.wake() }
-    let care = Timer(timeInterval: 5, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.lookAround() } }
-    care.tolerance = 1
-    RunLoop.main.add(care, forMode: .common)
+    clicks = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { [weak self] _ in self?.wake() }
+    let new = Timer(timeInterval: 5, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.lookAround() } }
+    new.tolerance = 1
+    RunLoop.main.add(new, forMode: .common)
+    care = new
     lookAround()
   }
 
-  /// Every 5 seconds: is this still the installed program, and could the Claudes have changed?
+  func stop() {
+    guard care != nil else { return }
+    care?.invalidate()
+    care = nil
+    observers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
+    observers = []
+    if let clicks { NSEvent.removeMonitor(clicks) }
+    clicks = nil
+    fast?.cancel()
+    fast = nil
+    show([])
+    appsChanged = nil
+    searchedAt = 0
+  }
+
+  /// Every 5 seconds: could the Claudes have changed?
   private func lookAround() {
-    if fixed.isEmpty {
-      switch program.check(Self.number(of: Self.programPath)) {
-      case .same: break
-      case .replaced: exit(1)    // launchd starts the new one
-      case .gone: exit(0)
-      }
-    }
-    let changed = (try? FileManager.default.attributesOfItem(atPath: Self.apps))?[.modificationDate] as? Date
+    let changed = FileStamp(Self.apps)?.changed
     if changed != appsChanged || CACurrentMediaTime() - searchedAt > 60 {
       appsChanged = changed
       search()
@@ -149,16 +154,17 @@ final class BorderView: NSView {
   // MARK: Which Claudes run
 
   private func search() {
+    guard care != nil else { return }
     guard fixed.isEmpty else { return show(fixed) }
     guard !searching else { searchAgain = true; return }
     searching = true
     searchedAt = CACurrentMediaTime()
-    let script = Self.scripts.appending(path: "lib/marks.zsh").path
+    let script = (Bundle.main.resourceURL ?? Bundle.main.bundleURL).appending(path: "scripts/lib/marks.zsh").path
     Task {
       let found = await Task.detached { Self.run(script) }.value
       searching = false
       // Without an answer, what was known stays
-      if let found { show(found) }
+      if let found, care != nil { show(found) }
       if searchAgain {
         searchAgain = false
         search()
@@ -170,7 +176,7 @@ final class BorderView: NSView {
     let process = Process(), output = Pipe()
     process.executableURL = URL(filePath: "/bin/zsh")
     process.arguments = ["-f", script]
-    process.environment = ["HOME": NSHomeDirectoryForUser(NSUserName()) ?? NSHomeDirectory(), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]
+    process.environment = ["HOME": User.home, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]
     process.currentDirectoryURL = URL(filePath: "/")
     process.standardInput = FileHandle.nullDevice
     process.standardOutput = output
@@ -253,21 +259,5 @@ final class BorderView: NSView {
       fast = nil
       look()
     }
-  }
-}
-
-@main struct Borders {
-  static func main() {
-    var fixed: [Mark] = []
-    #if DEBUG
-    // For trying it on a test window: SecundOhBorders --mark <process ID>
-    let a = CommandLine.arguments
-    if a.count == 3, a[1] == "--mark", let pid = Int(a[2]) { fixed = [Mark(pid: pid, name: "Test window", color: 0x009E94)] }
-    #endif
-    let app = NSApplication.shared
-    app.setActivationPolicy(.accessory)
-    let helper = Helper(fixed: fixed)
-    helper.start()
-    withExtendedLifetime(helper) { app.run() }
   }
 }

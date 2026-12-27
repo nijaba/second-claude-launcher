@@ -91,7 +91,7 @@ scl_was_signed_in() {
 # The settings block at the top of an app's program: scl_launcher_settings <name> <slug> <instance folder>
 scl_launcher_settings() {
   local name="Claude $1" slug=$2 data=$3
-  local desktop=$data/desktop code=$data/code router=$SCL_BUNDLE_PREFIX.link-router
+  local desktop=$data/desktop code=$data/code
   print -r -- "NAME=${(q-)name}"
   print -r -- "SLUG=${(q-)slug}"
   print -r -- "DATA=${(q-)data}"
@@ -100,8 +100,8 @@ scl_launcher_settings() {
   print -r -- "PS=${(q-)PS}"
   print -r -- "OSASCRIPT=${(q-)OSASCRIPT}"
   print -r -- "LAUNCHCTL=${(q-)LAUNCHCTL}"
-  print -r -- "ROUTER_ID=$router"
-  print -r -- "ROUTER_AGENT=${(q-)REAL_HOME}/Library/LaunchAgents/$router.plist"
+  print -r -- "BACKGROUND_ID=$BACKGROUND_ID"
+  print -r -- "BACKGROUND_AGENT=${(q-)REAL_HOME}/Library/LaunchAgents/$BACKGROUND_ID.plist"
   print -r -- "CLAUDE=${(q-)CLAUDE}"
 }
 
@@ -168,44 +168,25 @@ scl_our_apps() {
   return 0
 }
 
-# --- The link router, for router.sh, status and update ------------------------------------------------------------------
-ROUTER_LABEL="Claude Link Router"
-ROUTER_ID=$SCL_BUNDLE_PREFIX.link-router
-scl_router_app() { print -r -- "$REAL_HOME/Applications/$ROUTER_LABEL.app" }
-scl_is_router() { [[ ! -L $1 && $(scl_plist_get "$1" SCLRouter) == true ]] }
-scl_router_running() { [[ "$("$LAUNCHCTL" print "gui/$UID/$ROUTER_ID" 2>/dev/null)" == *"state = running"* ]] }
-scl_links_go_to() { "$OSASCRIPT" -l JavaScript "$HERE/lib/router.js" get }    # a bundle ID, or nothing
+# --- SecundOh in the background (design D60) ----------------------------------------------------------------------------
+SECUNDOH_ID=io.github.nijaba.secundoh
+# With a hyphen, so that no copy's bundle ID can be the same (D9)
+BACKGROUND_ID=$SCL_BUNDLE_PREFIX.secundoh-background
 
-# --- The colored borders, for borders.sh and status (design D59) ----------------------------------------------------------
-BORDERS_ID=$SCL_BUNDLE_PREFIX.borders
-scl_borders_agent() { print -r -- "$REAL_HOME/Library/LaunchAgents/$BORDERS_ID.plist" }
-# Whether that login item is there and is ours
-scl_borders_on() {
-  local agent=$(scl_borders_agent)
-  [[ ! -L $agent && $(/usr/bin/plutil -extract ProgramArguments.0 raw -o - "$agent" 2>/dev/null) == */SecundOhBorders ]]
-}
-scl_borders_running() { [[ "$("$LAUNCHCTL" print "gui/$UID/$BORDERS_ID" 2>/dev/null)" == *"state = running"* ]] }
+scl_links_go_to() { "$OSASCRIPT" -l JavaScript "$HERE/lib/router.js" get }    # a bundle ID, or nothing
 # Whether windOh marks second Claudes too. Only that value of its settings is read.
 scl_windoh_marks() {
   [[ $(/usr/bin/plutil -extract extras.ClaudeTint.enabled raw -o - "$REAL_HOME/.config/hammerspoon2/windOh.json" 2>/dev/null) == true ]]
 }
 
-# --- The reminder after a Claude update (design D57) --------------------------------------------------------------------
-REMINDER_ID=$SCL_BUNDLE_PREFIX.reminder
-scl_reminder_agent() { print -r -- "$REAL_HOME/Library/LaunchAgents/$REMINDER_ID.plist" }
-scl_is_reminder() {
-  local agent=$(scl_reminder_agent)
-  [[ -f $agent && ! -L $agent && $(/usr/libexec/PlistBuddy -c 'Print :ProgramArguments:1' "$agent" 2>/dev/null) == --remind ]]
-}
-
 # --- Names for router.sh sign-in (design D31) ---------------------------------------------------------------------------
-# scl_signin_known <the router's app>: prints the name of every copy known now, one per line. Fails if ps does.
+# scl_signin_known: prints the name of every copy known now, one per line. Fails if ps does.
 scl_signin_known() {
   local list a
-  list=$(/bin/zsh -f "$1/Contents/Resources/copies.zsh") || return 1
+  list=$(/bin/zsh -f "$HERE/lib/copies.zsh" 2>/dev/null) || return 1
   local -aU known=(Claude)
   for a in ${(f)"$(scl_our_apps)"}; do known+=${a:t:r}; done
-  for a in ${(f)list}; do known+=${a#*$'\t'}; done
+  for a in ${(f)list}; do known+=${"${(@ps:\t:)a}"[2]}; done
   print -rl -- $known
 }
 

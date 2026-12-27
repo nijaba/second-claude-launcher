@@ -66,10 +66,14 @@ import Observation
   /// windOh marks second Claudes too, so turning the borders on would show two
   public var bordersNeedQuestion: Bool { status?.borders.map { !$0.on && $0.windOh } ?? false }
 
-  /// Turns the reminder after a Claude update on, for the app at that path, or off (D57). Returns why it couldn't, or nil.
-  public func remind(_ on: Bool, app: String) async -> String? {
-    await runOne(ScriptCall("reminder.sh", on ? ["on", app] : ["off"]))
-  }
+  /// Turns SecundOh's notifications on or off (D57). Returns why it couldn't, or nil.
+  public func setNotifications(_ on: Bool) async -> String? { await runOne(ScriptCall("reminder.sh", [on ? "on" : "off"])) }
+
+  /// Turns the link router on or off (D22). On also moves the separate app of earlier versions into SecundOh.
+  public func setLinks(_ on: Bool) async -> String? { await runOne(ScriptCall("router.sh", [on ? "install" : "uninstall"])) }
+
+  /// ask, last, or the name of a copy (D31)
+  public func setSignIn(_ choice: String) async -> String? { await runOne(ScriptCall("router.sh", ["sign-in", choice])) }
 
   /// One at a time, as a second click could otherwise start a second Claude before the first is seen running
   private func runOne(_ call: ScriptCall) async -> String? {

@@ -144,17 +144,26 @@ for a in $copies; do
 done
 plist+="</array>"
 
-# --- The link router ------------------------------------------------------------------------------------------------------
-router=$(scl_router_app)
+# --- SecundOh in the background: links, borders and notifications ---------------------------------------------------------
+source "$HERE/lib/background.zsh"
+source "$HERE/lib/old-router.zsh"
+bg_read || bg_on=()    # one that isn't ours: nothing of ours is on
+bg_running && background=true || background=false
 installed=false running=false signin= v= update= choices=()
-if scl_is_router "$router"; then
+if bg_has links; then
+  installed=true running=$background signin=$bg_signin
+  v=$(scl_plist_get "${bg_program%/Contents/MacOS/SecundOh}" CFBundleShortVersionString)
+  update=none
+elif old_router_app_there; then
   installed=true
-  scl_router_running && running=true
-  signin=$(scl_plist_get "$router" SCLSignIn)
+  old_router_running && running=true
+  signin=$(old_router_signin)
+  v=$(scl_plist_get "$old_router_app" SCLVersion)
+  update=available
+fi
+if [[ $installed == true ]]; then
   : ${signin:=ask}
-  v=$(scl_plist_get "$router" SCLVersion)
-  update=$(update_of "$v")
-  if known=$(scl_signin_known "$router" 2>/dev/null); then
+  if known=$(scl_signin_known); then
     known=(${(f)known})
     # Those that router.sh sign-in takes: the name of one copy only, and not that of a setting
     for a in $known; do
@@ -166,7 +175,7 @@ fi
 links_app=
 if has=$(scl_links_go_to 2>/dev/null); then
   case $has in
-    $ROUTER_ID) links=router words="the router" ;;
+    $SECUNDOH_ID|$OLD_ROUTER_ID) links=router words="the router" ;;
     $CLAUDE_BUNDLE_ID) links=claude words="Claude" ;;
     '') links=none words="no app" ;;
     *) links=other links_app=$has words="another app, $has" ;;
@@ -180,30 +189,23 @@ plist+=("<key>router</key><dict>" "$(bool $installed installed)" "$(bool $runnin
 for a in $choices; do plist+="<string>$(scl_xml "$a")</string>"; done
 plist+="</array></dict>"
 
-# --- The colored borders --------------------------------------------------------------------------------------------------
-plist+=("<key>borders</key><dict>" "$(flag on scl_borders_on)" "$(flag running scl_borders_running)"
-        "$(flag windOh scl_windoh_marks)" "</dict>")
-if ! scl_borders_on; then
-  borders="off (optional)"
-elif scl_borders_running; then
-  borders=on
-else
-  borders="on, but nothing draws them now"
-fi
-scl_is_reminder && reminder=true || reminder=false
-plist+="$(bool $reminder reminder)</dict></plist>"
+bg_has borders && borders=true || borders=false
+[[ $borders == true ]] && drawn=$background || drawn=false
+bg_has reminder && reminder=true || reminder=false
+plist+=("<key>borders</key><dict>" "$(bool $borders on)" "$(bool $drawn running)" "$(flag windOh scl_windoh_marks)" "</dict>"
+        "$(bool $reminder reminder)" "</dict></plist>")
 
 text+=""
 if [[ $installed == true ]]; then
-  [[ $running == true ]] && text+="Link router: running" || text+="Link router: installed, not running"
-  text+=("  $(version_words "$v" $update)" "  Sign-in links: $signin")
+  [[ $running == true ]] && text+="Link router: on" || text+="Link router: on, but not running"
+  [[ $update != available ]] || text+="  The earlier Claude Link Router app: run ./router.sh install to move it into SecundOh"
+  text+="  Sign-in links: $signin"
 else
-  text+="Link router: not installed (optional)"
+  text+="Link router: off (optional)"
 fi
 text+="  claude:// links go to: $words"
-text+=("" "Colored borders: $borders")
-[[ $reminder == true ]] && words=on || words="off (optional)"
-text+=("" "Reminder after a Claude update: $words")
+state_words() { [[ $1 != true ]] && print "off (optional)" || { [[ $background == true ]] && print on || print "on, but SecundOh isn't running" } }
+text+=("" "Colored borders: $(state_words $borders)" "Notifications: $(state_words $reminder)")
 
 # --- The answer -------------------------------------------------------------------------------------------------------------
 if (( as_json )); then

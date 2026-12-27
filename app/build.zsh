@@ -24,7 +24,7 @@ personal_words() {
 }
 
 check_app() {
-  local a=$1 bad=0 w f version bin=$1/Contents/MacOS/SecundOh helper=$1/Contents/Helpers/SecundOhBorders.app
+  local a=$1 bad=0 w f version bin=$1/Contents/MacOS/SecundOh
   local -a words expected found
   problem() { print -ru2 -- "  $1: $2"; bad=1 }
   [[ -f $bin ]] || die "there is no app at $a."
@@ -48,8 +48,7 @@ check_app() {
   diff -r "$want" "$a/Contents/Resources/scripts" >&2 || problem B2 "the scripts differ from the last commit"
   version=$(<"$want/VERSION")
   # B4, B5: nothing but these files, so no library, and no icon but the one app/icon.js draws
-  expected=(Info.plist MacOS/SecundOh Helpers/SecundOhBorders.app/Contents/{Info.plist,MacOS/SecundOhBorders,_CodeSignature/CodeResources}
-            Resources/AppIcon.icns _CodeSignature/CodeResources Resources/scripts/${^${(@)$(print -rl -- $want/**/*(.D))#$want/}})
+  expected=(Info.plist MacOS/SecundOh Resources/AppIcon.icns _CodeSignature/CodeResources Resources/scripts/${^${(@)$(print -rl -- $want/**/*(.D))#$want/}})
   rm -rf -- "$want"
   found=(${(@)$(print -rl -- $a/**/*(.D,@D))#$a/Contents/})
   words=(${found:|expected}); (( ! ${#words} )) || problem B4 "unexpected files: $words"
@@ -59,30 +58,28 @@ check_app() {
   [[ $(/usr/bin/plutil -extract CFBundleShortVersionString raw -o - "$a/Contents/Info.plist") == $version ]] ||
     problem B3 "the app's version isn't $version"
   # B5
-  for w in "$bin" "$helper/Contents/MacOS/SecundOhBorders"; do
-    f=$(xcrun otool -L "$w" | grep '^[[:space:]]' | grep -vE '^[[:space:]]+(/usr/lib/|/System/Library/)')
-    [[ -z $f ]] || problem B5 "${w:t} links a library that isn't part of macOS: $f"
-    [[ " $(xcrun lipo -archs "$w") " == *' arm64 '* && " $(xcrun lipo -archs "$w") " == *' x86_64 '* ]] ||
-      problem B5 "${w:t} isn't built for both processors"
-  done
+  f=$(xcrun otool -L "$bin" | grep '^[[:space:]]' | grep -vE '^[[:space:]]+(/usr/lib/|/System/Library/)')
+  [[ -z $f ]] || problem B5 "it links a library that isn't part of macOS: $f"
+  [[ " $(xcrun lipo -archs "$bin") " == *' arm64 '* && " $(xcrun lipo -archs "$bin") " == *' x86_64 '* ]] ||
+    problem B5 "it isn't built for both processors"
   # B6
-  for w in "$a" "$helper"; do
-    f=$(/usr/bin/codesign -dvv "$w" 2>&1)
-    [[ $f == *'Signature=adhoc'* && $f == *'TeamIdentifier=not set'* ]] || problem B6 "${w:t} isn't signed for this Mac only"
-  done
+  f=$(/usr/bin/codesign -dvv "$a" 2>&1)
+  [[ $f == *'Signature=adhoc'* && $f == *'TeamIdentifier=not set'* ]] || problem B6 "it isn't signed for this Mac only"
   /usr/bin/codesign --verify --deep --strict "$a" || problem B6 "its signature is broken"
   return $bad
 }
 
-# B8: puts the built app in ~/Applications, never over an app that isn't SecundOh, nor one that is open
+# B8: puts the built app in ~/Applications, never over an app that isn't SecundOh, nor one that is open. One that runs in the
+# background (D60) is replaced and started again, unless it is in the middle of a change.
 target=$HOME/Applications/SecundOh.app
 can_install() {
   [[ ! -L $target ]] || die "$target is a link, so it wasn't replaced."
   [[ ! -e $target ]] || [[ $(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$target/Contents/Info.plist" 2>/dev/null) == io.github.nijaba.secundoh ]] ||
     die "$target is another app, so it wasn't replaced. Move or rename it first."
   local -a running
-  running=(${(f)"$(/bin/ps -axww -o comm=)"}) && (( ${#running} )) || die "couldn't check whether SecundOh is open."
-  (( ! ${running[(Ie)$target/Contents/MacOS/SecundOh]} )) || die "SecundOh is open. Quit it, then run this again."
+  running=(${(f)"$(/bin/ps -axww -o args=)"}) && (( ${#running} )) || die "couldn't check whether SecundOh is open."
+  running=(${${(M)running:#$target/Contents/MacOS/SecundOh*}:#*/SecundOh --background*} ${(M)running:#*$target/Contents/Resources/scripts/[a-z]*.sh*})
+  (( ! ${#running} )) || die "SecundOh is open. Quit it, then run this again."
 }
 
 install=0
@@ -130,9 +127,8 @@ cd "$here" || exit 1
 flags=(-c release -Xswiftc -gnone
        -Xswiftc -file-prefix-map -Xswiftc "$root=/secundoh" -Xcc "-ffile-prefix-map=$root=/secundoh")
 build_for() { xcrun swift build $flags --triple $1-apple-macosx14.0 --scratch-path "$here/.build/$1" ${@:2} }
-build_both() { build_for $1 --product SecundOh && build_for $1 --product SecundOhBorders }
 for arch in arm64 x86_64; do
-  build_both $arch > "$logs/$arch" 2>&1 &
+  build_for $arch --product SecundOh > "$logs/$arch" 2>&1 &
   last=$!; jobs_of[$arch]=$last
 done
 built=()
@@ -143,11 +139,9 @@ done
 
 new=$logs/SecundOh.app
 version=$(<"$root/VERSION")
-helper=$new/Contents/Helpers/SecundOhBorders.app
-mkdir -p "$new/Contents/MacOS" "$new/Contents/Resources/scripts" "$helper/Contents/MacOS" || exit 1
-for bin in "$new/Contents/MacOS/SecundOh" "$helper/Contents/MacOS/SecundOhBorders"; do
-  xcrun lipo -create ${^built}/${bin:t} -output "$bin" && xcrun strip -Sx "$bin" 2>/dev/null || die "couldn't join the two builds."
-done
+bin=$new/Contents/MacOS/SecundOh
+mkdir -p "$new/Contents/MacOS" "$new/Contents/Resources/scripts" || exit 1
+xcrun lipo -create ${^built}/SecundOh -output "$bin" && xcrun strip -Sx "$bin" 2>/dev/null || die "couldn't join the two builds."
 git -C "$root" archive HEAD -- $scripts | tar -x -C "$new/Contents/Resources/scripts" || die "couldn't copy the scripts."
 icons=$logs/AppIcon.iconset
 mkdir "$icons" && /usr/bin/osascript -l JavaScript "$here/icon.js" "$logs/icon.png" > /dev/null || die "couldn't draw the icon."
@@ -171,33 +165,18 @@ cat > "$new/Contents/Info.plist" <<END
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$version</string>
+  <key>CFBundleURLTypes</key><array><dict>
+    <key>CFBundleURLName</key><string>Claude link</string>
+    <key>CFBundleURLSchemes</key><array><string>claude</string></array>
+  </dict></array>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSUIElement</key><true/>
+  <key>SCLBackground</key><true/>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>Unofficial: not made or supported by Anthropic.</string>
 </dict>
 </plist>
 END
-# Its own app, so that macOS never takes the helper for an open SecundOh
-cat > "$helper/Contents/Info.plist" <<END
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>CFBundleExecutable</key><string>SecundOhBorders</string>
-  <key>CFBundleIdentifier</key><string>io.github.nijaba.secundoh.borders</string>
-  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>SecundOh Borders</string>
-  <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>$version</string>
-  <key>CFBundleVersion</key><string>$version</string>
-  <key>LSMinimumSystemVersion</key><string>14.0</string>
-  <key>LSUIElement</key><true/>
-  <key>NSHighResolutionCapable</key><true/>
-</dict>
-</plist>
-END
-# The inner one first: the outer signature covers it
-/usr/bin/codesign --force --sign - "$helper" 2> "$logs/sign" || { cat "$logs/sign" >&2; die "couldn't sign the helper." }
 /usr/bin/codesign --force --sign - "$new" 2> "$logs/sign" || { cat "$logs/sign" >&2; die "couldn't sign it." }
 
 print -r -- "Checking…"
@@ -211,5 +190,7 @@ if (( install )); then
   mkdir -p "$HOME/Applications" && /usr/bin/ditto --norsrc --noextattr "$app" "$logs/SecundOh.app" && rm -rf -- "$target" &&
     mv "$logs/SecundOh.app" "$target" || die "couldn't put it in $HOME/Applications. The built app is in $app."
   print -r -- "Installed $target."
+  # The one in the background, if there is one, becomes this one
+  /bin/launchctl kickstart -k "gui/$UID/local.second-claude-launcher.secundoh-background" 2>/dev/null
   /usr/bin/open "$target" || die "couldn't open it. Open it from $HOME/Applications."
 fi
