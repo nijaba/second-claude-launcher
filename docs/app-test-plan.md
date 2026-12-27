@@ -1,12 +1,14 @@
 # Test plan: Secundau, the setup app
 
 Approved by the owner on 2026-12-27. Goes with `app-design.md`. The scripts' tests are in `test-plan.md`. The A rows stay
-here, and `app/test.zsh` will check them against the Swift tests as `tests/run.zsh` does for the scripts.
+here, and `app/test.zsh` checks them against the Swift tests, as `tests/run.zsh` does for the scripts.
 
 Swift tests use stand-in scripts and a temporary folder.
 They never touch real apps, data, links or the Dock, or use the network.
 
-## Phases 9 to 11: the app
+## Phase 9: the app's trial
+
+`app/test.zsh` fails if one of these has no test, or if a test's ID is in neither table.
 
 | ID | Behavior | Design |
 | --- | --- | --- |
@@ -19,14 +21,22 @@ They never touch real apps, data, links or the Dock, or use the network.
 | A7 | State `unknown` is never shown as stopped | D35, D13 |
 | A8 | Each exit code gives the right next step; an unknown one is shown as a failure, with the script's message | D36 |
 | A9 | After a change, successful or not, the state is read again; what is shown comes from that, not from the click | D34 |
+| A13 | No screen or action passes `--delete-data`; after Remove, the command shown is the one the script printed | D40 |
+| A14 | Remove, for a running copy, asks to quit it; the app sends no quit or other event to Claude | D41 |
+| A17 | Outside `/Applications` and `~/Applications`, or run from macOS's temporary place, it only asks to be moved | |
+| A20 | With the real scripts, a temporary `HOME` and the stand-in tools: add a copy, see it listed, remove it; its data is kept | D34, D5 |
+
+## Phase 11: every screen
+
+The tests above also cover the actions added then.
+
+| ID | Behavior | Design |
+| --- | --- | --- |
 | A10 | Update is offered for no version or an older one, and not for the same or a newer one | D37 |
 | A11 | Code 11 asks with the folder's name; Cancel runs nothing; accepting runs install again with `--accept-files-in` and that same folder | D39 |
 | A12 | Edit sends only what changed; the name can't be changed | D14 |
-| A13 | No screen or action passes `--delete-data`; after Remove, the command shown is the one the script printed | D40 |
-| A14 | Remove, for a running copy, asks to quit it; the app sends no quit or other event to Claude | D41 |
 | A15 | The router can't be turned on when another app has the links; sign-in choices are those of the status | D31, D24 |
 | A16 | No request is made until Check for Updates is clicked, then one, with no name, version or setting in it; no connection, or an answer that can't be read, says so | D42 |
-| A17 | Outside `/Applications` and `~/Applications`, or run from macOS's temporary place, it only asks to be moved | |
 | A18 | The checks while typing agree with the scripts on a shared list of good and bad names, badges and colors | D34, D9 |
 | A19 | With the real scripts, a temporary `HOME` and the stand-in tools: add, edit, update, set the router and remove a copy; its data is kept | D34, D5 |
 

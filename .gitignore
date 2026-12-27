@@ -3,3 +3,5 @@
 .claude/
 .DS_Store
 /tmp/
+/app/.build/
+/app/dist/

@@ -1,0 +1,135 @@
+#!/bin/zsh
+# Builds app/dist/Secundau.app from the last commit, and checks it (docs/app-test-plan.md, "The build"). Needs Xcode.
+#   app/build.zsh              tests, builds and checks
+#   app/build.zsh --check APP  only checks an app that is already built
+# It is signed for this Mac only: signing for other Macs comes with phase 10.
+emulate -L zsh
+setopt pipe_fail extended_glob null_glob
+
+root=${0:A:h:h}
+here=$root/app
+app=$here/dist/Secundau.app
+scripts=(install.sh uninstall.sh router.sh status.sh update.sh preview.sh launcher.zsh VERSION lib)
+
+die() { print -ru2 -- "build: $1"; exit 1 }
+
+# The words that P1 searches for: this Mac's user and computer names, and the private list
+personal_words() {
+  local -a words
+  words=("$(/usr/bin/id -un)" ${(s: :)"$(/usr/bin/id -F 2>/dev/null)"} "$(/usr/sbin/scutil --get LocalHostName 2>/dev/null)")
+  [[ -f $root/tests/personal.local ]] && words+=(${(f)"$(<"$root/tests/personal.local")"})
+  print -rl -- ${(M)words:#???*}
+}
+
+check_app() {
+  local a=$1 bad=0 w f version bin=$1/Contents/MacOS/Secundau
+  local -a words expected found
+  problem() { print -ru2 -- "  $1: $2"; bad=1 }
+  [[ -f $bin ]] || die "there is no app at $a."
+
+  # B1: the word itself isn't printed, only where it was found
+  words=(${(f)"$(personal_words)"} "$root")
+  (( ${#words} > 1 )) || problem B1 "there is no list of personal details to search for"
+  for w in $words; do
+    f=$(LC_ALL=C grep -rlia -F -- "$w" "$a") && problem B1 "a personal detail or the build folder is in ${f//$a\//}"
+  done
+
+  # B2: the scripts are those of the last commit
+  local want
+  want=$(mktemp -d "${TMPDIR:-/tmp}/secundau-check.XXXXXX") || die "couldn't make a temporary folder."
+  git -C "$root" archive HEAD -- $scripts | tar -x -C "$want" || problem B2 "couldn't read the last commit"
+  diff -r "$want" "$a/Contents/Resources/scripts" >&2 || problem B2 "the scripts differ from the last commit"
+  version=$(<"$want/VERSION")
+  # B4, B5: nothing but these files, so no icon and no library
+  expected=(Info.plist MacOS/Secundau _CodeSignature/CodeResources Resources/scripts/${^${(@)$(print -rl -- $want/**/*(.D))#$want/}})
+  rm -rf -- "$want"
+  found=(${(@)$(print -rl -- $a/**/*(.D,@D))#$a/Contents/})
+  [[ -z ${found:|expected} ]] || problem B4 "unexpected files: ${found:|expected}"
+  [[ -z ${expected:|found} ]] || problem B4 "missing files: ${expected:|found}"
+
+  # B3
+  [[ $(/usr/bin/plutil -extract CFBundleShortVersionString raw -o - "$a/Contents/Info.plist") == $version ]] ||
+    problem B3 "the app's version isn't $version"
+  # B5
+  f=$(xcrun otool -L "$bin" | grep '^[[:space:]]' | grep -vE '^[[:space:]]+(/usr/lib/|/System/Library/)')
+  [[ -z $f ]] || problem B5 "it links a library that isn't part of macOS: $f"
+  [[ " $(xcrun lipo -archs "$bin") " == *' arm64 '* && " $(xcrun lipo -archs "$bin") " == *' x86_64 '* ]] ||
+    problem B5 "it isn't built for both processors"
+  # B6
+  f=$(/usr/bin/codesign -dvv "$a" 2>&1)
+  [[ $f == *'Signature=adhoc'* && $f == *'TeamIdentifier=not set'* ]] || problem B6 "it isn't signed for this Mac only"
+  /usr/bin/codesign --verify --deep --strict "$a" || problem B6 "its signature is broken"
+  return $bad
+}
+
+if [[ ${1:-} == --check && $# == 2 ]]; then
+  check_app "${2:A}" || exit 1
+  print -r -- "All checks passed."
+  exit 0
+fi
+(( $# == 0 )) || die "usage: app/build.zsh [--check APP]"
+
+[[ -z $(git -C "$root" status --porcelain) ]] || die "there are uncommitted changes. Commit them first."
+
+print -r -- "Running the tests…"
+logs=$(mktemp -d "${TMPDIR:-/tmp}/secundau-build.XXXXXX") || die "couldn't make a temporary folder."
+trap 'rm -rf -- "$logs"' EXIT
+# Each kind of test at the same time as the others
+typeset -A jobs_of
+for kind in ${(fu)"$(grep -oE '^\| [A-Z][0-9]+ \|' "$root/docs/test-plan.md" | tr -d '| 0-9')"}; do
+  zsh "$root/tests/run.zsh" $kind > "$logs/$kind" 2>&1 &
+  jobs_of[$kind]=$!
+done
+zsh "$here/test.zsh" > "$logs/app" 2>&1 &
+jobs_of[app]=$!
+failed=()
+for kind in ${(k)jobs_of}; do wait $jobs_of[$kind] || failed+=$kind; done
+if (( ${#failed} )); then
+  for kind in $failed; do cat "$logs/$kind" >&2; done
+  die "tests failed: $failed."
+fi
+
+print -r -- "Building…"
+cd "$here" || exit 1
+# A Swift program holds the full path of its source folder, user name included: it is replaced
+flags=(-c release --product Secundau -Xswiftc -gnone
+       -Xswiftc -file-prefix-map -Xswiftc "$root=/secundau" -Xcc "-ffile-prefix-map=$root=/secundau")
+built=()
+for arch in arm64 x86_64; do
+  xcrun swift build $flags --triple $arch-apple-macosx14.0 --scratch-path "$here/.build/$arch" > "$logs/$arch" 2>&1 ||
+    { cat "$logs/$arch" >&2; die "the build for $arch failed." }
+  built+=("$(xcrun swift build $flags --triple $arch-apple-macosx14.0 --scratch-path "$here/.build/$arch" --show-bin-path)/Secundau")
+done
+
+new=$logs/Secundau.app
+version=$(<"$root/VERSION")
+mkdir -p "$new/Contents/MacOS" "$new/Contents/Resources/scripts" || exit 1
+xcrun lipo -create $built -output "$new/Contents/MacOS/Secundau" && xcrun strip -Sx "$new/Contents/MacOS/Secundau" 2>/dev/null ||
+  die "couldn't join the two builds."
+git -C "$root" archive HEAD -- $scripts | tar -x -C "$new/Contents/Resources/scripts" || die "couldn't copy the scripts."
+cat > "$new/Contents/Info.plist" <<END
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleExecutable</key><string>Secundau</string>
+  <key>CFBundleIdentifier</key><string>io.github.nijaba.secundau</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleName</key><string>Secundau</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$version</string>
+  <key>CFBundleVersion</key><string>$version</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSHumanReadableCopyright</key><string>Unofficial: not made or supported by Anthropic.</string>
+</dict>
+</plist>
+END
+/usr/bin/codesign --force --sign - "$new" 2> "$logs/sign" || { cat "$logs/sign" >&2; die "couldn't sign it." }
+
+print -r -- "Checking…"
+check_app "$new" || die "the app failed its checks, and wasn't kept."
+rm -rf -- "$app"
+mkdir -p "$here/dist" && mv "$new" "$app" || die "couldn't move it to app/dist."
+print -r -- "Made $app (version $version, for this Mac only)."
