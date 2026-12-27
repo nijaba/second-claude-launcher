@@ -1,4 +1,4 @@
-# Secundau (repository: second-claude-launcher)
+# Secundau (formerly second-claude-launcher)
 
 zsh scripts that make a macOS app running a second copy of the Claude desktop app with its own account, data and
 Dock icon. For people with two Claude accounts on one Mac.

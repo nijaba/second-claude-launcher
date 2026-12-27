@@ -6,8 +6,8 @@ running as it is, and `Claude.app` is never copied or changed.
 
 **Unofficial:** not made or supported by Anthropic.
 
-The name comes from the Latin for "second". The repository, and some files it makes, keep the earlier name,
-`second-claude-launcher`.
+The name comes from the Latin for "second". It was called `second-claude-launcher` until version 0.5.0, and some files it
+makes keep that name.
 
 ## Requirements
 
@@ -19,8 +19,8 @@ The name comes from the Latin for "second". The repository, and some files it ma
 ## Install
 
 ```bash
-git clone https://github.com/nijaba/second-claude-launcher.git
-cd second-claude-launcher
+git clone https://github.com/nijaba/secundau.git
+cd secundau
 ./install.sh Work
 ```
 
