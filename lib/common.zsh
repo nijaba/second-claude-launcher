@@ -190,6 +190,14 @@ scl_windoh_marks() {
   [[ $(/usr/bin/plutil -extract extras.ClaudeTint.enabled raw -o - "$REAL_HOME/.config/hammerspoon2/windOh.json" 2>/dev/null) == true ]]
 }
 
+# --- The reminder after a Claude update (design D57) --------------------------------------------------------------------
+REMINDER_ID=$SCL_BUNDLE_PREFIX.reminder
+scl_reminder_agent() { print -r -- "$REAL_HOME/Library/LaunchAgents/$REMINDER_ID.plist" }
+scl_is_reminder() {
+  local agent=$(scl_reminder_agent)
+  [[ -f $agent && ! -L $agent && $(/usr/libexec/PlistBuddy -c 'Print :ProgramArguments:1' "$agent" 2>/dev/null) == --remind ]]
+}
+
 # --- Names for router.sh sign-in (design D31) ---------------------------------------------------------------------------
 # scl_signin_known <the router's app>: prints the name of every copy known now, one per line. Fails if ps does.
 scl_signin_known() {

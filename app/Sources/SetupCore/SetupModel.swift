@@ -66,6 +66,11 @@ import Observation
   /// windOh marks second Claudes too, so turning the borders on would show two
   public var bordersNeedQuestion: Bool { status?.borders.map { !$0.on && $0.windOh } ?? false }
 
+  /// Turns the reminder after a Claude update on, for the app at that path, or off (D57). Returns why it couldn't, or nil.
+  public func remind(_ on: Bool, app: String) async -> String? {
+    await runOne(ScriptCall("reminder.sh", on ? ["on", app] : ["off"]))
+  }
+
   /// One at a time, as a second click could otherwise start a second Claude before the first is seen running
   private func runOne(_ call: ScriptCall) async -> String? {
     guard canChange else { return nil }

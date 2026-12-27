@@ -398,3 +398,63 @@ import Testing
   let before = try Status(json: Data(Sample.status(copies: [Sample.copy()]).utf8)).copies[0]
   #expect(CopySettings(of: before).base == .claude)
 }
+
+@Test func A36_edit_sends_the_data_folder_only_when_it_changes() throws {
+  let copy = try Status(json: Data(Sample.status(copies: [Sample.copy()]).utf8)).copies[0]
+  var new = CopySettings(of: copy)
+  #expect(new.folder == nil)
+  new.folder = "/Users/x/my $(id) data"
+  #expect(Action.edit(copy, new).call.arguments == ["--no-path-check", "--data", "/Users/x/my $(id) data", "--", "Work"])
+}
+
+@MainActor @Test func A36_the_folder_of_a_running_copy_stays() async throws {
+  for running in ["yes", "unknown"] {
+    let box = try Sandbox()
+    try box.standInStatus(Sample.status(copies: [Sample.copy(running: running)]))
+    try box.script("install.sh", "print -r -- install >> '\(box.folder.path)/calls'")
+    let m = model(box)
+    await m.refresh()
+    let copy = try #require(m.status?.copies.first)
+    var new = CopySettings(of: copy)
+    new.folder = "/Users/x/other"
+    #expect(await m.perform(.edit(copy, new)) == false)
+    new.folder = nil
+    new.badge = "W"
+    #expect(await m.perform(.edit(copy, new)))
+  }
+}
+
+@Test func A37_the_reminder_names_who_must_be_reopened() throws {
+  func reminder(main: Bool, copies: [(String, Bool)]) throws -> Reminder? {
+    let list = copies.map { name, old in
+      Sample.copy(name, running: "yes").replacingOccurrences(of: "\"running\"", with: "\"reopen\":\(old),\"running\"") }
+    let json = Sample.status(copies: list).replacingOccurrences(of: "\"installed\":true,\"version\"", with: "\"installed\":true,\"reopen\":\(main),\"version\"")
+    return Reminder(try Status(json: Data(json.utf8)))
+  }
+  #expect(try reminder(main: false, copies: [("Work", false)]) == nil)
+  let one = try #require(try reminder(main: false, copies: [("Work", true), ("Play", false)]))
+  #expect(one.body.contains("Claude Work") && !one.body.contains("Play"))
+  let all = try #require(try reminder(main: true, copies: [("Work", true), ("Play", true)]))
+  #expect(all.body.contains("Claude, Claude Work and Claude Play") || all.body.contains("Claude, Claude Work, and Claude Play"))
+  #expect(one.id != all.id)
+}
+
+@Test func A37_once_per_update() throws {
+  let memory = try #require(UserDefaults(suiteName: "secundoh-test-\(UUID().uuidString)"))
+  #expect(Reminder.isNew("1.2.3 Work", memory: memory))
+  Reminder.remember("1.2.3 Work", memory: memory)
+  #expect(!Reminder.isNew("1.2.3 Work", memory: memory))
+  #expect(Reminder.isNew("1.2.4 Work", memory: memory))
+}
+
+@MainActor @Test func A37_the_switch_runs_the_script_and_shows_what_it_did() async throws {
+  let box = try Sandbox()
+  try box.standInStatus()
+  try box.script("reminder.sh", "print -r -- \"reminder $*\" >> '\(box.folder.path)/calls'; [[ $1 == on ]] || { print -u2 no; exit 1 }")
+  let m = model(box)
+  await m.refresh()
+  #expect(m.status?.remindsAfterUpdates == false)
+  #expect(await m.remind(true, app: "/Users/x/Applications/SecundOh.app") == nil)
+  #expect(await m.remind(false, app: "/x")?.contains("no") == true)
+  #expect(box.calls == ["status", "reminder on /Users/x/Applications/SecundOh.app", "status", "reminder off", "status"])
+}

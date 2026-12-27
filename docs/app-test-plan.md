@@ -54,6 +54,8 @@ The tests above also cover the actions added then.
 | A33 | A Claude that must be reopened says so; the app doesn't quit it | D54, D41 |
 | A34 | Add and Edit send the base icon only when it differs: Claude's current one, the orange one, or a picture, whose path arrives unchanged. A picture that is kept isn't sent again | D55 |
 | A35 | With the real scripts, a copy made with a picture keeps it through an edit, and another base can be chosen | D55 |
+| A36 | Edit can change the data folder, only while that copy isn't running; a folder with files brings the same question as Add; the old data stays | D58, D39 |
+| A37 | The reminder names each Claude to reopen, once per update, and says nothing if there is none; the switch shows what `status.sh` says | D57, D54 |
 | A38 | The helper reads the list of marks; a line it can't read is left out | D59 |
 | A39 | Only normal, visible windows of a marked Claude get a border, not small or transparent ones; a border is raised only when it isn't just above its window | D59 |
 | A40 | A border is aimed ahead of a window that moves steadily, and is exactly on one that stopped, jumped or was resized | D59 |

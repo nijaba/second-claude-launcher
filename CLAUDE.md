@@ -44,6 +44,7 @@ router.sh        installs, removes or checks the optional router for claude:// l
 status.sh        says what is installed, as text or JSON; changes nothing
 open-main.sh     opens the main Claude, or brings it forward, and never a copy instead
 borders.sh       turns the colored borders on or off; the helper in app/ draws them
+reminder.sh      turns the reminder after a Claude update on or off
 update.sh        updates every copy, and the router if installed
 preview.sh       draws an icon preview
 VERSION          the version install and router.sh record; the same as the newest in CHANGELOG.md

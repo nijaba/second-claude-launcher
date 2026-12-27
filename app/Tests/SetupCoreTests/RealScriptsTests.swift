@@ -144,3 +144,26 @@ import Testing
   await m.perform(.edit(copy, new))
   #expect(m.status?.copies.first?.base == .claude && !box.exists(kept))
 }
+
+@MainActor @Test func A36_another_folder_with_the_real_scripts() async throws {
+  let box = try Sandbox()
+  let m = try modelWithRealScripts(box)
+  await m.refresh()
+  await m.perform(.add(name: "Work", badge: "W", color: "#112233", options: AddOptions(icon: false)))
+  try box.write("my chats", to: "home/.claude-instances/work/desktop/keep.txt")
+  let folder = box.home.appending(path: "my old data").path
+  try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+  try box.write("mine", to: "home/my old data/notes.txt")
+
+  let copy = try #require(m.status?.copies.first)
+  var new = CopySettings(of: copy)
+  new.folder = folder
+  await m.perform(.edit(copy, new))
+  let question = try #require(m.report?.question, "\(m.report?.message ?? "")")
+  #expect(question.folder == folder && m.status?.copies.first?.data == copy.data)
+  await m.perform(question.accepted)
+  #expect(m.report?.succeeded == true, "\(m.report?.message ?? "")")
+  #expect(m.status?.copies.first?.data == folder && m.status?.copies.first?.badge == "W")
+  #expect(m.report?.message.contains(copy.data) == true)
+  #expect(box.read("home/.claude-instances/work/desktop/keep.txt") == "my chats" && box.read("home/my old data/notes.txt") == "mine")
+}

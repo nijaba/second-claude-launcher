@@ -623,3 +623,55 @@ test_S19_the_base_icon_in_status_and_preview() {
   expect_code 1 "picture" preview --picture "$HOME/none.png" "$T/out/c.png"
   expect_not test -e "$T/out/c.png"
 }
+
+REMINDER() { print -r -- "$HOME/Library/LaunchAgents/local.second-claude-launcher.reminder.plist" }
+reminder() { zsh "$ROOT/reminder.sh" "$@" }
+# make_secundoh <folder>: a stand-in for the app
+make_secundoh() {
+  mkdir -p "$1/Contents/MacOS"
+  print '#!/bin/zsh' > "$1/Contents/MacOS/SecundOh"; chmod 755 "$1/Contents/MacOS/SecundOh"
+  /usr/bin/plutil -create xml1 "$1/Contents/Info.plist"
+  /usr/bin/plutil -insert CFBundleIdentifier -string "${2:-io.github.nijaba.secundoh}" "$1/Contents/Info.plist"
+}
+
+test_S20_the_reminder_can_be_turned_on_and_off() {
+  local app="$HOME/Applications/My & SecundOh.app"
+  make_secundoh "$app"
+  expect read_status; expect_eq "$(json reminder)" false
+  reminder on "$app" >/dev/null 2>&1
+  expect_eq "$(/usr/libexec/PlistBuddy -c 'Print :ProgramArguments:0' "$(REMINDER)")" "$app/Contents/MacOS/SecundOh"
+  expect_eq "$(/usr/libexec/PlistBuddy -c 'Print :ProgramArguments:1' "$(REMINDER)")" --remind
+  expect_eq "$(/usr/libexec/PlistBuddy -c 'Print :WatchPaths:0' "$(REMINDER)")" "$TOOLS/Claude.app/Contents/Info.plist"
+  expect_not /usr/libexec/PlistBuddy -c 'Print :KeepAlive' "$(REMINDER)" >/dev/null 2>&1
+  expect test -f "$TOOLS/agent"
+  expect read_status; expect_eq "$(json reminder)" true
+  [[ $(status) == *"Reminder after a Claude update: on"* ]] || fail_test "the text doesn't say it is on"
+  expect reminder on "$app" >/dev/null 2>&1
+  expect test -f "$TOOLS/agent"
+  expect reminder off >/dev/null 2>&1
+  expect_not test -e "$(REMINDER)"
+  expect_not test -f "$TOOLS/agent"
+  expect read_status; expect_eq "$(json reminder)" false
+  expect reminder off >/dev/null 2>&1
+}
+
+test_S21_the_reminder_touches_only_its_own() {
+  local app="$HOME/Applications/SecundOh.app"
+  make_secundoh "$app" com.example.other
+  expect_code 13 "" reminder on "$app"
+  expect_code 13 "" reminder on "$HOME/Applications/None.app"
+  expect_not test -e "$(REMINDER)"
+  make_secundoh "$app"
+  expect_code 2 "" reminder
+  expect_code 2 "" reminder on
+  expect_code 2 "" reminder maybe
+  : > "$TOOLS/launchctl.fail"
+  expect_code 1 "" reminder on "$app"
+  expect_not test -e "$(REMINDER)"
+  rm "$TOOLS/launchctl.fail"
+  mkdir -p "$HOME/Library/LaunchAgents"
+  print -r -- theirs > "$(REMINDER)"
+  expect_code 13 "" reminder on "$app"
+  expect_code 13 "" reminder off
+  expect_eq "$(<"$(REMINDER)")" theirs
+}

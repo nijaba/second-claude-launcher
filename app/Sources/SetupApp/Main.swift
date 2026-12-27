@@ -2,7 +2,24 @@ import AppKit
 import SetupCore
 import SwiftUI
 
-@main struct SecundOhApp: App {
+@main enum Start {
+  static func main() {
+    guard CommandLine.arguments.contains("--remind") else { return SecundOhApp.main() }
+    // Started by the login item: no window, one check, then it ends (D57)
+    Task.detached {
+      await Notifier.check(scriptRunner(), delay: .seconds(60))
+      exit(0)
+    }
+    RunLoop.main.run()
+  }
+}
+
+func scriptRunner() -> ScriptRunner {
+  ScriptRunner(scripts: (Bundle.main.resourceURL ?? Bundle.main.bundleURL).appending(path: "scripts"),
+               environment: ScriptRunner.environment(home: User.home, user: User.name, temporaryFolder: NSTemporaryDirectory()))
+}
+
+struct SecundOhApp: App {
   @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
   var body: some Scene {
@@ -24,9 +41,7 @@ enum User {
 }
 
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
-  let model = SetupModel(runner: ScriptRunner(
-    scripts: (Bundle.main.resourceURL ?? Bundle.main.bundleURL).appending(path: "scripts"),
-    environment: ScriptRunner.environment(home: User.home, user: User.name, temporaryFolder: NSTemporaryDirectory())))
+  let model = SetupModel(runner: scriptRunner())
 
   func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
 

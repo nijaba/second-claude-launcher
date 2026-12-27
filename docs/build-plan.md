@@ -89,6 +89,7 @@ Work on one phase at a time; tick items as they pass.
   minimizing, hiding, full screen
 - [ ] Real-Mac check: the borders on a real second Claude, a swipe between Spaces, a second display, log out and in,
   an update of SecundOh while they are on, then off with nothing left behind
+- [x] Edit can change the data folder (A36), and a reminder after Claude updates, off until turned on (A37, S20, S21)
 - [ ] Real-Mac check: a real first sign-in with the guide
 - [ ] Real-Mac check: the reminder after a real Claude update
 - [ ] The A tests, the build checks, then H9 to H14

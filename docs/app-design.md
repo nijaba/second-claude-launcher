@@ -85,7 +85,7 @@ version (D49) and disk space (D46).
 - Exit code 11 brings a question that names the folder, says it will be used as it is and never deleted by us. Its
   default button is Cancel.
 - After an edit that changes the icon, the Dock restarts; the form says so before Save. A checkbox skips it.
-- If the data folder changes, it says where the old data still is (D14).
+- The data folder can be changed in Edit while that copy is quit (D58). It says where the old data still is (D14).
 
 **Remove.** Says that the app and its terminal command go and the data stays, and where. If the copy is running, it asks
 the user to quit it. A box, off at first, also deletes its data: the chats,
@@ -112,6 +112,9 @@ and the list keeps a link to them. While they are shown, the state is read every
 Claudes too, the app asks before turning them on, as there would be two borders, and Cancel is the default. If they are
 on but nothing draws them, a link starts them. The helper that draws them is a second program in the app, with its own
 bundle: in SecundOh's own, macOS could take it for an open SecundOh.
+
+**Reminder** (D57). A box on the first screen, off at first. Turning it on asks macOS to allow notifications, and does
+nothing more if that is refused.
 
 **About.** Version, licence, "not made or supported by Anthropic", a link to the repository, and Check for Updates.
 
@@ -149,7 +152,8 @@ to GitHub: publishing stays a separate step that the owner approves.
 
 ## Privacy
 
-- The app keeps no log and no settings of its own, apart from its window's position.
+- The app keeps no log. Of its own, it keeps its window's position, which copies' setup is finished (D53) and the last
+  reminder given (D57).
 - Notarization sends the app to Apple. It holds nothing about the user or the owner beyond the signature.
 - Everyone who downloads the app can read the organization's name.
 - Claude's icon is never in the app, the `.dmg` or the repository. The app shows the installed one, read on that Mac. No

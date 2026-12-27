@@ -182,7 +182,7 @@ plist+="</array></dict>"
 
 # --- The colored borders --------------------------------------------------------------------------------------------------
 plist+=("<key>borders</key><dict>" "$(flag on scl_borders_on)" "$(flag running scl_borders_running)"
-        "$(flag windOh scl_windoh_marks)" "</dict></dict></plist>")
+        "$(flag windOh scl_windoh_marks)" "</dict>")
 if ! scl_borders_on; then
   borders="off (optional)"
 elif scl_borders_running; then
@@ -190,6 +190,8 @@ elif scl_borders_running; then
 else
   borders="on, but nothing draws them now"
 fi
+scl_is_reminder && reminder=true || reminder=false
+plist+="$(bool $reminder reminder)</dict></plist>"
 
 text+=""
 if [[ $installed == true ]]; then
@@ -200,6 +202,8 @@ else
 fi
 text+="  claude:// links go to: $words"
 text+=("" "Colored borders: $borders")
+[[ $reminder == true ]] && words=on || words="off (optional)"
+text+=("" "Reminder after a Claude update: $words")
 
 # --- The answer -------------------------------------------------------------------------------------------------------------
 if (( as_json )); then
