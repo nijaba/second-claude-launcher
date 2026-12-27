@@ -101,6 +101,7 @@ if (( delete )); then
   else
     print -r -- "This deletes the data of $label in $data ($size): its sign-in, chats and settings."
   fi
+  scl_command_is_ours "$slug" && print -r -- "Close any claude-$slug session in Terminal first."
   print -rn -- "Type $name to confirm: "
   read -r answer || answer=
   [[ $answer == $name ]] || die "Nothing was removed."
@@ -111,6 +112,12 @@ if (( app_present )); then
   "$LSREGISTER" -u "$app" 2>/dev/null || true
   /bin/rm -rf -- "$app" || die "Could not remove $app."
   print -r -- "Removed $app."
+fi
+
+if scl_command_is_ours "$slug"; then
+  command_file=$(scl_command_path "$slug")
+  /bin/rm -f -- "$command_file" && print -r -- "Removed its terminal command, $command_file." ||
+    print -u2 -r -- "Could not remove its terminal command, $command_file. Delete it yourself."
 fi
 
 if (( ! delete )); then

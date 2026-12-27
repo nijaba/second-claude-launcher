@@ -4,6 +4,15 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 
 ## Unreleased
 
+## 0.3.0 (2026-12-27)
+
+### Added
+- `install.sh` also makes a terminal command, such as `claude-work`, that runs Claude Code with that copy's settings and
+  its own sign-in. `--no-command` turns it off. For a copy you already have, run `./install.sh <Name>` again.
+
+### Changed
+- README: windOh 0.20.0 can mark several copies, each with its own label and color.
+
 ## 0.2.0 (2026-12-26)
 
 ### Added

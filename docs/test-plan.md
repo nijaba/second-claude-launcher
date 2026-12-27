@@ -38,6 +38,11 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | U5 | `--delete-data` keeps a folder without our marker, with another slug's marker, or that is a symbolic link (and its target) | D10 |
 | U6 | With the app gone, `--delete-data` (default folder or `--data`) deletes only what's ours after the typed name; refuses, deleting nothing, if a Claude uses the folder, `ps` fails, another installed copy uses it, the folder is missing, unmarked, marked for another slug or a link; `--data` without `--delete-data` refused | D20 |
 | I17 | A reinstall with the same icon neither restarts the Dock nor mentions it; a changed icon restarts it, or with `--no-dock-restart` says the old one may show | D21 |
+| I18 | Install and update make `~/.local/bin/claude-<slug>`: it runs the `claude` on the `PATH`, else the one in `~/.local/bin`, with `CLAUDE_CONFIG_DIR=<inst>/code`, the arguments and other variables unchanged, and its exit code; a folder with a space works; if that bin folder isn't on the `PATH`, install says what to add and edits nothing | D30 |
+| I19 | `--no-command` makes none and removes ours, and is kept by a reinstall; `--command` makes it again | D30 |
+| I20 | A file, link or folder of that name that isn't ours, another copy's command, or a command of that name elsewhere on the `PATH`: left alone, none made, install says so and succeeds | D30 |
+| I21 | The command without Claude Code, or with the `code/` folder gone: says why, fails, creates nothing | D30 |
+| U7 | Uninstall removes our command and leaves one that isn't ours; `--delete-data` with the app gone removes it too; a refused or canceled uninstall keeps it | D30 |
 | R1 | `install` makes the app and the LaunchAgent, starts it and takes `claude://`; an update keeps working | D22, D24 |
 | R2 | `install` and `uninstall` refuse an app or a LaunchAgent of that name that isn't ours | D22 |
 | R3 | `uninstall` stops the router before giving `claude://` back, then removes both files; copies and data untouched | D22 |

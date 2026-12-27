@@ -34,7 +34,7 @@ It is unofficial: not made or supported by Anthropic.
 | D19 | `--delete-data` deletes only `desktop/`, `code/` and our marker, then the instance folder if it is then empty. Anything else in it is kept, and it says so. | Owner, 2026-12-26 |
 | D20 | `uninstall.sh --delete-data <Name>` also works once the app is gone, on the default folder or on `--data DIR`, with every other check kept: the marker with this slug, the typed name, the link rules, only `desktop/`, `code/` and the marker deleted. It still checks with `ps` that no Claude uses the folder (and refuses if `ps` fails), and refuses if another installed copy uses it. No folder or no valid marker: nothing is deleted and it says why. A normal uninstall prints where the data is and the exact command that deletes it, with `--data` when the folder was custom. | Owner, 2026-12-26, after the real-app check |
 | D21 | A reinstall restarts the Dock, or says the old icon may show, only when the new icon file differs from the old one. | Owner, 2026-12-26, after the real-app check |
-| D16 | windOh: match `.claude-instances/<slug>/` with the final slash. windOh marks only one second Claude. | Owner, 2026-12-26; checked against windOh 0.19.1's code |
+| D16 | windOh: match `.claude-instances/<slug>/` with the final slash. Copies after the first go in its More Claudes list (windOh 0.20.0 or later). | Owner, 2026-12-26, updated 2026-12-27; checked against windOh 0.19.1's code, and 0.20.0 on a test machine |
 | D22 | An optional link router, `Claude Link Router.app`, off by default, with its own script, `router.sh`. `install.sh` and `uninstall.sh` never install, change or remove it. | Owner, 2026-12-26 |
 | D23 | The router becomes macOS's app for `claude://` links and sends each link to one running copy, by process ID. It never opens a link itself. | Owner, 2026-12-26 |
 | D24 | It stays running and starts at login, through a LaunchAgent, because Claude takes `claude://` back when its main window loads. It only takes the links back from Claude, never from another app. | Owner, 2026-12-26 |
@@ -43,6 +43,7 @@ It is unofficial: not made or supported by Anthropic.
 | D27 | If the link router is installed, the launcher makes sure it is running each time its program runs, so when that copy is started. For a copy already open, macOS may only bring it forward without running the program. It never installs it, and starts Claude all the same if the router can't be started. | Owner, 2026-12-26 |
 | D28 | A link that names a session (`local_` and an ID) goes to the running copy that has that session's file. If none has it, the router says so and asks. It looks only at file names, never in the files. | Owner, 2026-12-26 |
 | D29 | After sending a link, the router sends that copy the "reopen" event a click on its Dock icon causes, then brings it forward. A link alone left it behind when its window was closed or in another Space. | Owner, 2026-12-26 |
+| D30 | Install also makes a terminal command, `claude-<slug>`, that runs the user's own Claude Code with the copy's `code/` folder. On by default, also for a copy made before this; `--no-command` turns it off and is remembered. | Owner, 2026-12-27 |
 
 ## Commands
 
@@ -73,10 +74,12 @@ It is unofficial: not made or supported by Anthropic.
   .second-claude-launcher        the marker, holding "slug=<slug>" (D10)
   desktop/                       the desktop app's data (--user-data-dir)
   code/                          the Code tab's settings (CLAUDE_CONFIG_DIR)
+
+~/.local/bin/claude-<slug>       the terminal command, unless it is turned off (D30)
 ```
 
 Recorded in `Info.plist`: `SecondClaudeLauncher` (true), `SCLName`, `SCLSlug`, `SCLDataDir` (the instance folder),
-`SCLBadge`, `SCLColor`, `SCLIcon` (true or false).
+`SCLBadge`, `SCLColor`, `SCLIcon` and `SCLCommand` (true or false).
 
 ### Install options
 
@@ -86,6 +89,7 @@ Recorded in `Info.plist`: `SecondClaudeLauncher` (true), `SCLName`, `SCLSlug`, `
 | `--color HEX` | `#009E94` (teal, windOh's default), or the recorded one | Badge color, `#RRGGBB` |
 | `--data DIR` | `~/.claude-instances/<slug>`, or the recorded one | The instance folder (D11) |
 | `--no-icon` / `--icon` | icon on, or the recorded choice | Make no icon (the generic app icon shows), or make one again |
+| `--no-command` / `--command` | command on, or the recorded choice | Make no terminal command and remove ours, or make it again (D30) |
 | `--no-dock-restart` | | Don't restart the Dock after changing an existing app's icon |
 | `-h`, `--help` | | Usage |
 
@@ -157,6 +161,30 @@ writes the marker, since it made it.
 4. Found: send it a reopen (`aevt/rapp`) event and activate it; exit. On failure, an alert says to click its Dock
    icon.
 5. Not found: if `Claude.app` is missing, an alert says so. Otherwise `exec` Claude as in D1.
+
+### The terminal command (D30)
+
+`~/.local/bin/claude-<slug>` sets `CLAUDE_CONFIG_DIR` to the copy's `code/` folder and becomes the `claude` found on the
+`PATH`, or `~/.local/bin/claude` if there is none, with the arguments it was given. Anthropic documents this use of
+`CLAUDE_CONFIG_DIR` for several accounts, and that it keeps their sign-ins apart.
+
+- **Its own sign-in.** The desktop app's sign-in isn't used: the user signs in once in the terminal.
+- **Nothing to run.** Without Claude Code, or if the `code/` folder is gone, it says so and stops. It never creates
+  the folder, which would then lack the marker.
+- **Only its own file.** Its second line names this project and the slug. Install and uninstall change or remove only a
+  regular file with that line. Anything else at that path is left alone, and so is a command of that name elsewhere on
+  the `PATH`: install then makes none, says so, and still succeeds.
+- **Not part of the app's swap (D12).** It is written after the app is in place. If that fails, install says so and
+  still succeeds, as the app works without it.
+- If `~/.local/bin` isn't on the `PATH`, install prints the line to add to `~/.zshrc`. It never edits that file.
+- Uninstall removes it with the app, and `--delete-data` also when the app is already gone. It can't tell whether a
+  terminal session still uses the folder, so `--delete-data` says to close them before it asks for the name.
+
+Limits:
+
+- Keys such as `ANTHROPIC_API_KEY` in the environment come before the signed-in account, in every copy.
+- The copy's app passes `CLAUDE_CONFIG_DIR` to its own terminal, so plain `claude` there uses the copy's folder, and
+  `claude auth login` there replaces the copy's sign-in, not the main one.
 
 ### Tool paths and tests (D15)
 
@@ -320,7 +348,8 @@ windOh 0.19.1's Second Claude extra reads each Claude's command line with `ps` a
   `.claude-instances/work2/desktop`).
 - App that starts it: `Claude Work`.
 
-With `--data`, use the end of that folder, with a final slash. windOh marks only one second Claude.
+With `--data`, use the end of that folder, with a final slash. Each further copy gets a row under More Claudes, with its
+own label, data folder and color (windOh 0.20.0 or later).
 
 ## Limits (for the README)
 
@@ -331,7 +360,6 @@ With `--data`, use the end of that folder, with a final slash. windOh marks only
 - Not a sandbox: both copies run as the same macOS user and can read each other's files.
 - An Automator app can't do this: Automator runs its script as a separate process, so even `exec` can't make the
   Automator app become Claude; Claude shows up as another Dock icon.
-- windOh marks only one second Claude.
 
 ## Not in scope
 

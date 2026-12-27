@@ -158,3 +158,32 @@ test_U6_delete_data_once_the_app_is_gone() {
   # --data only goes with --delete-data
   expect_not uninstall_app --data "$HOME/Target" Eps 2>/dev/null
 }
+
+test_U7_uninstall_removes_only_our_command() {
+  # refused while running, and canceled: kept
+  install_app --no-icon Work >/dev/null
+  expect test -x "$(COMMAND work)"
+  add_proc 4242 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$HOME/.claude-instances/work/desktop"
+  expect_not uninstall_app Work 2>/dev/null
+  expect test -x "$(COMMAND work)"
+  : > "$TOOLS/procs"
+  out=$(in_terminal nope zsh "$ROOT/uninstall.sh" --delete-data Work 2>&1) || true
+  [[ $out == *claude-work* ]] || fail_test "doesn't say to close terminal sessions: $out"
+  expect test -x "$(COMMAND work)"
+
+  cp "$(COMMAND work)" "$T/saved"
+  uninstall_app Work >/dev/null 2>&1
+  expect_not test -e "$(COMMAND work)"
+
+  # the app gone, a command left behind
+  cp "$T/saved" "$(COMMAND work)"
+  in_terminal Work zsh "$ROOT/uninstall.sh" --delete-data Work >/dev/null
+  expect_not test -e "$(COMMAND work)"
+
+  # not ours
+  install_app --no-icon Alpha >/dev/null
+  print -r -- "mine" > "$(COMMAND alpha)"
+  uninstall_app Alpha >/dev/null 2>&1
+  expect_not test -e "$(app_of Alpha)"
+  expect_eq "$(<"$(COMMAND alpha)")" mine
+}

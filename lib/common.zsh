@@ -139,3 +139,37 @@ scl_xml() {
   s=${s//&/&amp;}; s=${s//</&lt;}; s=${s//>/&gt;}
   print -r -- "$s"
 }
+
+# --- The terminal command, claude-<slug> (design D30) ---------------------------------------------------------------
+scl_command_path() { print -r -- "$REAL_HOME/.local/bin/claude-$1" }
+scl_command_mark() { print -r -- "# second-claude-launcher: terminal command, slug=$1" }
+
+# scl_command_is_ours <slug>: a regular file whose second line is our mark
+scl_command_is_ours() {
+  local file=$(scl_command_path "$1")
+  [[ -f $file && ! -L $file && "$(/usr/bin/sed -n 2p -- "$file" 2>/dev/null)" == "$(scl_command_mark "$1")" ]]
+}
+
+# scl_command_text <name> <slug> <instance folder>
+scl_command_text() {
+  local label="Claude $1" code=$3/code own=$REAL_HOME/.local/bin/claude
+  print -r -- '#!/bin/zsh -f'
+  scl_command_mark "$2"
+  print -r -- "# Runs Claude Code with $label's settings and its own sign-in. Made by install.sh, which rewrites it."
+  print -r -- "scl_name=${(q-)label}"
+  print -r -- "scl_code=${(q-)code}"
+  print -r -- "scl_own=${(q-)own}"
+  cat <<'EOF'
+if [[ ! -d $scl_code ]]; then
+  print -u2 -r -- "$scl_name's folder is missing: $scl_code. Open $scl_name once to make it again."
+  exit 1
+fi
+scl_claude=$(whence -p claude) || scl_claude=$scl_own
+if [[ ! -x $scl_claude ]]; then
+  print -u2 -r -- "Claude Code was not found: there's no claude command on your PATH. Install it, then try again."
+  exit 127
+fi
+export CLAUDE_CONFIG_DIR=$scl_code
+exec "$scl_claude" "$@"
+EOF
+}
