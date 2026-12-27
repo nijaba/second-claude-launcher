@@ -26,7 +26,7 @@ struct CopiesView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
-      list
+      list.frame(maxWidth: .infinity, maxHeight: .infinity)
       if let report = model.report { ReportView(report: report) { model.dismissReport() } }
       HStack {
         Text("Trial version. \(unofficial)").font(.footnote).foregroundStyle(.secondary)
@@ -75,7 +75,7 @@ struct CopiesView: View {
         }
       }
     } else {
-      ProgressView("Checking what is installed…").frame(maxWidth: .infinity, maxHeight: .infinity)
+      ProgressView("Checking what is installed…")
     }
   }
 
@@ -160,7 +160,7 @@ private struct AddView: View {
         .font(.footnote).foregroundStyle(.secondary)
     }
     .formStyle(.grouped)
-    .frame(width: 400, height: 240)
+    .frame(width: 400, height: 220)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
       ToolbarItem(placement: .confirmationAction) {
