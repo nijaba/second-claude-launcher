@@ -1,6 +1,6 @@
-# Secundau
+# SecundOh
 
-A second Claude on your Mac, for your other account. Secundau makes a small Mac app, such as `Claude Work`, that runs a
+A second Claude on your Mac, for your other account. SecundOh makes a small Mac app, such as `Claude Work`, that runs a
 second copy of the Claude desktop app with its own account, its own data and its own Dock icon. Your usual Claude keeps
 running as it is, and `Claude.app` is never copied or changed.
 
@@ -19,8 +19,8 @@ makes keep that name.
 ## Install
 
 ```bash
-git clone https://github.com/nijaba/secundau.git
-cd secundau
+git clone https://github.com/nijaba/secundoh.git
+cd secundoh
 ./install.sh Work
 ```
 

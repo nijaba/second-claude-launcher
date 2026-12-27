@@ -10,7 +10,7 @@ final class Sandbox {
   init() throws {
     // Resolved as the scripts resolve it: on macOS the temporary folder is under a link (/var)
     let temporary = URL(filePath: realPath(FileManager.default.temporaryDirectory.path))
-    folder = temporary.appending(path: "secundau-test-\(UUID().uuidString)")
+    folder = temporary.appending(path: "secundoh-test-\(UUID().uuidString)")
     for f in [scripts, home] { try FileManager.default.createDirectory(at: f, withIntermediateDirectories: true) }
   }
 

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds app/.build/Secundau.app from the last commit, and checks it (docs/app-test-plan.md, "The build"). Needs Xcode.
+# Builds app/.build/SecundOh.app from the last commit, and checks it (docs/app-test-plan.md, "The build"). Needs Xcode.
 #   app/build.zsh              tests, builds and checks
 #   app/build.zsh --check APP  only checks an app that is already built
 # It is signed for this Mac only: signing for other Macs comes with phase 10.
@@ -8,7 +8,7 @@ setopt pipe_fail extended_glob null_glob
 
 root=${0:A:h:h}
 here=$root/app
-app=$here/.build/Secundau.app
+app=$here/.build/SecundOh.app
 scripts=(install.sh uninstall.sh router.sh status.sh update.sh preview.sh launcher.zsh VERSION lib)
 
 die() { print -ru2 -- "build: $1"; exit 1 }
@@ -22,7 +22,7 @@ personal_words() {
 }
 
 check_app() {
-  local a=$1 bad=0 w f version bin=$1/Contents/MacOS/Secundau
+  local a=$1 bad=0 w f version bin=$1/Contents/MacOS/SecundOh
   local -a words expected found
   problem() { print -ru2 -- "  $1: $2"; bad=1 }
   [[ -f $bin ]] || die "there is no app at $a."
@@ -36,12 +36,12 @@ check_app() {
 
   # B2: the scripts are those of the last commit
   local want
-  want=$(mktemp -d "${TMPDIR:-/tmp}/secundau-check.XXXXXX") || die "couldn't make a temporary folder."
+  want=$(mktemp -d "${TMPDIR:-/tmp}/secundoh-check.XXXXXX") || die "couldn't make a temporary folder."
   git -C "$root" archive HEAD -- $scripts | tar -x -C "$want" || problem B2 "couldn't read the last commit"
   diff -r "$want" "$a/Contents/Resources/scripts" >&2 || problem B2 "the scripts differ from the last commit"
   version=$(<"$want/VERSION")
   # B4, B5: nothing but these files, so no library, and no icon but the one app/icon.js draws
-  expected=(Info.plist MacOS/Secundau Resources/AppIcon.icns _CodeSignature/CodeResources Resources/scripts/${^${(@)$(print -rl -- $want/**/*(.D))#$want/}})
+  expected=(Info.plist MacOS/SecundOh Resources/AppIcon.icns _CodeSignature/CodeResources Resources/scripts/${^${(@)$(print -rl -- $want/**/*(.D))#$want/}})
   rm -rf -- "$want"
   found=(${(@)$(print -rl -- $a/**/*(.D,@D))#$a/Contents/})
   words=(${found:|expected}); (( ! ${#words} )) || problem B4 "unexpected files: $words"
@@ -62,13 +62,13 @@ check_app() {
   return $bad
 }
 
-logs=$(mktemp -d "${TMPDIR:-/tmp}/secundau-build.XXXXXX") || die "couldn't make a temporary folder."
+logs=$(mktemp -d "${TMPDIR:-/tmp}/secundoh-build.XXXXXX") || die "couldn't make a temporary folder."
 trap 'rm -rf -- "$logs"' EXIT
 
 if [[ ${1:-} == --check && $# == 2 ]]; then
   # A copy without the tags that Finder and iCloud put on files, which a strict signature check refuses
-  /usr/bin/ditto --norsrc --noextattr "${2:A}" "$logs/Secundau.app" || die "couldn't read $2."
-  check_app "$logs/Secundau.app" || exit 1
+  /usr/bin/ditto --norsrc --noextattr "${2:A}" "$logs/SecundOh.app" || die "couldn't read $2."
+  check_app "$logs/SecundOh.app" || exit 1
   print -r -- "All checks passed."
   exit 0
 fi
@@ -96,8 +96,8 @@ fi
 print -r -- "Building…"
 cd "$here" || exit 1
 # A Swift program holds the full path of its source folder, user name included: it is replaced
-flags=(-c release --product Secundau -Xswiftc -gnone
-       -Xswiftc -file-prefix-map -Xswiftc "$root=/secundau" -Xcc "-ffile-prefix-map=$root=/secundau")
+flags=(-c release --product SecundOh -Xswiftc -gnone
+       -Xswiftc -file-prefix-map -Xswiftc "$root=/secundoh" -Xcc "-ffile-prefix-map=$root=/secundoh")
 build_for() { xcrun swift build $flags --triple $1-apple-macosx14.0 --scratch-path "$here/.build/$1" ${@:2} }
 for arch in arm64 x86_64; do
   build_for $arch > "$logs/$arch" 2>&1 &
@@ -106,13 +106,13 @@ done
 built=()
 for arch in arm64 x86_64; do
   wait $jobs_of[$arch] || { cat "$logs/$arch" >&2; die "the build for $arch failed." }
-  built+=("$(build_for $arch --show-bin-path)/Secundau")
+  built+=("$(build_for $arch --show-bin-path)/SecundOh")
 done
 
-new=$logs/Secundau.app
+new=$logs/SecundOh.app
 version=$(<"$root/VERSION")
 mkdir -p "$new/Contents/MacOS" "$new/Contents/Resources/scripts" || exit 1
-xcrun lipo -create $built -output "$new/Contents/MacOS/Secundau" && xcrun strip -Sx "$new/Contents/MacOS/Secundau" 2>/dev/null ||
+xcrun lipo -create $built -output "$new/Contents/MacOS/SecundOh" && xcrun strip -Sx "$new/Contents/MacOS/SecundOh" 2>/dev/null ||
   die "couldn't join the two builds."
 git -C "$root" archive HEAD -- $scripts | tar -x -C "$new/Contents/Resources/scripts" || die "couldn't copy the scripts."
 icons=$logs/AppIcon.iconset
@@ -129,11 +129,11 @@ cat > "$new/Contents/Info.plist" <<END
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
-  <key>CFBundleExecutable</key><string>Secundau</string>
+  <key>CFBundleExecutable</key><string>SecundOh</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
-  <key>CFBundleIdentifier</key><string>io.github.nijaba.secundau</string>
+  <key>CFBundleIdentifier</key><string>io.github.nijaba.secundoh</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>Secundau</string>
+  <key>CFBundleName</key><string>SecundOh</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$version</string>

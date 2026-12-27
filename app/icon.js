@@ -1,4 +1,4 @@
-// Draws Secundau's own icon: a window, and a second one in front of it. Nothing of Claude's icon is used.
+// Draws SecundOh's own icon: a window, and a second one in front of it. Nothing of Claude's icon is used.
 // osascript -l JavaScript icon.js <out.png>
 ObjC.import("AppKit")
 

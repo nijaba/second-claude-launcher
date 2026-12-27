@@ -1,4 +1,4 @@
-# Test plan: Secundau, the setup app
+# Test plan: SecundOh, the setup app
 
 Approved by the owner on 2026-12-27. Goes with `app-design.md`. The scripts' tests are in `test-plan.md`. The A rows stay
 here, and `app/test.zsh` checks them against the Swift tests, as `tests/run.zsh` does for the scripts.
@@ -52,7 +52,7 @@ The tests above also cover the actions added then.
 | B1 | The built app holds no personal detail and no path of the build folder (searched before signing) | D43 |
 | B2 | The scripts in the app are the same, byte for byte, as in the commit it was built from | D34 |
 | B3 | The version is the same in the app, its scripts and `VERSION` | D37 |
-| B4 | Claude's icon isn't in the app or the `.dmg`: the only icon is Secundau's own, drawn by `app/icon.js` | D4 |
+| B4 | Claude's icon isn't in the app or the `.dmg`: the only icon is SecundOh's own, drawn by `app/icon.js` | D4 |
 | B5 | No library that doesn't come with macOS is linked or included | D33 |
 | B6 | Without `signing.local` it builds an app for this Mac only; its output never has the signing name or team ID | D43 |
 | B7 | Signed: `codesign --verify` and `spctl` accept the app and the `.dmg`, and Apple's answer is attached | D32 |

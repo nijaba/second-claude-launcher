@@ -2,11 +2,11 @@ import AppKit
 import SetupCore
 import SwiftUI
 
-@main struct SecundauApp: App {
+@main struct SecundOhApp: App {
   @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
   var body: some Scene {
-    Window("Secundau", id: "main") {
+    Window("SecundOh", id: "main") {
       if Place.isFine(app: Bundle.main.bundlePath, home: User.home) {
         CopiesView(model: delegate.model)
       } else {

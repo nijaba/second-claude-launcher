@@ -2,9 +2,9 @@
 import PackageDescription
 
 let package = Package(
-  name: "Secundau",
+  name: "SecundOh",
   platforms: [.macOS(.v14)],
-  products: [.executable(name: "Secundau", targets: ["SetupApp"])],
+  products: [.executable(name: "SecundOh", targets: ["SetupApp"])],
   targets: [
     // Runs the scripts and decides what the window offers. No window code.
     .target(name: "SetupCore"),

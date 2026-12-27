@@ -9,8 +9,9 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 - `uninstall.sh --delete-data --typed-name NAME`, for a program that asks the user to type the name itself.
 
 ### Changed
-- The project is now called Secundau, and its repository is `nijaba/secundau`. Commands, files and installed apps keep
-  their names. GitHub sends the old address to the new one, so an existing clone keeps working.
+- The project is now called SecundOh, after a few hours as Secundau, and its repository is `nijaba/secundoh`. Commands,
+  files and installed apps keep their names. GitHub sends the earlier addresses to the new one, so an existing clone
+  keeps working.
 
 ## 0.5.0 (2026-12-27)
 

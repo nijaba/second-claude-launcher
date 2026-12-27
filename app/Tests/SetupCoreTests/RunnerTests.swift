@@ -57,11 +57,11 @@ let awkward = ["two  words", "it's", "a\"b", "a;b", "$(touch pwned)", "`id`", "*
 
 @Test func A17_the_app_must_be_in_applications() {
   let home = "/Users/x"
-  for good in ["/Applications/Secundau.app", "/Users/x/Applications/Secundau.app", "/Applications/Tools/Secundau.app"] {
+  for good in ["/Applications/SecundOh.app", "/Users/x/Applications/SecundOh.app", "/Applications/Tools/SecundOh.app"] {
     #expect(Place.isFine(app: good, home: home), "\(good)")
   }
-  for bad in ["/Users/x/Downloads/Secundau.app", "/Volumes/Secundau/Secundau.app", "/ApplicationsOld/Secundau.app",
-              "/private/var/folders/ab/T/AppTranslocation/1-2/d/Secundau.app", "/Users/y/Applications/Secundau.app"] {
+  for bad in ["/Users/x/Downloads/SecundOh.app", "/Volumes/SecundOh/SecundOh.app", "/ApplicationsOld/SecundOh.app",
+              "/private/var/folders/ab/T/AppTranslocation/1-2/d/SecundOh.app", "/Users/y/Applications/SecundOh.app"] {
     #expect(!Place.isFine(app: bad, home: home), "\(bad)")
   }
 }

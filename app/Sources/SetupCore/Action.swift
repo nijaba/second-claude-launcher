@@ -106,7 +106,7 @@ public enum NextStep: Sendable {
     switch self {
     case .none: ""
     case .fixInput: "Change what you entered, then try again."
-    case .quitCopy: "Quit Claude \(name) yourself, then try again. Secundau never quits Claude."
+    case .quitCopy: "Quit Claude \(name) yourself, then try again. SecundOh never quits Claude."
     case .confirmFolder: "Its folder already has files. This trial can't use it: choose another name."
     case .installClaude: "Install Claude in the Applications folder first."
     case .chooseAnotherName: "Choose another name, or rename the app that is there."

@@ -18,7 +18,7 @@ public struct Status: Decodable, Equatable, Sendable {
     public let update: Update
     public let running: Running
     public var id: String { app }
-    /// Not when a newer Secundau made it: installing again would put an older version over it
+    /// Not when a newer SecundOh made it: installing again would put an older version over it
     public var canEdit: Bool { update != .newer }
 
     public var sizeWords: String? { dataBytes.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } }

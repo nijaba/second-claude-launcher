@@ -7,9 +7,9 @@ private let unofficial = "Unofficial: not made or supported by Anthropic."
 struct MoveView: View {
   var body: some View {
     ContentUnavailableView {
-      Label("Move Secundau to Applications", systemImage: "folder")
+      Label("Move SecundOh to Applications", systemImage: "folder")
     } description: {
-      Text("Quit Secundau, drag it to your Applications folder, then open it from there.")
+      Text("Quit SecundOh, drag it to your Applications folder, then open it from there.")
     } actions: {
       Button("Quit") { NSApp.terminate(nil) }
     }
@@ -115,7 +115,7 @@ private struct CopyRow: View {
       Spacer()
       Button("Open", action: open).accessibilityLabel("Open Claude \(copy.name)")
       Button("Edit…", action: edit).disabled(!canChange || !copy.canEdit).accessibilityLabel("Edit Claude \(copy.name)")
-        .help(copy.canEdit ? "Change its badge, color and terminal command" : "Made by a newer Secundau: update this one first")
+        .help(copy.canEdit ? "Change its badge, color and terminal command" : "Made by a newer SecundOh: update this one first")
       Button("Remove…", action: remove).disabled(!canChange).accessibilityLabel("Remove Claude \(copy.name)")
     }
     .padding(.vertical, 6)
