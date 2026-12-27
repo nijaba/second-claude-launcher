@@ -52,7 +52,7 @@ fi
 exit 0
 EOF
   local tool
-  for tool in lsregister killall open; do
+  for tool in lsregister killall open defaults; do
     print -r -- '#!/bin/zsh
 print -r -- "'$tool' $*" >> "${0:A:h}/tools.log"' > "$TOOLS/$tool"
   done
@@ -92,10 +92,28 @@ EOF3
 #!/bin/zsh
 dir=${0:A:h}
 print -r -- "mv $*" >> "$dir/tools.log"
+[[ -f $dir/mv.update.fail && " $* " == *"/.SecundOh.new "* ]] && exit 1
 [[ -f $dir/mv.fail && " $* " == *"/new/"* ]] && { print -u2 "mv: stand-in failure"; exit 1 }
 exec /bin/mv "$@"
 EOF2
-  chmod +x "$TOOLS"/lsof "$TOOLS"/mv "$TOOLS"/ps "$TOOLS"/osascript "$TOOLS"/lsregister "$TOOLS"/killall "$TOOLS"/open "$TOOLS"/launchctl "$TOOLS/Claude.app/Contents/MacOS/Claude"
+  # curl gives github.json; git clone copies the folder release; each fails with its .fail file. xcrun only says that Xcode is there.
+  cat > "$TOOLS/curl" <<'EOF5'
+#!/bin/zsh
+dir=${0:A:h}
+print -r -- "curl $*" >> "$dir/tools.log"
+[[ -f $dir/curl.fail ]] && exit 6
+cat "$dir/github.json"
+EOF5
+  cat > "$TOOLS/git" <<'EOF6'
+#!/bin/zsh
+dir=${0:A:h}
+print -r -- "git $*" >> "$dir/tools.log"
+[[ -f $dir/git.fail ]] && { print -u2 "fatal: stand-in failure"; exit 128 }
+[[ " $* " == *" clone "* ]] && cp -R "$dir/release" "${@[-1]}"
+EOF6
+  print -r -- '#!/bin/zsh
+[[ ! -f ${0:A:h}/xcrun.fail ]]' > "$TOOLS/xcrun"
+  chmod +x "$TOOLS"/curl "$TOOLS"/git "$TOOLS"/xcrun "$TOOLS"/defaults "$TOOLS"/lsof "$TOOLS"/mv "$TOOLS"/ps "$TOOLS"/osascript "$TOOLS"/lsregister "$TOOLS"/killall "$TOOLS"/open "$TOOLS"/launchctl "$TOOLS/Claude.app/Contents/MacOS/Claude"
 }
 
 SECUNDOH_ID=io.github.nijaba.secundoh

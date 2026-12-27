@@ -57,7 +57,7 @@ It is unofficial: not made or supported by Anthropic.
 | D39 | A folder that already has files can be confirmed outside a terminal, only by naming that exact folder again (amends D10). | Owner, 2026-12-27 |
 | D40 | The app can delete a copy's data, once the user has typed that copy's name in it. It passes the script exactly what was typed (`--typed-name`), and the script compares it with the name and keeps every other check: D5, D10, D19 and D20 hold. | Owner, 2026-12-27; replaces "the app never deletes data" |
 | D41 | The app never quits, reopens or signs in a copy of Claude, and never opens a file in a data folder. It looks only at names there (D28, D53) and sizes (D46). | Owner, 2026-12-27 |
-| D42 | It uses the network only when the user clicks "Check for updates" (not built yet: today it makes no connection at all). No tracking, no crash reports, no automatic update. | Owner, 2026-12-27 |
+| D42 | It uses the network only when the user clicks to check for a new version, or once a day if they turned that on (D62), and to get the version they chose to install. No tracking, no crash reports, no update without a click. | Owner, 2026-12-27; the daily check with D62 |
 | D43 | The organization's name and Apple team ID are never in the repository. They are in the signature of the published app, where anyone can read them. | Owner, 2026-12-27 |
 | D44 | The app is signed on the owner's Mac. The signing key is never given to GitHub or any other service. | Owner, 2026-12-27 |
 | D45 | The project is called SecundOh (for a few hours, Secundau) in everything people read, and its GitHub repository `secundoh`. The IDs that installed copies depend on keep the earlier name: the `local.second-claude-launcher` bundle IDs, the `.second-claude-launcher` marker, the terminal command's second line and the `SCL` keys. The apps it makes keep their names, `Claude <Name>` and `Claude Link Router`. | Owner, 2026-12-27; the IDs kept so that updates still recognize what they made |
@@ -77,6 +77,7 @@ It is unofficial: not made or supported by Anthropic.
 | D59 | SecundOh can draw a colored border and a label over the windows of each second Claude itself, off until turned on. windOh is no longer needed for that. See "Colored borders". | Owner, 2026-12-27, after trying a prototype |
 | D60 | One login item: SecundOh itself, hidden, does the borders, the links and the notifications. It has no Dock or menu bar icon while its window is closed. There is no login item when all three are off. So the router needs the app too. See "SecundOh in the background". | Owner, 2026-12-27 |
 | D61 | From an independent review of the app. The add form offers a badge from the name and a color, neither used by another second Claude; the scripts' own default stays `C2`. It accepts only names and badges that `install.sh` accepts, so a refusal never costs what was typed. The badge text is black on a light color. Second Claudes are updated from the window. | Owner, 2026-12-27: "fix what fable found" |
+| D62 | SecundOh updates itself with one click: it gets the new release from this repository on GitHub, builds it with Xcode, replaces itself and opens again, then updates the second Claudes. A daily check for a newer release is a switch, off at first. Fully automatic updates wait for a signed app. See "SecundOh's own updates". | Owner, 2026-12-27: "Build one-click update", "with the daily check off at first" |
 
 ## Commands
 
@@ -541,6 +542,32 @@ SecundOh --background [borders] [links] [reminder] [sign-in=<choice>]
   within seconds that its program file is another one, and ends with an error so that launchd starts the new one. If the
   file is gone it ends normally: the login item stays, harmless, until all three are turned off.
 - **The cost:** a fault in one part can stop the others for a few seconds, until launchd starts SecundOh again.
+
+## SecundOh's own updates (D62)
+
+`self-update.sh`, which only SecundOh runs. On the command line, updating stays `git pull`, then `app/build.zsh --install`.
+
+- **`check`** makes one request, to a fixed address: GitHub's newest release of this repository. It sends nothing about the
+  Mac, its Claudes or the version in use, but as with any request GitHub sees the IP address. It prints the version if it
+  is newer. Only a plain `X.Y.Z` counts.
+- **`get VERSION`** fetches that tag from the repository's own address, also fixed, into
+  `~/Library/Caches/io.github.nijaba.secundoh/update`, and runs its `app/build.zsh --for-update`. The folder that the user
+  cloned is never touched, so their changes can't be lost, and it stays at its version until they run `git pull`. What
+  was built counts only if it is SecundOh, in that version, with an unbroken signature. A failure changes nothing.
+- **`start PID`** leaves the swap running by itself, in its own process group, as launchd ends SecundOh's group with it.
+  SecundOh then quits, normally, so launchd doesn't start the old one again.
+- **`swap PID APP`** is run from the new version. It waits up to a minute for SecundOh to end, moves the old app aside and
+  the new one in, starts the login item's SecundOh, then opens the window. If a step fails, the old app is put back
+  and opened, and says why. It replaces only SecundOh, in an Applications folder, and never through a link.
+
+The new SecundOh says that it was updated, and updates the second Claudes (D38). Those that run still have to be quit and
+reopened.
+
+The daily check runs only while SecundOh does: it isn't a reason to start at login. Without an answer it says nothing and
+tries again an hour later. With notifications on, a new version is one of them (D57).
+
+What protects an update is GitHub's encrypted connection and the repository itself: releases aren't signed. That is the
+same trust as in the first install. `--for-update` is run by earlier versions, so it must go on working as it does.
 
 ## windOh (D16)
 

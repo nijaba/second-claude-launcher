@@ -37,7 +37,6 @@ The tests above also cover the actions added then.
 | A21 | Add refuses the name of a listed copy, whatever its case, and points to Edit | D14 |
 | A12 | Edit sends only what changed; the name can't be changed | D14 |
 | A15 | The router can't be turned on when another app has the links; sign-in choices are those of the status | D31, D24 |
-| A16 | No request is made until Check for Updates is clicked, then one, with no name, version or setting in it; no connection, or an answer that can't be read, says so | D42 |
 | A18 | The checks while typing agree with the scripts on a shared list of good and bad names, badges and colors | D34, D9 |
 | A19 | With the real scripts, a temporary `HOME` and the stand-in tools: add, edit, update, set the router and remove a copy; its data is kept | D34, D5 |
 | A22 | Each copy's disk space is shown as `status.sh` gives it, and as unknown, never as zero, without it | D46 |
@@ -79,6 +78,11 @@ The tests above also cover the actions added then.
 | A58 | A new second Claude is offered a badge from its name and a color, neither used by another one | D61 |
 | A59 | Update runs `update.sh` once, only when a second Claude needs it, and shows what it says | D37 |
 | A60 | What the app shows of a script's words holds no command for Terminal | D34 |
+| A61 | GitHub is asked only when the user clicks, or once a day after they turned that on; what was found is kept, until that version runs | D62 |
+| A62 | A check by the user always answers: a newer version, the newest already, or why it failed. The daily one fails silently and tries again after an hour. An odd answer is no version | D62 |
+| A63 | Update gets the version that was found, then starts the swap once; if it can't be got, SecundOh goes on and says why | D62 |
+| A64 | After an update, the new SecundOh updates the second Claudes once and says so; after a failed one it says why, once | D62 |
+| A65 | A notice for a new version of SecundOh | D62, D57 |
 
 ## The build
 
@@ -94,6 +98,7 @@ The tests above also cover the actions added then.
 | B6 | Without `signing.local` it builds an app for this Mac only; its output never has the signing name or team ID | D43 |
 | B7 | Signed: `codesign --verify` and `spctl` accept the app and the `.dmg`, and Apple's answer is attached | D32 |
 | B8 | `--install` puts the app in `~/Applications` and opens it. It never replaces an app that isn't SecundOh, a link, or a SecundOh that is open. One that runs hidden is replaced and started again, unless one of its scripts runs. It runs no tests and skips B1, as the app stays on that Mac | D48 |
+| B9 | `--for-update FOLDER` builds and checks as `--install` does, but only leaves the app in that folder. Earlier versions run it, so it must go on working | D62 |
 
 P1 already searches the repository for personal details. Before phase 10, the organization's name and team ID are added to
 its private list, which git ignores.

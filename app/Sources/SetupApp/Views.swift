@@ -20,6 +20,7 @@ struct MoveView: View {
 
 struct CopiesView: View {
   @Bindable var model: SetupModel
+  let updateItself: () -> Void
   @State private var editing: Status.Copy?
   @State private var removing: Removal?
   @State private var openProblem: String?
@@ -29,6 +30,7 @@ struct CopiesView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
+      if let new = model.update.newVersion { NewVersionView(version: new, update: model.update, canChange: model.canChange, install: updateItself) }
       if let current = model.guide.current, model.status != nil {
         GuideView(guide: model.guide, current: current, open: open)
       } else if let copy = model.guide.finished {
@@ -65,8 +67,10 @@ struct CopiesView: View {
     }
     .padding([.horizontal, .top], 20)
     .padding(.bottom, 12)
-    .frame(minWidth: 560, minHeight: 620)
+    .frame(minWidth: 560, minHeight: 660)
     .task { await model.refresh() }
+    // As soon as the state is known: an earlier look may have been overtaken by a later one
+    .onChange(of: model.canChange, initial: true) { _, can in if can { Task { await model.finishUpdate() } } }
     // The steps tick themselves
     .task(id: isGuiding) {
       while isGuiding, !Task.isCancelled {
@@ -103,6 +107,7 @@ struct CopiesView: View {
         + "It asks you which Claude a sign-in link is for.\n\nWhile this is on, connectors sign in through your browser instead of inside Claude. "
         + "Don't turn it on if your organization has turned off Claude's links.")
     }
+    .alert("SecundOh", isPresented: .isSet(Bindable(model.update).message)) {} message: { Text(model.update.message ?? "") }
     .alert("It didn't work", isPresented: .isSet($backgroundProblem)) {} message: { Text(backgroundProblem ?? "") }
     .alert("Couldn't open it", isPresented: .isSet($openProblem)) {} message: { Text(openProblem ?? "") }
   }
@@ -156,6 +161,13 @@ struct CopiesView: View {
     Text("While one of these is on, SecundOh starts at login and keeps running, with no window or Dock icon. "
       + "Quit then only closes the window: open SecundOh again to get it back.")
       .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    if !isGuiding { Divider() }
+    BackgroundRow(title: "Check for new versions of SecundOh", detail: "Asks GitHub once a day, while SecundOh runs",
+                  isOn: model.update.isDaily, isStopped: false, canChange: true,
+                  checkNow: model.update.isChecking || model.update.isInstalling ? nil : { Task { await model.update.check() } }) { on in
+      model.update.isDaily = on
+      if on { Task { await model.update.checkIfDue() } }
+    }
   }
 
   private func notify(_ on: Bool) {
@@ -249,9 +261,36 @@ private struct Summary: View {
   }
 }
 
+/// A newer SecundOh (D62)
+private struct NewVersionView: View {
+  let version: String
+  let update: AppUpdate
+  let canChange: Bool
+  let install: () -> Void
+
+  var body: some View {
+    GroupBox {
+      HStack(alignment: .firstTextBaseline) {
+        VStack(alignment: .leading, spacing: 4) {
+          Label("SecundOh \(version) is available", systemImage: "arrow.down.circle").font(.headline)
+          Text(update.isInstalling ? "Getting and building it, which takes a few minutes. SecundOh then closes and opens again."
+            : "SecundOh gets it, builds it with Xcode, then closes and opens again. Your Claudes keep running.")
+            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+          Link("What's new", destination: Links.releases).font(.callout)
+        }
+        Spacer()
+        if update.isInstalling { ProgressView().controlSize(.small).accessibilityLabel("Updating") }
+        else { Button("Update SecundOh", action: install).disabled(!canChange) }
+      }
+      .padding(6)
+    }
+  }
+}
+
 private struct BackgroundRow: View {
   let title, detail: String
   let isOn, isStopped, canChange: Bool
+  var checkNow: (() -> Void)?
   let change: (Bool) -> Void
 
   var body: some View {
@@ -266,6 +305,7 @@ private struct BackgroundRow: View {
         Text("Not running.").font(.callout)
         Button("Start") { change(true) }.disabled(!canChange).accessibilityLabel("Start \(title)")
       }
+      if let checkNow { Button("Check Now", action: checkNow) }
       Toggle(title, isOn: Binding(get: { isOn }, set: change))
         .toggleStyle(.switch).controlSize(.small).labelsHidden().disabled(!canChange).accessibilityHint(detail)
     }

@@ -12,6 +12,7 @@ source "$ROOT/tests/uninstall_tests.zsh"
 source "$ROOT/tests/router_tests.zsh"
 source "$ROOT/tests/status_tests.zsh"
 source "$ROOT/tests/background_tests.zsh"
+source "$ROOT/tests/update_tests.zsh"
 source "$ROOT/tests/repo_tests.zsh"
 
 filter=${1:-}

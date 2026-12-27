@@ -9,15 +9,17 @@ import Observation
   public private(set) var busy = false
   public private(set) var report: Report?
   public let guide: SignInGuide
+  public let update: AppUpdate
 
   private let runner: ScriptRunner
   private var waiting: [CheckedContinuation<Void, Never>] = []
   private var reads = 0
   private var reading = 0
 
-  public init(runner: ScriptRunner, guide: SignInGuide? = nil) {
+  public init(runner: ScriptRunner, guide: SignInGuide? = nil, update: AppUpdate? = nil) {
     self.runner = runner
     self.guide = guide ?? SignInGuide()
+    self.update = update ?? AppUpdate(runner: runner, version: "")
   }
 
   public var canChange: Bool { status != nil && !busy }
@@ -79,7 +81,7 @@ import Observation
   public func setSignIn(_ choice: String) async -> String? { await runOne(ScriptCall("router.sh", ["sign-in", choice])) }
 
   /// One at a time, as a second click could otherwise start a second Claude before the first is seen running
-  private func runOne(_ call: ScriptCall) async -> String? {
+  func runOne(_ call: ScriptCall) async -> String? {
     guard canChange else { return nil }
     busy = true
     var problem: String?

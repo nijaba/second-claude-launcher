@@ -108,15 +108,19 @@ Your main Claude can't be edited or removed from SecundOh.
 
 ## Update
 
-If SecundOh's window is open, quit SecundOh. In Terminal, go to the `secundoh` folder and run:
+In SecundOh, click **Check Now**, or turn on **Check for new versions of SecundOh** to have it look once a day. When there
+is one, click **Update SecundOh**. It gets the new version from GitHub, builds it with Xcode, which can take a few minutes,
+then closes and opens again. Your Claudes keep running.
+
+It then updates your second Claudes too, and keeps their data and settings. If one was running, quit and reopen it.
+
+SecundOh 0.5.0 and earlier can't update themselves. For those, or if the button doesn't work, quit SecundOh, go to the
+`secundoh` folder in Terminal and run:
 
 ```bash
 git pull
 app/build.zsh --install
 ```
-
-If a second Claude then needs an update too, SecundOh says so: click **Update**. It keeps their data and settings. If
-one is running, quit and reopen it afterwards.
 
 **When Claude itself updates**, one update covers all your Claudes. Any that was open keeps running the old version, and
 SecundOh's list says **Claude was updated: quit and reopen it**. Reopen it from its own icon or from SecundOh, not with

@@ -46,6 +46,7 @@ open-main.sh     opens the main Claude, or brings it forward, and never a copy i
 borders.sh       turns the colored borders on or off
 reminder.sh      turns SecundOh's notifications on or off
 update.sh        updates every copy, and moves the router app of earlier versions into SecundOh
+self-update.sh   finds, builds and puts in place a new version of SecundOh; only the app runs it
 preview.sh       draws an icon preview
 VERSION          the version install records; the same as the newest in CHANGELOG.md
 launcher.zsh     body of the app's program (install adds its settings and lib/find.zsh)

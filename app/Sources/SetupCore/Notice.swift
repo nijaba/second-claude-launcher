@@ -2,14 +2,14 @@ import Foundation
 
 /// Something the user has to do, for a notification (docs/design.md, D57)
 public struct Notice: Equatable, Sendable {
-  public enum Kind: String, CaseIterable, Sendable { case reopen, update, links }
+  public enum Kind: String, CaseIterable, Sendable { case reopen, update, links, release }
   public let kind: Kind
   public let title, body: String
   /// The same for the same thing to do
   public let id: String
 
   /// `appName`: the name of the app with that bundle ID
-  public static func all(_ status: Status, appName: (String) -> String = { $0 }) -> [Notice] {
+  public static func all(_ status: Status, newVersion: String? = nil, appName: (String) -> String = { $0 }) -> [Notice] {
     var found: [Notice] = []
     var old = status.copies.filter(\.mustReopen).map { "Claude \($0.name)" }
     if status.claude.mustReopen { old.insert("Claude", at: 0) }
@@ -26,6 +26,9 @@ public struct Notice: Equatable, Sendable {
       found.append(Notice(kind: .links, title: "Claude links go to another app",
                           body: "\(appName(status.router.linksApp)) has them now. To get them back, quit and reopen Claude.",
                           id: status.router.linksApp))
+    }
+    if let newVersion {
+      found.append(Notice(kind: .release, title: "SecundOh \(newVersion) is available", body: "Open SecundOh and click Update SecundOh.", id: newVersion))
     }
     return found
   }

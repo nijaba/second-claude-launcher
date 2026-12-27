@@ -3,6 +3,8 @@
 #   app/build.zsh              tests, builds and checks
 #   app/build.zsh --install    builds and checks, then puts it in ~/Applications and opens it, for people who use it:
 #                              no tests, and no search for personal details, as the app stays on this Mac
+#   app/build.zsh --for-update FOLDER    the same, but leaves the app in that folder: SecundOh runs this to update itself,
+#                              and earlier versions of it will too, so what it does must stay the same
 #   app/build.zsh --check APP  only checks an app that is already built
 # It is signed for this Mac only: signing for other Macs comes with phase 10.
 emulate -L zsh
@@ -11,7 +13,7 @@ setopt pipe_fail extended_glob null_glob
 root=${0:A:h:h}
 here=$root/app
 app=$here/.build/SecundOh.app
-scripts=(install.sh uninstall.sh router.sh borders.sh status.sh open-main.sh update.sh reminder.sh preview.sh launcher.zsh VERSION lib)
+scripts=(install.sh uninstall.sh router.sh borders.sh status.sh open-main.sh update.sh self-update.sh reminder.sh preview.sh launcher.zsh VERSION lib)
 
 die() { print -ru2 -- "build: $1"; exit 1 }
 
@@ -31,8 +33,8 @@ check_app() {
 
   # B1: the word itself isn't printed, only where it was found
   words=(${(f)"$(personal_words)"} "$root")
-  (( install )) && words=()
-  (( install || ${#words} > 1 )) || problem B1 "there is no list of personal details to search for"
+  (( local_only )) && words=()
+  (( local_only || ${#words} > 1 )) || problem B1 "there is no list of personal details to search for"
   for w in $words; do
     for f in ${(f)"$(LC_ALL=C grep -rlia -F -- "$w" "$a")"}; do
       # The privacy policy's address is allowed, whole (D52)
@@ -85,6 +87,11 @@ can_install() {
 install=0
 [[ ${1:-} == --install && $# == 1 ]] && { install=1; shift }
 (( install )) && can_install
+update=
+[[ ${1:-} == --for-update && $# == 2 && -d ${2:-} ]] && { update=${2:A}; shift 2 }
+# The app stays on this Mac
+local_only=0
+(( install )) || [[ -n $update ]] && local_only=1
 
 logs=$(mktemp -d "${TMPDIR:-/tmp}/secundoh-build.XXXXXX") || die "couldn't make a temporary folder."
 trap 'rm -rf -- "$logs"' EXIT
@@ -96,7 +103,7 @@ if [[ ${1:-} == --check && $# == 2 ]]; then
   print -r -- "All checks passed."
   exit 0
 fi
-(( $# == 0 )) || die "usage: app/build.zsh [--install | --check APP]"
+(( $# == 0 )) || die "usage: app/build.zsh [--install | --for-update FOLDER | --check APP]"
 
 [[ -z $(git -C "$root" status --porcelain) ]] || die "there are uncommitted changes. Commit them first."
 
@@ -104,7 +111,7 @@ xcrun --find swift > /dev/null 2>&1 || die "it needs Xcode, free in the App Stor
 
 typeset -A jobs_of
 integer last
-if (( ! install )); then
+if (( ! local_only )); then
 print -r -- "Running the tests…"
 # Each kind of test at the same time as the others
 for kind in ${(fu)"$(grep -oE '^\| [A-Z][0-9]+ \|' "$root/docs/test-plan.md" | tr -d '| 0-9')"}; do
@@ -184,6 +191,10 @@ check_app "$new" || die "the app failed its checks, and wasn't kept."
 rm -rf -- "$app"
 mv "$new" "$app" || die "couldn't move it to app/.build."
 print -r -- "Made $app (version $version, for this Mac only)."
+
+if [[ -n $update ]]; then
+  /usr/bin/ditto --norsrc --noextattr "$app" "$update/SecundOh.app" || die "couldn't put it in $update."
+fi
 
 if (( install )); then
   can_install    # again, as it may have been opened meanwhile

@@ -28,9 +28,10 @@ enum User {
   private let runner = ScriptRunner(
     scripts: (Bundle.main.resourceURL ?? Bundle.main.bundleURL).appending(path: "scripts"),
     environment: ScriptRunner.environment(home: User.home, user: User.name, temporaryFolder: NSTemporaryDirectory()))
-  private lazy var model = SetupModel(runner: runner)
+  private lazy var model = SetupModel(runner: runner, update: AppUpdate(
+    runner: runner, version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
   private lazy var links = LinkDesk(runner: runner)
-  private lazy var notices = NoticeDesk(runner: runner) { [weak self] in self?.showWindow() }
+  private lazy var notices = NoticeDesk(runner: runner, newVersion: { [weak self] in self?.model.update.newVersion }) { [weak self] in self?.showWindow() }
   private let borders = BordersDrawer()
   private var window: NSWindow?
   private var settings = BackgroundSettings(loginItem: nil)
@@ -68,13 +69,35 @@ enum User {
       every(1) { $0.readSettings() }
       every(5) { $0.checkProgram() }
       readSettings()
+      watchForUpdates()
     } else if another {
       // As with "open -n": the one that runs shows its window
       tell(Self.show)
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { exit(0) }
     } else {
       // The link that opened it, if one did, arrives about now
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { if !self.openedByLink { self.showWindow() } }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+        guard !self.openedByLink else { return }
+        self.showWindow()
+        self.watchForUpdates()
+      }
+    }
+  }
+
+  /// Asks GitHub only if the user turned that on, and once a day
+  private func checkForUpdates() {
+    Task {
+      let before = model.update.newVersion
+      await model.update.checkIfDue()
+      if model.update.newVersion != before { notices.check() }
+    }
+  }
+
+  private func updateItself() {
+    Task {
+      guard await model.updateItself(processID: getpid()) else { return }
+      while links.busy { try? await Task.sleep(for: .milliseconds(300)) }
+      exit(0)    // a normal end: launchd doesn't start the old one again
     }
   }
 
@@ -83,6 +106,11 @@ enum User {
     timer.tolerance = seconds / 5
     RunLoop.main.add(timer, forMode: .common)
     timers.append(timer)
+  }
+
+  private func watchForUpdates() {
+    every(600) { $0.checkForUpdates() }
+    checkForUpdates()
   }
 
   private func tell(_ name: Notification.Name) {
@@ -153,16 +181,16 @@ enum User {
     NSApp.setActivationPolicy(.regular)
     if window == nil {
       let isFine = Place.isFine(app: Bundle.main.bundlePath, home: User.home)
-      let new = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 740),
+      let new = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 790),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
       new.title = "SecundOh"
       new.isReleasedWhenClosed = false
-      let content = NSHostingController(rootView: Group { if isFine { CopiesView(model: model) } else { MoveView() } })
+      let content = NSHostingController(rootView: Group { if isFine { CopiesView(model: model, updateItself: { [weak self] in self?.updateItself() }) } else { MoveView() } })
       // Else the window would shrink to the least it needs
       content.sizingOptions = .minSize
       new.contentViewController = content
       if !new.setFrameUsingName("SecundOh") {
-        new.setContentSize(isFine ? NSSize(width: 600, height: 740) : NSSize(width: 460, height: 280))
+        new.setContentSize(isFine ? NSSize(width: 600, height: 790) : NSSize(width: 460, height: 280))
         new.center()
       }
       new.setFrameAutosaveName("SecundOh")
@@ -210,6 +238,11 @@ enum User {
     model.wantsAdd = true
   }
 
+  @objc private func checkNow(_ sender: Any?) {
+    showWindow()
+    Task { await model.update.check() }
+  }
+
   @objc private func showHelp(_ sender: Any?) { NSWorkspace.shared.open(Links.repository) }
   @objc private func showPrivacy(_ sender: Any?) { NSWorkspace.shared.open(Links.privacy) }
 
@@ -232,7 +265,7 @@ enum User {
       return item
     }
     _ = add("SecundOh", [
-      item("About SecundOh", "orderFrontStandardAboutPanel:", ""), .separator(),
+      item("About SecundOh", "orderFrontStandardAboutPanel:", ""), item("Check for Updates…", "checkNow:", ""), .separator(),
       item("Hide SecundOh", "hide:", "h"), item("Hide Others", "hideOtherApplications:", "h", [.command, .option]),
       item("Show All", "unhideAllApplications:", ""), .separator(), item("Quit SecundOh", "terminate:", "q"),
     ])

@@ -99,6 +99,9 @@ Work on one phase at a time; tick items as they pass.
 - [x] What an independent review of the app and docs found (D61, A57 to A60, I28), and the forms' buttons, which More
   options pushed out of sight: the form measured 449 points before and 549 after, with its buttons. Version 0.6.0, not
   published
+- [x] SecundOh updates itself with one click, with an optional daily check (D62, V1 to V7, A61 to A65). Tried on a Mac with a
+  separate trial app and a stand-in for the release: with and without the login item, and a release that can't be built
+- [ ] Real-Mac check: the same with a real release, from GitHub, with a second Claude to update after it
 - [ ] Real-Mac check: the same from another Space; a real sign-in; a real notification
 - [ ] Real-Mac check: a real first sign-in with the guide
 - [ ] Real-Mac check: the reminder after a real Claude update

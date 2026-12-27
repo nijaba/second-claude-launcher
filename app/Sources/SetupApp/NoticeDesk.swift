@@ -6,15 +6,17 @@ import UserNotifications
 @MainActor final class NoticeDesk: NSObject, UNUserNotificationCenterDelegate {
   private let runner: ScriptRunner
   private let open: () -> Void
+  private let newVersion: () -> String?
   private var timer: Timer?
   private var claude: FileStamp?
   private var checking: Task<Void, Never>?
 
   private static let claudeInfo = "/Applications/Claude.app/Contents/Info.plist"
 
-  init(runner: ScriptRunner, open: @escaping () -> Void) {
+  init(runner: ScriptRunner, newVersion: @escaping () -> String?, open: @escaping () -> Void) {
     self.runner = runner
     self.open = open
+    self.newVersion = newVersion
     super.init()
     UNUserNotificationCenter.current().delegate = self
   }
@@ -55,7 +57,7 @@ import UserNotifications
       try? await Task.sleep(for: delay)
       guard !Task.isCancelled, let result = try? await runner.run(ScriptCall("status.sh", ["--json"])), result.code == 0,
             let status = try? Status(json: Data(result.output.utf8)) else { return }
-      let center = UNUserNotificationCenter.current(), all = Notice.all(status, appName: AppName.of)
+      let center = UNUserNotificationCenter.current(), all = Notice.all(status, newVersion: newVersion(), appName: AppName.of)
       center.removeDeliveredNotifications(withIdentifiers: Notice.Kind.allCases.filter { k in !all.contains { $0.kind == k } }.map(\.rawValue))
       // Not remembered if they aren't allowed: it can still be given once they are
       guard await center.notificationSettings().authorizationStatus == .authorized else { return }

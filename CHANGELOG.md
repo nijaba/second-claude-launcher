@@ -13,6 +13,8 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
   - Links: the link router is now part of SecundOh.
   - Notifications: when a Claude must be reopened after an update, a second Claude needs an update, or another app took the
     links.
+- SecundOh updates itself with one click: it gets the new version from GitHub, builds it and opens again. It can look for
+  one once a day, if you turn that on. The folder you cloned isn't touched.
 - The app updates your second Claudes with one click, when this version is newer than the one that made them.
 - The app's form offers each new Claude a badge from its name, and a color that none of the others has.
 - The badge can go on Claude's current icon, on its orange one, or on a picture of yours: in the app's forms, or with

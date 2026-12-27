@@ -124,8 +124,8 @@ how to get its window back. They stay in sight below the list; while the sign-in
 the list. One that is on while SecundOh's hidden part doesn't run has a button that starts it.
 
 **About.** At the bottom of the window: the version, "not made or supported by Anthropic", and links to the repository
-and the privacy policy. The menus have Add a Second Claude (Cmd+N), Help and Privacy Policy. Check for Updates (D42)
-isn't built.
+and the privacy policy. The menus have Add a Second Claude (Cmd+N), Check for Updates, Help and Privacy
+Policy.
 
 Everything works with the keyboard and VoiceOver, in light and dark mode, and no state is shown by color alone. English
 only at first.
@@ -136,11 +136,17 @@ macOS can run an app opened straight from a disk image or the Downloads folder f
 place, which soon disappears with the scripts in it. So if the app isn't in `/Applications` or
 `~/Applications`, it asks the user to drag it there and offers nothing else.
 
-## Check for updates (D42), not built yet
+## Check for updates (D42, D62)
 
-One request to GitHub's public list of releases for this repository, only on a click. It sends no name, version, ID or
-setting beyond what any web request shows. If there is a newer version, it offers to open the release page in the
-browser. The user downloads and replaces the app, then clicks Update All.
+**Check for new versions of SecundOh**, in "In the background", is off at first: when on, GitHub is asked once a day while
+SecundOh runs. **Check Now** beside it, and **Check for Updates…** in the menu, ask at once and always answer.
+
+If there is a newer version, a box at the top of the window names it, with What's New, which opens the release page, and
+**Update SecundOh**. While it is fetched and built, nothing else can be changed. SecundOh then closes and opens again, says
+that it was updated, and updates the second Claudes. If it fails, the version in use stays, and an alert says why. How it
+works is in `design.md`, "SecundOh's own updates".
+
+A signed app, in phase 10, would be downloaded ready-made instead of built.
 
 ## Building and signing
 

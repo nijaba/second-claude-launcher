@@ -25,6 +25,10 @@ scl_tools() {
   LAUNCHCTL=/bin/launchctl
   OPEN=/usr/bin/open
   LSOF=/usr/sbin/lsof
+  CURL=/usr/bin/curl
+  GIT=/usr/bin/git
+  XCRUN=/usr/bin/xcrun
+  DEFAULTS=/usr/bin/defaults
   CLAUDE_APP=/Applications/Claude.app
   SHARED_APPS=/Applications
   if [[ -n ${SCL_TEST_TOOLS:-} ]]; then
@@ -37,6 +41,10 @@ scl_tools() {
     LAUNCHCTL=$SCL_TEST_TOOLS/launchctl
     OPEN=$SCL_TEST_TOOLS/open
     LSOF=$SCL_TEST_TOOLS/lsof
+    CURL=$SCL_TEST_TOOLS/curl
+    GIT=$SCL_TEST_TOOLS/git
+    XCRUN=$SCL_TEST_TOOLS/xcrun
+    DEFAULTS=$SCL_TEST_TOOLS/defaults
     CLAUDE_APP=$SCL_TEST_TOOLS/Claude.app
     SHARED_APPS=$SCL_TEST_TOOLS/Applications
   fi

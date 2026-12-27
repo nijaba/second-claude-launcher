@@ -91,3 +91,15 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | W5 | With windOh marking Claudes, `on` says there will be two borders, and windOh's file is unchanged | D59 |
 | W6 | Borders, links and notifications share one login item: each is turned on and off without changing the others or restarting SecundOh; the last one off removes it; a SecundOh that moved or had stopped is started | D60 |
 | W7 | Everything turned off while SecundOh's window is open: the login item goes, the window stays | D60 |
+
+## SecundOh's own updates
+
+| ID | Behavior | Design |
+| --- | --- | --- |
+| V1 | `self-update.sh check` prints the newest release's version only if it is newer; one request to a fixed address, with nothing of this Mac in it; nothing is changed | D62 |
+| V2 | No answer, or one that names no plain version, fails and says so | D62 |
+| V3 | `get` fetches that release from the project's address and builds it apart: the installed app isn't touched | D62 |
+| V4 | `get` refuses a version that isn't newer, a release or app that isn't what it says, and a failed build, and says why; without Xcode it says so | D62 |
+| V5 | `swap` waits for SecundOh to end, replaces it, notes the version, starts the login item again and opens it | D62, D60 |
+| V6 | If SecundOh doesn't end or can't be replaced, the old one stays and is opened again with the reason. Another app, a link or another place is left alone | D62 |
+| V7 | `start` returns before SecundOh ends, and the swap goes on without it | D62 |

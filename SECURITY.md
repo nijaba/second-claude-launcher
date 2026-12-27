@@ -9,6 +9,10 @@ only: of a folder that shows that a Claude was signed in, and, for links, of ses
 `claude://` link, as links can hold sign-in codes. With borders or links on, it sees which app each window on screen
 belongs to and where it is, never titles or contents. It reads one setting of windOh: whether that marks Claudes too.
 
+**What goes online:** nothing, unless you ask SecundOh to check for a new version or turn on the daily check. It then asks
+GitHub for the newest release, and sends nothing about your Mac or your Claudes. An update is fetched from this repository
+and built on your Mac. Releases aren't signed: you trust this repository on GitHub, as when you first installed it.
+
 **What it isn't:** a sandbox. All your Claudes run as the same macOS user and can read each other's files.
 
 To report a problem privately, use "Report a vulnerability" on this repository's Security tab on GitHub. Don't put
