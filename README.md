@@ -81,13 +81,24 @@ app, off by default, that sends each link to one copy:
 
 - **With one copy running**, that copy gets the link. With none, your main Claude opens.
 - **With two or more**, the copy you used last gets it, and comes forward even if its window was closed. For a sign-in
-  link, it asks which copy; Cancel drops the link.
+  link, it asks which copy, unless you choose otherwise (below); Cancel drops the link.
 - **A link to a Claude Code session** goes to the running copy that has that session. If none has it, it says so and
   asks. It finds out from the names of Claude's session files, and never opens them.
 
 It has no window or Dock icon, and starts at login: macOS may say that a background item was added. Claude takes the
 links back each time it starts, so the router checks every 2 seconds and takes them again. It never takes them from an
 app other than Claude. It never logs or shows a link, as links can hold sign-in codes.
+
+To stop it asking about sign-in links, choose who gets them:
+
+```bash
+./router.sh sign-in last    # the copy you used last
+./router.sh sign-in Work    # always this copy; Claude means the main one
+./router.sh sign-in ask     # ask each time, the usual setting
+```
+
+With `last`, don't switch to the other copy in the middle of a sign-in, or the link goes to the wrong one. If the copy
+you named isn't running, it asks, or tells you to open that copy if none is.
 
 **Limits**
 
@@ -99,7 +110,7 @@ app other than Claude. It never logs or shows a link, as links can hold sign-in 
 - A Claude update could change its links and break this. That isn't tested yet.
 
 ```bash
-./router.sh status       # is it running, and which app has the links?
+./router.sh status       # is it running, which app has the links, and who gets sign-in links?
 ./router.sh uninstall    # gives the links back to Claude and removes it
 ```
 

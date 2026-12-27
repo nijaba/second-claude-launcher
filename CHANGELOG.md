@@ -4,6 +4,12 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 
 ## Unreleased
 
+## 0.4.0 (2026-12-27)
+
+### Added
+- `router.sh sign-in` chooses which copy gets a sign-in link: `ask` (as before), `last` (the copy you used last) or one
+  copy, such as `Work`. If you already have the router, run `./router.sh install` again first.
+
 ## 0.3.0 (2026-12-27)
 
 ### Added

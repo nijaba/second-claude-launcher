@@ -42,3 +42,12 @@ Work on one phase at a time; tick items as they pass.
 - [x] README and CHANGELOG
 - [x] Real-Mac check: the command signs in and works with the second account, at the same time as the main one (a command
   of the same form, made by hand for an existing copy)
+
+## Phase 7: sign-in setting of the link router
+- [x] Owner approves it (D31)
+- [x] Tests R17 and R18 land first and fail for the right reason
+- [x] `router.sh`, `lib/route.applescript` and the applet, until all tests pass
+- [x] README and CHANGELOG
+- [x] Real-Mac check: a connector sign-in with `last`
+- [x] Real-Mac check: a sign-in link without a code reaches the named copy while the other was used last, both ways, and
+  the copy used last with `last`, both ways

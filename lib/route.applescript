@@ -17,15 +17,19 @@ on scl_route(u)
 	end try
 	try
 		if (count of copies) is 0 then
-			if sid is not "" and not (my svcMainHas(sid)) then
+			if signIn and my svcSignIn() is not in {"ask", "last", "Claude"} then
+				my svcAlert("Sign-in links go to " & my svcSignIn() & ", which isn't running. Open it, then click the link again.")
+			else if sid is not "" and not (my svcMainHas(sid)) then
 				my svcAlert("This link is for a session that your main Claude doesn't have, and no other copy is running. Open the copy that has it, then click the link again.")
 			else
 				my svcOpenMain(u)
 			end if
 			return
 		end if
-		if sid is "" then
-			set chosen to my scl_choose(copies, signIn, what)
+		if signIn then
+			set chosen to my scl_choose_for_sign_in(copies, what)
+		else if sid is "" then
+			set chosen to my scl_choose(copies, false, what)
 		else
 			set chosen to my scl_choose_for_session(copies, sid)
 		end if
@@ -44,12 +48,22 @@ on scl_route(u)
 end scl_route
 
 -- The copy to use, or missing value if the user canceled
-on scl_choose(copies, signIn, what)
+on scl_choose(copies, asks, what)
 	if (count of copies) is 1 then return item 1 of copies
 	set recent to my scl_recent(copies)
-	if recent is not missing value and not signIn then return recent
+	if recent is not missing value and not asks then return recent
 	return my scl_ask(copies, recent, what)
 end scl_choose
+
+-- The sign-in setting (D31): ask, last, or the name of the copy that gets them
+on scl_choose_for_sign_in(copies, what)
+	set setting to my svcSignIn()
+	if setting is in {"ask", "last"} then return my scl_choose(copies, setting is "ask", what)
+	repeat with c in copies
+		if copyName of c is setting then return contents of c
+	end repeat
+	return my scl_ask(copies, my scl_recent(copies), what & ". Those go to " & setting & ", which isn't running")
+end scl_choose_for_sign_in
 
 -- A session is in one copy only (D28): that one, or ask
 on scl_choose_for_session(copies, sid)

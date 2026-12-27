@@ -10,20 +10,26 @@ source "$HERE/lib/common.zsh"
 
 usage() {
   cat <<'EOF'
-Usage: ./router.sh install | uninstall | status
+Usage: ./router.sh install | uninstall | status | sign-in <choice>
 
 Claude Link Router is an optional app for people who run two copies of Claude. macOS can open a claude:// link in the
-wrong copy; the router sends it to the copy you used last, and asks you which one a sign-in link is for.
+wrong copy; the router sends it to the copy you used last, and asks you which one a sign-in link is for,
+unless you choose otherwise.
 
   install     makes or updates it, starts it now and at each login, and gives it the claude:// links
   uninstall   gives the links back to Claude and removes it. Your copies of Claude and their data aren't touched
-  status      says whether it runs, and which app has the links
+  status      says whether it runs, which app has the links, and who gets sign-in links
+  sign-in     chooses which copy gets a sign-in link when several run:
+                ask       it asks you each time (the usual setting)
+                last      the copy you used last
+                <copy>    always that copy, such as Work, or Claude for the main one. It asks if that copy isn't running
 EOF
 }
 
-(( $# == 1 )) || { usage >&2; exit 1 }
-case $1 in
-  install|uninstall|status) ;;
+case ${1:-} in
+  install|uninstall|status) (( $# == 1 )) || { usage >&2; exit 1 } ;;
+  sign-in) (( $# == 2 )) && [[ -n $2 ]] || { usage >&2; exit 1 } ;;
+  '') usage >&2; exit 1 ;;
   -h|--help) usage; exit 0 ;;
   *) die "Unknown command: $1 (see --help)." ;;
 esac
@@ -71,6 +77,18 @@ if [[ -e $agent || -L $agent ]]; then
     die "$agent wasn't made by router.sh, so it was left alone."
 fi
 
+# --- The sign-in setting (D31): the recorded one, or ask --------------------------------------------------------------
+signin=ask
+(( app_there )) && signin=$(scl_plist_get "$app" SCLSignIn)
+: ${signin:=ask}
+signin_says() {
+  case $signin in
+    ask) print -r -- "With several copies running, it asks which one a sign-in link is for." ;;
+    last) print -r -- "Sign-in links go to the copy you used last (sign-in last)." ;;
+    *) print -r -- "Sign-in links go to $signin." ;;
+  esac
+}
+
 # --- status ---------------------------------------------------------------------------------------------------------
 if [[ $1 == status ]]; then
   if (( ! app_there )); then
@@ -88,6 +106,7 @@ if [[ $1 == status ]]; then
     '') print -r -- "No app has the claude:// links." ;;
     *) print -r -- "A claude:// link goes to another app, $has. The router leaves that alone." ;;
   esac
+  (( app_there )) && signin_says
   exit 0
 fi
 
@@ -107,6 +126,26 @@ if [[ $1 == uninstall ]]; then
   fi
   print -r -- "Removed $LABEL. Your copies of Claude and their data weren't touched."
   exit 0
+fi
+
+# --- sign-in: which copy, then the same steps as an update ----------------------------------------------------------
+if [[ $1 == sign-in ]]; then
+  (( app_there )) || die "$LABEL isn't installed. Run ./router.sh install first."
+  if [[ ${(L)2} == (ask|last) ]]; then
+    signin=${(L)2}
+  else
+    list=$(/bin/zsh -f "$app/Contents/Resources/copies.zsh") ||
+      die "Couldn't check which copies of Claude are running. Nothing was changed."
+    typeset -aU known=(Claude)
+    for a in ${(f)"$(scl_our_apps)"}; do known+=${a:t:r}; done
+    for a in ${(f)list}; do known+=${a#*$'\t'}; done
+    # Ignoring case, as the router does when it compares
+    fits=()
+    for a in $known; do [[ ${(L)a} == ${(L)2} || ${(L)a} == "claude ${(L)2}" ]] && fits+=$a; done
+    (( ${#fits} )) || die "No copy of Claude is called \"$2\". Known now: ${(j:, :)known}. A copy install.sh didn't make must be running."
+    (( ${#fits} == 1 )) || die "\"$2\" fits more than one copy: ${(j:, :)fits}. Nothing was changed."
+    signin=$fits[1]
+  fi
 fi
 
 # --- install: checks ------------------------------------------------------------------------------------------------
@@ -134,6 +173,7 @@ as_text() { local s=${1//\\/\\\\}; print -r -- "\"${s//\"/\\\"}\"" }    # as an 
   print -r -- "property ROUTER_ID : $(as_text "$ROUTER_ID")"
   print -r -- "property CLAUDE_APP : $(as_text "$CLAUDE_APP")"
   print -r -- "property MAIN_DATA : $(as_text "$main_data")"
+  print -r -- "property SIGN_IN : $(as_text "$signin")"
   cat -- "$HERE/lib/router.applescript" "$HERE/lib/route.applescript" "$HERE/lib/sessions.applescript"
 } > "$stage/router.applescript" || die "Could not write the router's program."
 # It reports its signing on stderr even when all is well: shown only if it fails
@@ -153,6 +193,7 @@ info="$new/Contents/Info.plist"
 /usr/bin/plutil -replace CFBundleIdentifier -string "$ROUTER_ID" "$info" &&
   /usr/bin/plutil -replace CFBundleName -string "$LABEL" "$info" &&
   /usr/bin/plutil -replace SCLRouter -bool true "$info" &&
+  /usr/bin/plutil -replace SCLSignIn -string "$signin" "$info" &&
   /usr/bin/plutil -replace LSUIElement -bool true "$info" &&
   /usr/bin/plutil -replace CFBundleURLTypes -json \
     '[{"CFBundleURLName":"Claude link","CFBundleURLSchemes":["claude"]}]' "$info" ||
@@ -206,6 +247,7 @@ give_links_to $ROUTER_ID
   die "$LABEL is running, but macOS didn't give it the claude:// links. It keeps trying: check with ./router.sh status."
 
 (( app_there )) && print -r -- "Updated $app." || print -r -- "Made $app."
-print -r -- "A claude:// link now goes to the copy of Claude you used last. With two copies running, it asks about sign-in links."
+print -r -- "A claude:// link now goes to the copy of Claude you used last."
+signin_says
 print -r -- "To remove it: ./router.sh uninstall"
 exit 0

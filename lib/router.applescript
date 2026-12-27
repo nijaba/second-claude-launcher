@@ -1,5 +1,5 @@
 -- The link router's applet. router.sh puts this after its "use" lines and settings (OSASCRIPT, ROUTER_ID, CLAUDE_APP,
--- MAIN_DATA) and adds lib/route.applescript, which chooses the copy, and lib/sessions.applescript. It keeps no log, and never shows a link or passes one to
+-- MAIN_DATA, SIGN_IN) and adds lib/route.applescript, which chooses the copy, and lib/sessions.applescript. It keeps no log, and never shows a link or passes one to
 -- another program: a link can hold a sign-in code (design D26).
 
 property lastUsed : ""
@@ -57,6 +57,10 @@ end svcMainHas
 on svcLast()
 	return lastUsed
 end svcLast
+
+on svcSignIn()
+	return SIGN_IN
+end svcSignIn
 
 -- The one of these copies whose window is most in front, or ""
 on svcFront(pids)
