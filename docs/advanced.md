@@ -29,6 +29,7 @@ cd secundoh
 | Update them all, and the link router (after `git pull`) | `./update.sh` |
 | Remove one and keep its data | `./uninstall.sh Work` |
 | Remove one and delete its data | `./uninstall.sh --delete-data Work` |
+| Remind you after Claude updates, or stop | `./reminder.sh on ~/Applications/SecundOh.app`, `./reminder.sh off` |
 | Draw an icon to a file, to try it | `./preview.sh --badge W --color '#7A3E9D' ~/Desktop/icon.png` |
 
 Each has `--help`. Good to know:

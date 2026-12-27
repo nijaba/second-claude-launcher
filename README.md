@@ -74,6 +74,7 @@ From then on, use all your Claudes at the same time.
   Don't use Options > Keep in Dock on its running icon: that may keep your main Claude instead.
 - **Edit…** changes the icon, the badge, and whether it has a [terminal command](docs/advanced.md#terminal-command).
   Its data and sign-in aren't touched. The icon doesn't change by itself between light and dark mode.
+  While that Claude is quit, it can also change its data folder. Its chats and sign-in stay in the old one.
 - **Claude Usage** opens Claude's usage page in your browser, for the account signed in there. That may not be the
   account you want to check.
 
@@ -103,6 +104,10 @@ running, quit and reopen it afterwards.
 SecundOh's list says **Claude was updated: quit and reopen it**. Reopen it from its own icon or from SecundOh, not with
 a Relaunch button inside Claude: that could make it lose its icon and its separate Code settings. *(Not tried yet with a
 real Claude update.)*
+
+Turn on **Remind me after Claude updates**, and a notification says which ones to reopen, about a minute after an update.
+macOS asks you to allow SecundOh's notifications, and may say that a background item was added. Nothing keeps running:
+macOS starts SecundOh for one check when Claude changes. Turn it off before you delete SecundOh.
 
 ## If something goes wrong
 

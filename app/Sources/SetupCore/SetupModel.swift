@@ -59,12 +59,19 @@ import Observation
 
   /// Opens the main Claude, or brings it forward. Returns why it couldn't, or nil. One at a time, as a second click could
   /// otherwise start a second one before the first is seen running.
-  public func openMain() async -> String? {
+  public func openMain() async -> String? { await run(ScriptCall("open-main.sh")) }
+
+  /// Turns the reminder after a Claude update on, for the app at that path, or off (D57). Returns why it couldn't, or nil.
+  public func remind(_ on: Bool, app: String) async -> String? {
+    await run(ScriptCall("reminder.sh", on ? ["on", app] : ["off"]))
+  }
+
+  private func run(_ call: ScriptCall) async -> String? {
     guard canChange else { return nil }
     busy = true
     var problem: String?
     do {
-      let result = try await runner.run(ScriptCall("open-main.sh"))
+      let result = try await runner.run(call)
       if result.code != 0 { problem = result.errors.isEmpty ? "It ended with code \(result.code)." : result.errors }
     } catch {
       problem = error.localizedDescription

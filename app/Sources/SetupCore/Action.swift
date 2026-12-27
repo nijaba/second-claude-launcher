@@ -34,7 +34,10 @@ public enum Action: Equatable, Sendable {
   func canStart(with status: Status) -> Bool {
     switch self {
     case .add(let name, _, _, _): !status.isTaken(name)
-    case .edit(let copy, let new): copy.canEdit && new != CopySettings(of: copy)
+    case .edit(let copy, let new):
+      copy.canEdit && new != CopySettings(of: copy)
+        // Open on its old folder, it could be opened again on the new one (D58)
+        && (new.folder == nil || status.copies.first { $0.app == copy.app }?.running == .no)
     case .remove(_, nil): true
     case .remove(let name, let delete?): delete.confirms(name)
     }
@@ -89,17 +92,23 @@ public struct AddOptions: Equatable, Sendable {
 public struct FolderQuestion: Equatable, Sendable {
   /// As install.sh gave it
   public let folder: String
-  /// The same addition, with the user's yes for that folder only
+  /// The same change, with the user's yes for that folder only
   public let accepted: Action
 
   init?(_ action: Action, code: Int32, errors: String) {
     let said = " already has files in it."
-    guard code == 11, case .add(let name, let badge, let color, var options) = action,
-          let line = errors.split(separator: "\n").last(where: { $0.hasPrefix("/") && $0.contains(said) }),
+    guard code == 11, let line = errors.split(separator: "\n").last(where: { $0.hasPrefix("/") && $0.contains(said) }),
           let end = line.range(of: said, options: .backwards) else { return nil }
     folder = String(line[..<end.lowerBound])
-    options.acceptedFolder = folder
-    accepted = .add(name: name, badge: badge, color: color, options: options)
+    switch action {
+    case .add(let name, let badge, let color, var options):
+      options.acceptedFolder = folder
+      accepted = .add(name: name, badge: badge, color: color, options: options)
+    case .edit(let copy, var new):
+      new.acceptedFolder = folder
+      accepted = .edit(copy, new)
+    case .remove: return nil
+    }
   }
 }
 
@@ -108,6 +117,9 @@ public struct CopySettings: Equatable, Sendable {
   public var badge, color: String
   public var base: BaseIcon
   public var icon, command: Bool
+  /// Another data folder, or nil to keep the one it has (D58)
+  public var folder: String?
+  fileprivate(set) var acceptedFolder: String?
 
   public init(badge: String, color: String, base: BaseIcon = .claude, icon: Bool, command: Bool) {
     self.badge = badge
@@ -129,6 +141,8 @@ public struct CopySettings: Equatable, Sendable {
     if base != old.base { options += base.arguments }
     if icon != old.icon { options.append(icon ? "--icon" : "--no-icon") }
     if command != old.command { options.append(command ? "--command" : "--no-command") }
+    if let folder { options += ["--data", folder] }
+    if let acceptedFolder { options += ["--accept-files-in", acceptedFolder] }
     return options
   }
 }

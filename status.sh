@@ -178,7 +178,8 @@ plist+=("<key>router</key><dict>" "$(bool $installed installed)" "$(bool $runnin
         "$(str "$links_app" linksApp)" "$(str "$signin" signIn)" "$(str "$v" version)" "$(str "$update" update)"
         "<key>signInChoices</key><array>")
 for a in $choices; do plist+="<string>$(scl_xml "$a")</string>"; done
-plist+="</array></dict></dict></plist>"
+scl_is_reminder && reminder=true || reminder=false
+plist+="</array></dict>$(bool $reminder reminder)</dict></plist>"
 
 text+=""
 if [[ $installed == true ]]; then
@@ -188,6 +189,8 @@ else
   text+="Link router: not installed (optional)"
 fi
 text+="  claude:// links go to: $words"
+[[ $reminder == true ]] && words=on || words="off (optional)"
+text+=("" "Reminder after a Claude update: $words")
 
 # --- The answer -------------------------------------------------------------------------------------------------------------
 if (( as_json )); then

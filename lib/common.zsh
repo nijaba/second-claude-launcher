@@ -174,6 +174,14 @@ scl_is_router() { [[ ! -L $1 && $(scl_plist_get "$1" SCLRouter) == true ]] }
 scl_router_running() { [[ "$("$LAUNCHCTL" print "gui/$UID/$ROUTER_ID" 2>/dev/null)" == *"state = running"* ]] }
 scl_links_go_to() { "$OSASCRIPT" -l JavaScript "$HERE/lib/router.js" get }    # a bundle ID, or nothing
 
+# --- The reminder after a Claude update (design D57) --------------------------------------------------------------------
+REMINDER_ID=$SCL_BUNDLE_PREFIX.reminder
+scl_reminder_agent() { print -r -- "$REAL_HOME/Library/LaunchAgents/$REMINDER_ID.plist" }
+scl_is_reminder() {
+  local agent=$(scl_reminder_agent)
+  [[ -f $agent && ! -L $agent && $(/usr/libexec/PlistBuddy -c 'Print :ProgramArguments:1' "$agent" 2>/dev/null) == --remind ]]
+}
+
 # --- Names for router.sh sign-in (design D31) ---------------------------------------------------------------------------
 # scl_signin_known <the router's app>: prints the name of every copy known now, one per line. Fails if ps does.
 scl_signin_known() {

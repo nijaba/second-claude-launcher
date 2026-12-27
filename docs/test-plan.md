@@ -86,6 +86,8 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | I26 | A reinstall and `update.sh` keep the base icon, also when the original picture is gone, and with the icon turned off and on; the kept copy holds no details of the original; another base removes it | D55, D14 |
 | I27 | Nothing is drawn outside the icon's shape, the badge included, with any badge text | D56 |
 | S19 | `status.sh` gives the base icon, `claude` for a copy made before that choice; `preview.sh` draws each one and refuses the same bad values | D55 |
+| S20 | `reminder.sh on` makes one login item that starts SecundOh for a check when `Claude.app` changes, `off` removes it, and `status.sh` says which; doing either twice is fine | D57 |
+| S21 | `reminder.sh` refuses an app that isn't SecundOh and a login item that isn't ours, and leaves nothing behind if macOS doesn't take it | D57, D22 |
 | U8 | `uninstall.sh --delete-data` still refuses without a terminal, whatever other options than `--typed-name` are given | D40, D5 |
 | U9 | `--typed-name` stands for typing the name: only the exact name counts, anything else removes nothing (code 2); a running copy and a folder that isn't provably ours are still kept; it only goes with `--delete-data` | D40, D5, D10 |
 | R19 | Scripts with the quarantine flag make a copy and a router whose files don't have it | D32 |

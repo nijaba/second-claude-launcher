@@ -93,6 +93,9 @@ public struct Status: Decodable, Equatable, Sendable {
   public private(set) var claude: Claude
   public private(set) var copies: [Copy]
   public let router: Router
+  let reminder: Bool?
+  /// The login item of D57 is there
+  public var remindsAfterUpdates: Bool { reminder == true }
 
   /// Whether a listed copy has that name, whatever its case: macOS and the scripts ignore it
   public func isTaken(_ name: String) -> Bool { copies.contains { $0.name.lowercased() == name.lowercased() } }

@@ -24,6 +24,7 @@ struct CopiesView: View {
   @State private var editing: Status.Copy?
   @State private var removing: Removal?
   @State private var openProblem: String?
+  @State private var reminderProblem: String?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
@@ -37,6 +38,9 @@ struct CopiesView: View {
         removing = Removal(name: $0.name, folder: $0.folder, installed: false)
       } }
       HStack {
+        Toggle("Remind me after Claude updates", isOn: Binding(get: { model.status?.remindsAfterUpdates == true }, set: remind))
+          .disabled(!model.canChange)
+          .help("After a Claude update, a notification says which Claudes to quit and reopen")
         Spacer()
         if model.busy { ProgressView().controlSize(.small).accessibilityLabel("Working") }
         Button("Claude Usage") { NSWorkspace.shared.open(Links.usage) }
@@ -57,7 +61,7 @@ struct CopiesView: View {
     }
     .padding([.horizontal, .top], 20)
     .padding(.bottom, 12)
-    .frame(minWidth: 520, minHeight: isGuiding ? 620 : 440)
+    .frame(minWidth: 560, minHeight: isGuiding ? 620 : 440)
     .task { await model.refresh() }
     // The steps tick themselves
     .task(id: isGuiding) {
@@ -81,7 +85,18 @@ struct CopiesView: View {
       Text("\(question.folder) already has files. Claude \(question.accepted.name) would keep its data there, next to them. "
         + "SecundOh never deletes that folder, even if you remove Claude \(question.accepted.name) and its data.")
     }
+    .alert("Couldn't change the reminder", isPresented: .isSet($reminderProblem)) {} message: { Text(reminderProblem ?? "") }
     .alert("Couldn't open it", isPresented: .isSet($openProblem)) {} message: { Text(openProblem ?? "") }
+  }
+
+  private func remind(_ on: Bool) {
+    Task {
+      if on, await !Notifier.isAllowed() {
+        reminderProblem = "macOS doesn't let SecundOh show notifications. Allow them in System Settings > Notifications > SecundOh, then turn this on again."
+      } else {
+        reminderProblem = await model.remind(on, app: Bundle.main.bundlePath)
+      }
+    }
   }
 
   private var isGuiding: Bool { model.guide.current != nil }
@@ -191,7 +206,7 @@ private struct CopyRow: View {
       Spacer()
       Button("Open", action: open).accessibilityLabel("Open Claude \(copy.name)")
       Button("Edit…", action: edit).disabled(!canChange || !copy.canEdit).accessibilityLabel("Edit Claude \(copy.name)")
-        .help(copy.canEdit ? "Change its icon, badge and terminal command" : "Made by a newer SecundOh: update this one first")
+        .help(copy.canEdit ? "Change its icon, terminal command and data folder" : "Made by a newer SecundOh: update this one first")
       Button("Remove…", action: remove).disabled(!canChange).accessibilityLabel("Remove Claude \(copy.name)")
     }
     .padding(.vertical, 6)
@@ -426,7 +441,7 @@ private struct AddView: View {
                 Button("Choose…", action: chooseFolder).accessibilityLabel("Choose the data folder")
               }
             }
-            Text("It must be inside your home folder, and can't be changed here later. Avoid Documents and Desktop, which may sync to iCloud.")
+            Text("It must be inside your home folder. Avoid Documents and Desktop, which may sync to iCloud.")
               .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
           }
         }
@@ -452,16 +467,20 @@ private struct AddView: View {
   }
 
   private func chooseFolder() {
-    let panel = NSOpenPanel()
-    panel.canChooseFiles = false
-    panel.canChooseDirectories = true
-    panel.canCreateDirectories = true
-    panel.showsHiddenFiles = true
-    panel.directoryURL = URL(filePath: User.home)
-    panel.message = "Choose a folder for this Claude's data, or make a new one."
-    panel.prompt = "Choose"
-    if panel.runModal() == .OK, let url = panel.url { options.folder = url.path }
+    if let folder = chosenFolder() { options.folder = folder }
   }
+}
+
+@MainActor private func chosenFolder() -> String? {
+  let panel = NSOpenPanel()
+  panel.canChooseFiles = false
+  panel.canChooseDirectories = true
+  panel.canCreateDirectories = true
+  panel.showsHiddenFiles = true
+  panel.directoryURL = URL(filePath: User.home)
+  panel.message = "Choose a folder for this Claude's data, or make a new one."
+  panel.prompt = "Choose"
+  return panel.runModal() == .OK ? panel.url?.path : nil
 }
 
 private struct EditView: View {
@@ -484,11 +503,21 @@ private struct EditView: View {
         Toggle("Icon with a badge", isOn: $new.icon)
         if new.icon { LookFields(base: $new.base, before: copy.base, badge: $new.badge, color: $new.color) }
         Toggle("Terminal command, claude-\(copy.name.lowercased())", isOn: $new.command)
+        LabeledContent("Data folder") {
+          HStack {
+            Text(shownFolder).lineLimit(1).truncationMode(.middle).help(shownFolder)
+            if new.folder != nil { Button("Reset") { new.folder = nil }.accessibilityLabel("Keep the data folder it has") }
+            Button("Choose…") {
+              if let folder = chosenFolder() { new.folder = folder == copy.data ? nil : folder }
+            }
+            .disabled(copy.running != .no).accessibilityLabel("Choose another data folder")
+          }
+        }
         Text(note).font(.footnote).foregroundStyle(.secondary)
       }
       .formStyle(.grouped)
     }
-    .frame(width: 420, height: 412 + pictureRow(new.base, shown: new.icon))
+    .frame(width: 420, height: 470 + pictureRow(new.base, shown: new.icon))
     .toolbar {
       ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
       ToolbarItem(placement: .confirmationAction) {
@@ -501,9 +530,15 @@ private struct EditView: View {
     }
   }
 
+  private var shownFolder: String { ((new.folder ?? copy.data) as NSString).abbreviatingWithTildeInPath }
+
   private var note: String {
-    "Its data and sign-in aren't touched. A new icon restarts the Dock, which takes a second."
-      + (copy.running == .no ? "" : " Quit and reopen Claude \(copy.name) afterwards to see it.")
+    if new.folder != nil {
+      return "Its chats and sign-in stay in \((copy.data as NSString).abbreviatingWithTildeInPath). Claude \(copy.name) "
+        + "will use what is in the new folder: if it's empty, you sign in again."
+    }
+    return "Its data and sign-in aren't touched. A new icon restarts the Dock, which takes a second."
+      + (copy.running == .no ? "" : " Quit and reopen Claude \(copy.name) afterwards to see it. To change its data folder, quit it first.")
   }
 }
 

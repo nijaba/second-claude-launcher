@@ -14,6 +14,8 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
   copy was ever signed in.
 - `status.sh` also says whether the main Claude is running, and `status.sh --sizes` how much disk space each one's data
   takes.
+- A reminder after a Claude update, off until you turn it on: a notification names the Claudes to quit and reopen.
+- Edit in the app can change the data folder of a Claude that is quit. Its old data stays where it is.
 - `open-main.sh` opens the main Claude, or brings it forward, even while copies run.
 - `uninstall.sh --delete-data --typed-name NAME`, for a program that asks the user to type the name itself.
 

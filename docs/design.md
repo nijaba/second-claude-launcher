@@ -72,6 +72,8 @@ It is unofficial: not made or supported by Anthropic.
 | D54 | A Claude that still runs the program file from before a Claude update is told to be quit and reopened. `status.sh` compares the file that the process runs (`lsof`) with the one in `Claude.app`: dates can't tell, as an update can be unpacked before it is put in place. | Owner, 2026-12-27 |
 | D55 | The badge goes on one of three base icons: Claude's current one, as macOS shows it at install (the default); the one in the file that `Claude.app` names as its icon, white on orange today; or a picture of the user's. The picture is cropped to the icon's shape, and a copy without its details (place, camera) is kept in the app, so an update needs no original. | Owner, 2026-12-27; extends D4 |
 | D56 | The badge stays inside the icon's shape, a square of 824 on 1024 with round corners. macOS shrinks an icon that goes over it and puts it in a frame: seen on macOS 27.3 with the badge that stuck out until 0.5.0. | Owner, 2026-12-27, after comparing the icons |
+| D57 | "Remind me after Claude updates" is off until turned on. It makes a login item that watches `Claude.app` and starts SecundOh for one check, a minute after a change: a notification names the Claudes to quit and reopen (D54), once per update. Nothing keeps running in between. `reminder.sh` makes and removes it. | Owner asked for a notification, 2026-12-27; how it works is ours |
+| D58 | Edit can change the data folder, while that copy is quit: otherwise it could be opened twice, on both folders. Nothing is moved: the old data stays, and the new folder starts as it is. | Owner, 2026-12-27; ends D51's limit |
 
 ## Commands
 
@@ -267,6 +269,7 @@ It changes nothing. The JSON is made with `plutil`, so that any character in a p
 | `format` | 1; raised if a field changes meaning or goes away |
 | `version` | the scripts' version |
 | `claude` | the main Claude: `installed` (true or false) and `version` of `/Applications/Claude.app`, `app`, `data` and `running` (D47) |
+| `reminder` | true if the reminder after a Claude update is on (D57) |
 | `copies` | for each app made by install: `name`, `app`, `data`, `dataExists`, `badge`, `color`, `base`, `icon`, `command`, `version`, `update`, `running` |
 | `router` | `installed`, `running`, `links` (`router`, `claude`, `none`, `other` or `unknown`), `linksApp`, `signIn`, `version`, `update`, `signInChoices` |
 
