@@ -306,3 +306,10 @@ import Testing
   #expect(status.copies[3].updateWords == "Made by a newer SecundOh")
   #expect(try Status(json: Data(Sample.status(claude: false).utf8)).claude.versionWords == "unknown version")
 }
+
+@Test func A26_the_footer_names_secundoh_and_links_to_its_repository() throws {
+  let status = try Status(json: Data(Sample.status().utf8))
+  #expect(Links.nameAndVersion(status) == "SecundOh 0.5.0")
+  #expect(Links.nameAndVersion(nil) == "SecundOh")
+  #expect(Links.repository.absoluteString == "https://github.com/nijaba/secundoh")
+}

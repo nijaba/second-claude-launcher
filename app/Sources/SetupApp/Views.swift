@@ -32,7 +32,6 @@ struct CopiesView: View {
         removing = Removal(name: $0.name, folder: $0.folder, installed: false)
       } }
       HStack {
-        Text("Trial version. \(unofficial)").font(.footnote).foregroundStyle(.secondary)
         Spacer()
         if model.busy { ProgressView().controlSize(.small).accessibilityLabel("Working") }
         Button("Claude Usage") { NSWorkspace.shared.open(Links.usage) }
@@ -41,8 +40,16 @@ struct CopiesView: View {
           .disabled(!model.canChange || model.status?.claude.installed != true)
           .keyboardShortcut("n")
       }
+      HStack(spacing: 4) {
+        Text(Links.nameAndVersion(model.status)) + Text(" (trial) ·")
+        Link("GitHub", destination: Links.repository).help("Opens SecundOh's page on GitHub in your browser")
+        Text("· \(unofficial)")
+      }
+      .font(.caption).foregroundStyle(.secondary)
+      .frame(maxWidth: .infinity)
     }
-    .padding(20)
+    .padding([.horizontal, .top], 20)
+    .padding(.bottom, 12)
     .frame(minWidth: 520, minHeight: 440)
     .task { await model.refresh() }
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

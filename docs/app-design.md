@@ -13,7 +13,7 @@ their own. It is unofficial: not made or supported by Anthropic, and the app say
 
 ## Decisions
 
-D32 to D49, in [design.md](design.md).
+D32 to D50, in [design.md](design.md).
 
 ## Open questions for the owner
 
