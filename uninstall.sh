@@ -17,15 +17,20 @@ Usage: ./uninstall.sh [--delete-data [--data FOLDER]] <Name>
 Removes ~/Applications/Claude <Name>.app. Its data is kept, unless you give --delete-data and type the name to
 confirm. Quit that Claude first. Once the app is gone, --delete-data still deletes its data: add --data FOLDER if
 you installed it with --data.
+
+For programs that run this without a terminal:
+  --typed-name TEXT  what the user typed to confirm --delete-data: exactly the name, or nothing is removed
 EOF
 }
 
-delete=0 data_opt=
+delete=0 data_opt= has_typed=0 typed=
 names=()
 while (( $# )); do
   case $1 in
     --delete-data) delete=1; shift ;;
     --data) (( $# >= 2 )) || die_with $E_USAGE "--data needs a value (see --help)."; data_opt=$2; shift 2 ;;
+    --typed-name) (( $# >= 2 )) || die_with $E_USAGE "--typed-name needs a value (see --help)."
+                  has_typed=1; typed=$2; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     --) shift; names+=("$@"); break ;;
     -*) die_with $E_USAGE "Unknown option: $1 (see --help)." ;;
@@ -34,8 +39,11 @@ while (( $# )); do
 done
 (( ${#names} == 1 )) || die_with $E_USAGE "Give one name, such as: ./uninstall.sh Work (see --help)."
 [[ -z $data_opt ]] || (( delete )) || die_with $E_USAGE "--data only goes with --delete-data."
+(( ! has_typed || delete )) || die_with $E_USAGE "--typed-name only goes with --delete-data."
 name=$names[1]
 why=$(scl_check_name "$name") || die_with $E_USAGE "$why"
+# Quoted: what was typed is never a pattern (D40)
+[[ $has_typed == 0 || $typed == "$name" ]] || die_with $E_USAGE "What was typed isn't $name. Nothing was removed."
 slug=${(L)name}
 
 scl_tools
@@ -94,7 +102,7 @@ if (( delete )); then
   if [[ -n $why ]] && (( ! app_present )); then
     die "Nothing was deleted: $why"
   fi
-  [[ -t 0 ]] || die "--delete-data asks you to confirm: run it in Terminal. Nothing was removed."
+  (( has_typed )) || [[ -t 0 ]] || die "--delete-data asks you to confirm: run it in Terminal. Nothing was removed."
   size=$(/usr/bin/du -sh -- "$data" 2>/dev/null) && size=${size%%$'\t'*} || size="size unknown"
   if (( app_present )); then
     print -r -- "This removes $app and deletes its data in $data ($size): its sign-in, chats and settings."
@@ -102,9 +110,11 @@ if (( delete )); then
     print -r -- "This deletes the data of $label in $data ($size): its sign-in, chats and settings."
   fi
   scl_command_is_ours "$slug" && print -r -- "Close any claude-$slug session in Terminal first."
-  print -rn -- "Type $name to confirm: "
-  read -r answer || answer=
-  [[ $answer == $name ]] || die "Nothing was removed."
+  if (( ! has_typed )); then
+    print -rn -- "Type $name to confirm: "
+    read -r answer || answer=
+    [[ $answer == $name ]] || die "Nothing was removed."
+  fi
 fi
 
 # --- The app --------------------------------------------------------------------------------------------------------

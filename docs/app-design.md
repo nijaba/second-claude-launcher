@@ -1,4 +1,4 @@
-# Design: Secundau, the setup app
+# Design: SecundOh, the setup app
 
 Approved by the owner on 2026-12-27. The app isn't built yet. The scripts it uses are described in `design.md`, and the
 phases are in `build-plan.md`. The open questions below are still open.
@@ -19,8 +19,8 @@ D32 to D44, in [design.md](design.md).
 
 | ID | Question | Proposal |
 | --- | --- | --- |
-| Q1 | The app's name. It will carry an organization's name, and "Claude" is Anthropic's trademark. | **Secundau**, chosen by the owner on 2026-12-27, from the Latin for "second", and used for the whole project since (D45). Always shown with a description that says what it does and that it is unofficial. A quick web, App Store, GitHub and domain search found no other use; that isn't legal clearance, and the owner decided on 2026-12-27 to go without a trademark check or a domain. Anthropic's brand rules are read before phase 10. The app is `Secundau.app`; this document calls it "the setup app", to tell it from the scripts. |
-| Q2 | The bundle ID, which can't change after the first public release without macOS treating it as another app. | `io.github.nijaba.secundau`, if the name stays |
+| Q1 | The app's name. It will carry an organization's name, and "Claude" is Anthropic's trademark. | **SecundOh**, chosen by the owner on 2026-12-27, from the Latin for "second", and used for the whole project since (D45). Always shown with a description that says what it does and that it is unofficial. A quick web, App Store, GitHub and domain search found no other use of that exact name; that isn't legal clearance, and the owner decided on 2026-12-27 to go without a trademark check or a domain. Anthropic's brand rules are read before phase 10. The app is `SecundOh.app`; this document calls it "the setup app", to tell it from the scripts. |
+| Q2 | The bundle ID, which can't change after the first public release without macOS treating it as another app. | `io.github.nijaba.secundoh`, if the name stays |
 | Q3 | The oldest macOS it opens on. | macOS 14, for Apple silicon and Intel; the README says which were really tested |
 | Q4 | May the repository's public links to the owner's other sites stay, now that the signature names an organization? | Yes, if the owner is fine with the two being connected |
 
@@ -67,25 +67,29 @@ It opens a copy by asking macOS to open that copy's app, as a click in Finder do
 
 ## Screens
 
-**Copies**, the first screen. A list with each copy's icon, name, state and version.
+**Copies**, the first screen. A list with each copy's icon, name, state, version and disk space (D46).
 
 - Buttons: Open, Edit, Update, Remove, and Update All when more than one thing can be updated.
 - No copy yet: a short explanation and one button, Add a Second Claude.
 - `Claude.app` missing: says so, and offers only Remove.
 - State unknown: says it couldn't check, not that the copy is stopped.
+- Claude Usage opens Claude's usage page in the default browser (D46). It says that the page is for the account the browser
+  is signed in to, which may not be that of a copy.
 
 **Add or edit.** Name, badge, color and a live preview. Under "More options": icon, terminal command and data folder.
 
 - A name can't be changed later, as it names the app and its folder. The form says so.
 - The name, badge and color are checked while typing, for quick help only. The script decides.
+- A name that a listed copy already has is refused, pointing to Edit: installing again would reset its badge and color.
 - Exit code 11 brings a question that names the folder, says it will be used as it is and never deleted by us. Its
   default button is Cancel.
 - After an edit that changes the icon, the Dock restarts; the form says so before Save. A checkbox skips it.
 - If the data folder changes, it says where the old data still is (D14).
 
 **Remove.** Says that the app and its terminal command go and the data stays, and where. If the copy is running, it asks
-the user to quit it. Afterwards it shows the command that deletes the data, with a Copy button (D40). That command needs
-the setup app to stay where it is, and the text says so.
+the user to quit it. A box, off at first, also deletes its data: the chats,
+sign-in and settings. It names the folder, says that this can't be undone, and the button stays off until the copy's name
+is typed (D40). After a removal that kept the data, the same can be done with Delete Its Data.
 
 **Links.** Router on or off, and who gets sign-in links (D31). Before turning it on, it says that macOS may show a
 background item notice, that Claude's connectors then sign in through the browser, and not to use it if the organization
@@ -106,7 +110,7 @@ only at first.
 ## Where the app must be
 
 macOS can run an app opened straight from a disk image or the Downloads folder from a hidden, temporary, read-only
-place. The delete command of `uninstall.sh` would then name a path that soon disappears. So if the app isn't in `/Applications` or
+place, which soon disappears with the scripts in it. So if the app isn't in `/Applications` or
 `~/Applications`, it asks the user to drag it there and offers nothing else.
 
 ## Check for updates (D42)
@@ -162,7 +166,6 @@ Each could change or stop the plan, so they come before the screens. The first g
 ## Limits
 
 - The user still has to replace the app and click Update All for a new version.
-- Deleting data still needs Terminal.
 - A copy started outside `~/Applications`, or made by other means, isn't listed, except as a choice for sign-in links.
 - If the organization's membership ends, no new version can be signed. The published ones should keep opening.
 - Two ways to do the same thing means more to test for each release.

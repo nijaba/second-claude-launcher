@@ -1,12 +1,14 @@
-# Test plan: Secundau, the setup app
+# Test plan: SecundOh, the setup app
 
 Approved by the owner on 2026-12-27. Goes with `app-design.md`. The scripts' tests are in `test-plan.md`. The A rows stay
-here, and `app/test.zsh` will check them against the Swift tests as `tests/run.zsh` does for the scripts.
+here, and `app/test.zsh` checks them against the Swift tests, as `tests/run.zsh` does for the scripts.
 
 Swift tests use stand-in scripts and a temporary folder.
 They never touch real apps, data, links or the Dock, or use the network.
 
-## Phases 9 to 11: the app
+## Phase 9: the app's trial
+
+`app/test.zsh` fails if one of these has no test, or if a test's ID is in neither table.
 
 | ID | Behavior | Design |
 | --- | --- | --- |
@@ -19,16 +21,27 @@ They never touch real apps, data, links or the Dock, or use the network.
 | A7 | State `unknown` is never shown as stopped | D35, D13 |
 | A8 | Each exit code gives the right next step; an unknown one is shown as a failure, with the script's message | D36 |
 | A9 | After a change, successful or not, the state is read again; what is shown comes from that, not from the click | D34 |
+| A13 | Data is deleted only when the user typed exactly the copy's name: until then the button is off, and `--delete-data` is never passed without what was typed, unchanged. Removing without it keeps the data | D40, D5 |
+| A14 | Remove, for a running copy, asks to quit it; the app sends no quit or other event to Claude | D41 |
+| A17 | Outside `/Applications` and `~/Applications`, or run from macOS's temporary place, it only asks to be moved | |
+| A20 | With the real scripts, a temporary `HOME` and the stand-in tools: add a copy, see it listed, remove it; its data is kept until its name is typed | D34, D5, D40 |
+
+## Phase 11: every screen
+
+The tests above also cover the actions added then.
+
+| ID | Behavior | Design |
+| --- | --- | --- |
 | A10 | Update is offered for no version or an older one, and not for the same or a newer one | D37 |
 | A11 | Code 11 asks with the folder's name; Cancel runs nothing; accepting runs install again with `--accept-files-in` and that same folder | D39 |
+| A21 | Add refuses the name of a listed copy, whatever its case, and points to Edit | D14 |
 | A12 | Edit sends only what changed; the name can't be changed | D14 |
-| A13 | No screen or action passes `--delete-data`; after Remove, the command shown is the one the script printed | D40 |
-| A14 | Remove, for a running copy, asks to quit it; the app sends no quit or other event to Claude | D41 |
 | A15 | The router can't be turned on when another app has the links; sign-in choices are those of the status | D31, D24 |
 | A16 | No request is made until Check for Updates is clicked, then one, with no name, version or setting in it; no connection, or an answer that can't be read, says so | D42 |
-| A17 | Outside `/Applications` and `~/Applications`, or run from macOS's temporary place, it only asks to be moved | |
 | A18 | The checks while typing agree with the scripts on a shared list of good and bad names, badges and colors | D34, D9 |
 | A19 | With the real scripts, a temporary `HOME` and the stand-in tools: add, edit, update, set the router and remove a copy; its data is kept | D34, D5 |
+| A22 | Each copy's disk space is shown as `status.sh` gives it, and as unknown, never as zero, without it | D46 |
+| A23 | The usage button opens Claude's usage page, a fixed address with nothing about the user or the copy in it | D46 |
 
 ## The build
 
@@ -39,7 +52,7 @@ They never touch real apps, data, links or the Dock, or use the network.
 | B1 | The built app holds no personal detail and no path of the build folder (searched before signing) | D43 |
 | B2 | The scripts in the app are the same, byte for byte, as in the commit it was built from | D34 |
 | B3 | The version is the same in the app, its scripts and `VERSION` | D37 |
-| B4 | Claude's icon isn't in the app or the `.dmg` | D4 |
+| B4 | Claude's icon isn't in the app or the `.dmg`: the only icon is SecundOh's own, drawn by `app/icon.js` | D4 |
 | B5 | No library that doesn't come with macOS is linked or included | D33 |
 | B6 | Without `signing.local` it builds an app for this Mac only; its output never has the signing name or team ID | D43 |
 | B7 | Signed: `codesign --verify` and `spctl` accept the app and the `.dmg`, and Apple's answer is attached | D32 |
@@ -54,10 +67,12 @@ Claude is quit by us.
 
 **Phase 9, unsigned**
 
-- [ ] H1: Make, update and remove `Trial` from the app; write down every macOS prompt, word for word
-- [ ] H2: `Trial` has its own Dock icon with the running dot, and a second click brings its window forward
-- [ ] H3: Copies and the router made earlier with the scripts are listed with the right settings, and are unchanged
-- [ ] H4: The main Claude and the other copies keep running, untouched
+- [x] H1: Make, update and remove `Trial` from the app; write down every macOS prompt, word for word. No prompt at all
+  (macOS 27.3, built on the same Mac)
+- [x] H2: `Trial` has its own Dock icon with the running dot, and a second click brings its window forward
+- [x] H3: Copies and the router made earlier with the scripts are listed with the right settings, and are unchanged.
+  A copy made by `install.sh` was; the trial doesn't show the router, so H8 checks it
+- [x] H4: The main Claude and the other copies keep running, untouched
 
 **Phase 10, signed, on a Mac or user account that never had the project**
 

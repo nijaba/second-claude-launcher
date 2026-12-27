@@ -74,9 +74,11 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | S11 | `update.sh` restarts the Dock once if any icon changed, else not at all; names the running copies to quit and reopen | D38, D21, D13 |
 | S12 | `update.sh` leaves a copy or router made by a newer version unchanged, and says so; versions compare as numbers (0.10.0 is newer than 0.9.0) | D37, D38 |
 | S13 | `preview.sh` draws with the badge and color given, refuses the same bad values as install, never replaces a file, and changes nothing else | D34 |
+| S14 | `status.sh --sizes` gives the space each copy's data takes, in both answers; none for a folder that is missing or can't be measured whole; without the option it isn't given | D46 |
 | I22 | `--accept-files-in` naming the folder in use makes the copy without a terminal, and the folder stays unmarked; naming another folder, or none, is refused with 11 | D39 |
 | I23 | `--accept-files-in` overrides nothing else: the folders of D11, another copy's folder and a symbolic link are still refused | D39, D11 |
 | I24 | `--no-path-check`: the command is made, the message says "if Terminal doesn't find it", and a file that isn't ours is still left alone | D30 |
-| U8 | `uninstall.sh --delete-data` still refuses without a terminal, whatever other options are given | D40, D5 |
+| U8 | `uninstall.sh --delete-data` still refuses without a terminal, whatever other options than `--typed-name` are given | D40, D5 |
+| U9 | `--typed-name` stands for typing the name: only the exact name counts, anything else removes nothing (code 2); a running copy and a folder that isn't provably ours are still kept; it only goes with `--delete-data` | D40, D5, D10 |
 | R19 | Scripts with the quarantine flag make a copy and a router whose files don't have it | D32 |
 | P1 | No personal details in tracked files or commit authors | |

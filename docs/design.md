@@ -1,4 +1,4 @@
-# Design: Secundau (formerly second-claude-launcher)
+# Design: SecundOh (formerly second-claude-launcher)
 
 Design approved by the owner on 2026-12-26, with the changes of that day's reviews (D8 to D21).
 
@@ -55,18 +55,19 @@ It is unofficial: not made or supported by Anthropic.
 | D37 | Each copy and the router record the version that made them. | Owner, 2026-12-27 |
 | D38 | A new `update.sh` updates every copy and the router, keeping their settings. | Owner, 2026-12-27 |
 | D39 | A folder that already has files can be confirmed outside a terminal, only by naming that exact folder again (amends D10). | Owner, 2026-12-27 |
-| D40 | The app never deletes data. It shows the command that does, to run in Terminal, where the name is typed (D5 unchanged). | Owner, 2026-12-27 |
+| D40 | The app can delete a copy's data, once the user has typed that copy's name in it. It passes the script exactly what was typed (`--typed-name`), and the script compares it with the name and keeps every other check: D5, D10, D19 and D20 hold. | Owner, 2026-12-27; replaces "the app never deletes data" |
 | D41 | The app never quits, reopens or signs in a copy of Claude, and never reads inside a data folder. | Owner, 2026-12-27 |
 | D42 | It uses the network only when the user clicks "Check for updates". No tracking, no crash reports, no automatic update. | Owner, 2026-12-27 |
 | D43 | The organization's name and Apple team ID are never in the repository. They are in the signature of the published app, where anyone can read them. | Owner, 2026-12-27 |
 | D44 | The app is signed on the owner's Mac. The signing key is never given to GitHub or any other service. | Owner, 2026-12-27 |
-| D45 | The project is called Secundau in everything people read, and its GitHub repository `secundau`. The IDs that installed copies depend on keep the earlier name: the `local.second-claude-launcher` bundle IDs, the `.second-claude-launcher` marker, the terminal command's second line and the `SCL` keys. The apps it makes keep their names, `Claude <Name>` and `Claude Link Router`. | Owner, 2026-12-27; the IDs kept so that updates still recognize what they made |
+| D45 | The project is called SecundOh (for a few hours, Secundau) in everything people read, and its GitHub repository `secundoh`. The IDs that installed copies depend on keep the earlier name: the `local.second-claude-launcher` bundle IDs, the `.second-claude-launcher` marker, the terminal command's second line and the `SCL` keys. The apps it makes keep their names, `Claude <Name>` and `Claude Link Router`. | Owner, 2026-12-27; the IDs kept so that updates still recognize what they made |
+| D46 | The app shows the disk space each copy's data takes, and a button opens Claude's usage page in the browser. It doesn't show plan limits: there is no documented way for another app to read them, and the project never touches sign-in tokens. | Owner, 2026-12-27 |
 
 ## Commands
 
 ```
 ./install.sh [options] <Name>
-./uninstall.sh [--delete-data [--data DIR]] <Name>
+./uninstall.sh [--delete-data [--data DIR] [--typed-name TEXT]] <Name>
 ```
 
 ### Name (D9)
@@ -226,7 +227,8 @@ folder. Before asking anything it refuses, deleting nothing and saying why, if: 
 marker with this slug, breaks the link rules, is used by another installed copy (overlap, D18), or a Claude is using
 its `desktop/` (or `ps` fails). Then it asks for the name as below.
 - `--delete-data`: before removing anything, shows the instance folder and its size and asks the user to type the
-  name. Any other answer removes nothing. Without a terminal it refuses and removes nothing.
+  name. Any other answer removes nothing. Without a terminal it refuses and removes nothing, unless a program passes
+  what the user typed in it with `--typed-name TEXT` (D40): it must be exactly the name, or nothing is removed (code 2).
 - The data is deleted only if the instance folder passes the link rules of D17 and holds a marker with this slug;
   otherwise the app is removed, the folder kept, and it says why. Then only `desktop/`, `code/` and the marker are
   deleted (a link there is removed, never followed), and the folder itself if that leaves it empty. Anything else
@@ -241,6 +243,7 @@ For the setup app, and useful without it.
 ```
 ./status.sh           a short text for people
 ./status.sh --json    the same for programs
+./status.sh --sizes   also the disk space each copy's data takes (with or without --json)
 ```
 
 It changes nothing. The JSON is made with `plutil`, so that any character in a path is written correctly:
@@ -258,8 +261,10 @@ It changes nothing. The JSON is made with `plutil`, so that any character in a p
   programs don't compare versions themselves.
 - `signInChoices` are the copies `router.sh sign-in` would accept now, besides `ask` and `last`. There are none without
   the router, or if `ps` fails.
+- With `--sizes`, each copy also has `dataBytes`, measured with `du` (D46). It is left out if the folder is missing or can't
+  be measured whole. `du` lists the files and their sizes, and opens none. Without the option, nothing in it is listed.
 - If one part can't be read, it says so for that part, still gives the rest, and ends with 0.
-- It reads `Info.plist` files, `ps` and whether the data folder exists, and nothing inside a data folder.
+- It reads `Info.plist` files, `ps` and whether the data folder exists, and nothing inside a data folder, but for `--sizes`.
 
 ### Exit codes (D36)
 

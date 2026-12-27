@@ -1,0 +1,334 @@
+import AppKit
+import SetupCore
+import SwiftUI
+
+private let unofficial = "Unofficial: not made or supported by Anthropic."
+
+struct MoveView: View {
+  var body: some View {
+    ContentUnavailableView {
+      Label("Move SecundOh to Applications", systemImage: "folder")
+    } description: {
+      Text("Quit SecundOh, drag it to your Applications folder, then open it from there.")
+    } actions: {
+      Button("Quit") { NSApp.terminate(nil) }
+    }
+    .padding()
+    .frame(minWidth: 460, minHeight: 280)
+  }
+}
+
+struct CopiesView: View {
+  let model: SetupModel
+  @State private var adding = false
+  @State private var editing: Status.Copy?
+  @State private var removing: Removal?
+  @State private var openProblem: String?
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 16) {
+      list.frame(maxWidth: .infinity, maxHeight: .infinity)
+      if let report = model.report { ReportView(report: report, canChange: model.canChange) { model.dismissReport() } deleteData: {
+        removing = Removal(name: $0.name, folder: $0.folder, installed: false)
+      } }
+      HStack {
+        Text("Trial version. \(unofficial)").font(.footnote).foregroundStyle(.secondary)
+        Spacer()
+        if model.busy { ProgressView().controlSize(.small).accessibilityLabel("Working") }
+        Button("Claude Usage") { NSWorkspace.shared.open(Links.usage) }
+          .help("Opens Claude's usage page in your browser, for the account signed in there. That may not be a copy's account.")
+        Button("Add a Second Claude…") { adding = true }
+          .disabled(!model.canChange || model.status?.claude.installed != true)
+          .keyboardShortcut("n")
+      }
+    }
+    .padding(20)
+    .frame(minWidth: 520, minHeight: 440)
+    .task { await model.refresh() }
+    .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+      Task { await model.refresh() }
+    }
+    .sheet(isPresented: $adding) { AddView(model: model) }
+    .sheet(item: $editing) { EditView(model: model, copy: $0) }
+    .sheet(item: $removing) { RemoveView(model: model, removal: $0) }
+    .alert("Couldn't open it", isPresented: .isSet($openProblem)) {} message: { Text(openProblem ?? "") }
+  }
+
+  @ViewBuilder private var list: some View {
+    if let problem = model.statusProblem {
+      ContentUnavailableView {
+        Label("Couldn't check what is installed", systemImage: "exclamationmark.triangle")
+      } description: {
+        Text(problem)
+      } actions: {
+        Button("Try Again") { Task { await model.refresh() } }
+      }
+    } else if let status = model.status {
+      if !status.claude.installed {
+        Label("Claude isn't in the Applications folder. Install it to add a copy.", systemImage: "exclamationmark.triangle")
+      }
+      if status.copies.isEmpty {
+        ContentUnavailableView("No second Claude yet", systemImage: "square.on.square",
+                               description: Text("Add one for your other account. Copies made by hand aren't listed."))
+      } else {
+        List(status.copies) { copy in
+          CopyRow(copy: copy, canChange: model.canChange) { open(copy) } edit: { editing = copy } remove: {
+            removing = Removal(name: copy.name, folder: copy.data, installed: true)
+          }
+        }
+      }
+    } else {
+      ProgressView("Checking what is installed…")
+    }
+  }
+
+  // As a click in Finder does: the copy's own program decides what to do if it already runs
+  private func open(_ copy: Status.Copy) {
+    NSWorkspace.shared.openApplication(at: URL(filePath: copy.app), configuration: .init()) { _, error in
+      let problem = error?.localizedDescription
+      Task { @MainActor in
+        openProblem = problem
+        await model.refresh()
+      }
+    }
+  }
+}
+
+private struct CopyRow: View {
+  let copy: Status.Copy
+  let canChange: Bool
+  let open: () -> Void
+  let edit: () -> Void
+  let remove: () -> Void
+
+  var body: some View {
+    HStack(spacing: 12) {
+      Image(nsImage: NSWorkspace.shared.icon(forFile: copy.app)).resizable().frame(width: 40, height: 40)
+        .accessibilityHidden(true)
+      VStack(alignment: .leading) {
+        Text("Claude \(copy.name)").font(.headline)
+        Text("\(copy.stateWords) · \(copy.version.isEmpty ? "made by an earlier version" : "version \(copy.version)")")
+          .font(.callout).foregroundStyle(.secondary)
+        Text(copy.sizeWords.map { "\($0) on disk" } ?? "Disk space unknown")
+          .font(.callout).foregroundStyle(.secondary)
+      }
+      Spacer()
+      Button("Open", action: open).accessibilityLabel("Open Claude \(copy.name)")
+      Button("Edit…", action: edit).disabled(!canChange || !copy.canEdit).accessibilityLabel("Edit Claude \(copy.name)")
+        .help(copy.canEdit ? "Change its badge, color and terminal command" : "Made by a newer SecundOh: update this one first")
+      Button("Remove…", action: remove).disabled(!canChange).accessibilityLabel("Remove Claude \(copy.name)")
+    }
+    .padding(.vertical, 6)
+  }
+}
+
+private struct ReportView: View {
+  let report: Report
+  let canChange: Bool
+  let dismiss: () -> Void
+  let deleteData: (KeptData) -> Void
+
+  var body: some View {
+    GroupBox {
+      VStack(alignment: .leading, spacing: 8) {
+        HStack(alignment: .firstTextBaseline) {
+          Label(report.succeeded ? "Done" : "It didn't work",
+                systemImage: report.succeeded ? "checkmark.circle" : "exclamationmark.triangle").font(.headline)
+          Spacer()
+          Button("Dismiss", action: dismiss)
+        }
+        if report.next != .none { Text(report.next.advice(for: report.action.name)) }
+        ScrollView {
+          Text(report.message).font(.callout).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxHeight: 110)
+        if let kept = report.keptData {
+          Button("Delete Its Data…") { deleteData(kept) }.disabled(!canChange)
+        }
+      }
+      .padding(6)
+    }
+  }
+}
+
+/// A copy to remove, or one already removed whose data is still there
+private struct Removal: Identifiable {
+  let name, folder: String
+  let installed: Bool
+  var id: String { folder }
+}
+
+private struct RemoveView: View {
+  let model: SetupModel
+  let removal: Removal
+  @Environment(\.dismiss) private var dismiss
+  @State private var deleting: Bool
+  @State private var typed = ""
+
+  init(model: SetupModel, removal: Removal) {
+    self.model = model
+    self.removal = removal
+    _deleting = State(initialValue: !removal.installed)
+  }
+
+  private var delete: DeleteData? { deleting ? DeleteData(folder: removal.folder, typed: typed) : nil }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      Text(removal.installed ? "Remove Claude \(removal.name)?" : "Delete the data of Claude \(removal.name)?").font(.headline)
+      if removal.installed {
+        Text("This removes the app and its terminal command. Its data stays in \(removal.folder), unless you delete it too.")
+        Toggle("Also delete its data", isOn: $deleting)
+      }
+      if deleting {
+        Label("This deletes its chats, sign-in and settings in \(removal.folder). It can't be undone.",
+              systemImage: "exclamationmark.triangle")
+        TextField("Type \(removal.name) to confirm", text: $typed).textFieldStyle(.roundedBorder).autocorrectionDisabled()
+      }
+      HStack {
+        Spacer()
+        Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+        // Not the default button: Return must not remove anything
+        Button(!deleting ? "Remove" : removal.installed ? "Remove and Delete Data" : "Delete Data", role: .destructive) {
+          Task { await model.perform(.remove(name: removal.name, delete: delete)) }
+          dismiss()
+        }
+        .disabled(!model.canChange || delete?.confirms(removal.name) == false)
+      }
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .padding(20)
+    .frame(width: 420)
+  }
+}
+
+/// The icon as lib/icon.js draws it, for a quick look: same places and sizes, on a square of 1024
+private struct IconPreview: View {
+  let badge, color: String
+
+  var body: some View {
+    Image(nsImage: NSWorkspace.shared.icon(forFile: "/Applications/Claude.app")).resizable().frame(width: 72, height: 72)
+      .overlay(alignment: .topLeading) {
+        ZStack {
+          Circle().fill(.white).frame(width: 456 * scale, height: 456 * scale)
+          Circle().fill(Color(hex: color) ?? .gray).frame(width: 408 * scale, height: 408 * scale)
+          Text(badge.prefix(3)).font(.system(size: [0, 260, 224, 164][min(badge.count, 3)] * scale, weight: .bold))
+            .foregroundStyle(.white)
+        }
+        .position(x: 752 * scale, y: (1024 - 272) * scale)
+      }
+      .frame(width: 72, height: 72)
+      .accessibilityLabel("Icon preview")
+  }
+
+  private let scale: CGFloat = 72 / 1024
+}
+
+/// Badge and color, as the add and edit forms show them
+private struct LookFields: View {
+  @Binding var badge: String
+  @Binding var color: String
+
+  var body: some View {
+    TextField("Badge", text: $badge, prompt: Text("1 to 3 letters or digits"))
+    ColorPicker("Color", selection: Binding(get: { Color(hex: color) ?? .gray }, set: { color = $0.hex ?? color }),
+                supportsOpacity: false)
+  }
+}
+
+private struct AddView: View {
+  let model: SetupModel
+  @Environment(\.dismiss) private var dismiss
+  @State private var name = ""
+  @State private var badge = "C2"
+  @State private var color = "#009E94"
+
+  var body: some View {
+    VStack(spacing: 0) {
+      IconPreview(badge: badge, color: color).padding(.top, 16)
+      Form {
+        TextField("Name", text: $name, prompt: Text("Work"))
+        LookFields(badge: $badge, color: $color)
+        Text(model.isTaken(name) ? "You already have a Claude \(name). To change it, close this and click Edit."
+          : "The name is 1 to 30 letters and digits, and can't be changed later.")
+          .font(.footnote).foregroundStyle(model.isTaken(name) ? .primary : .secondary)
+      }
+      .formStyle(.grouped)
+    }
+    .frame(width: 400, height: 290)
+    .toolbar {
+      ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+      ToolbarItem(placement: .confirmationAction) {
+        Button("Add") {
+          Task { await model.perform(.add(name: name, badge: badge, color: color)) }
+          dismiss()
+        }
+        .disabled(name.isEmpty || badge.isEmpty || model.isTaken(name) || !model.canChange)
+      }
+    }
+  }
+}
+
+private struct EditView: View {
+  let model: SetupModel
+  let copy: Status.Copy
+  @Environment(\.dismiss) private var dismiss
+  @State private var new: CopySettings
+
+  init(model: SetupModel, copy: Status.Copy) {
+    self.model = model
+    self.copy = copy
+    _new = State(initialValue: CopySettings(of: copy))
+  }
+
+  var body: some View {
+    VStack(spacing: 0) {
+      if new.icon { IconPreview(badge: new.badge, color: new.color).padding(.top, 16) }
+      Form {
+        LabeledContent("Name", value: "Claude \(copy.name)")
+        Toggle("Icon with a badge", isOn: $new.icon)
+        if new.icon { LookFields(badge: $new.badge, color: $new.color) }
+        Toggle("Terminal command, claude-\(copy.name.lowercased())", isOn: $new.command)
+        Text(note).font(.footnote).foregroundStyle(.secondary)
+      }
+      .formStyle(.grouped)
+    }
+    .frame(width: 420, height: 374)
+    .toolbar {
+      ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+      ToolbarItem(placement: .confirmationAction) {
+        Button("Save") {
+          Task { await model.perform(.edit(copy, new)) }
+          dismiss()
+        }
+        .disabled(new == CopySettings(of: copy) || new.badge.isEmpty || !model.canChange)
+      }
+    }
+  }
+
+  private var note: String {
+    "Its data and sign-in aren't touched. A new icon restarts the Dock, which takes a second."
+      + (copy.running == .no ? "" : " Quit and reopen Claude \(copy.name) afterwards to see it.")
+  }
+}
+
+extension Color {
+  init?(hex: String) {
+    guard hex.count == 7, hex.hasPrefix("#"), let n = UInt32(hex.dropFirst(), radix: 16) else { return nil }
+    self.init(.sRGB, red: Double(n >> 16 & 255) / 255, green: Double(n >> 8 & 255) / 255, blue: Double(n & 255) / 255)
+  }
+
+  /// "#RRGGBB", as the scripts take it
+  var hex: String? {
+    guard let c = NSColor(self).usingColorSpace(.sRGB) else { return nil }
+    let parts = [c.redComponent, c.greenComponent, c.blueComponent].map { Int((min(max($0, 0), 1) * 255).rounded()) }
+    return String(format: "#%02X%02X%02X", parts[0], parts[1], parts[2])
+  }
+}
+
+private extension Binding where Value == Bool {
+  /// True while the value is there; setting it to false clears the value
+  static func isSet<T: Sendable>(_ value: Binding<T?>) -> Binding<Bool> {
+    Binding(get: { value.wrappedValue != nil }, set: { if !$0 { value.wrappedValue = nil } })
+  }
+}

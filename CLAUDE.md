@@ -1,4 +1,4 @@
-# Secundau (formerly second-claude-launcher)
+# SecundOh (formerly second-claude-launcher)
 
 zsh scripts that make a macOS app running a second copy of the Claude desktop app with its own account, data and
 Dock icon. For people with two Claude accounts on one Mac.
@@ -6,17 +6,17 @@ Dock icon. For people with two Claude accounts on one Mac.
 - `docs/design.md` is the source of truth for behavior. Read the relevant section before changing code.
 - `docs/build-plan.md` lists the phases in order. Work on the current phase only, and tick boxes as items pass.
 - `docs/test-plan.md` lists every test ID.
-- `docs/app-design.md` and `docs/app-test-plan.md`: the setup app, approved and not built yet.
+- `docs/app-design.md` and `docs/app-test-plan.md`: the setup app, approved; its unsigned trial is phase 9.
 
 ## Firm constraints
 
 Decided by the owner. Ask before trading one away.
 
-- zsh and tools that ship with macOS only. No Homebrew, no other runtime dependency. The setup app (D33, not built yet)
+- zsh and tools that ship with macOS only. No Homebrew, no other runtime dependency. The setup app (D33, in `app/`)
   is Swift, with no third-party library.
 - Never copy, edit or re-sign `Claude.app`. Never commit Claude's icon or screenshots showing accounts or chats.
 - Never read or print tokens, Cookies, `config.json` or `.claude.json` from any Claude data folder.
-- Install and uninstall never touch the data unless `--delete-data` is given and confirmed.
+- Install and uninstall never touch the data unless `--delete-data` is given and confirmed by typing the name.
 - Install refuses to overwrite an app it didn't create.
 - No personal data in the repository: no real names, usernames, hostnames, accounts, company names or bundle IDs
   containing them, in code, docs, tests or commit messages. Examples use "Work". Approved exception: the repository's
@@ -28,6 +28,8 @@ Decided by the owner. Ask before trading one away.
 ```bash
 zsh tests/run.zsh          # all tests, plan-ID check, zsh -n on every script
 zsh tests/run.zsh L2       # tests whose ID starts with L2
+zsh app/test.zsh           # tests of the setup app (needs Xcode)
+zsh app/build.zsh          # builds and checks app/.build/SecundOh.app from the last commit, for this Mac only
 ```
 
 ## Layout
@@ -47,6 +49,7 @@ lib/icon.js      draws the badged icon (JavaScript for Automation)
 lib/router.applescript, route.applescript   the router's applet, and its choice of a copy
 lib/sessions.applescript                    whether a copy has a session, by file name only
 lib/router.js, copies.zsh                   what the router asks macOS; its list of running copies
+app/             the setup app: SetupCore runs the scripts and decides, SetupApp is the window
 tests/           run.zsh, stand-ins for Claude, ps, osascript, lsregister, killall, launchctl and mv; answer.exp types answers
 ```
 

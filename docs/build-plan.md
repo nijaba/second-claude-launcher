@@ -64,8 +64,8 @@ Work on one phase at a time; tick items as they pass.
 - [x] Release 0.5.0 (asked first)
 
 ## Phase 9: unsigned trial of the setup app
-- [ ] A bare window that lists, makes and removes a copy; tests first
-- [ ] Checks H1 to H4 of `app-test-plan.md`
+- [x] A bare window that lists, makes and removes a copy; tests first
+- [x] Checks H1 to H4 of `app-test-plan.md`
 - [ ] The owner decides whether to go on
 
 ## Phase 10: signed trial (about $99 a year)
@@ -77,6 +77,10 @@ Work on one phase at a time; tick items as they pass.
 - [ ] Checks H5 to H8, on a Mac or user account that never had the project
 
 ## Phase 11: every screen
+- [x] Add refuses the name of a copy that is there (A21)
+- [x] Edit a copy's badge, color, icon and terminal command (A12)
+- [x] SecundOh's own icon
+- [x] Disk space of each copy, and a button to Claude's usage page (A22, A23)
 - [ ] The A tests, the build checks, then H9 to H14
 
 ## Phase 12: publish (each step asked first)

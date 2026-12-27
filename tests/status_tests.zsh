@@ -400,6 +400,32 @@ test_I24_no_path_check() {
   expect_eq "$(<"$(COMMAND work)")" mine
 }
 
+test_S14_sizes_are_given_when_asked() {
+  install_app --no-icon Work >/dev/null 2>&1
+  local d="$HOME/.claude-instances/work"
+  /usr/bin/head -c 3000000 /dev/urandom > "$d/desktop/big"
+  expect read_status
+  [[ "$(json_keys copies.0)" != *dataBytes* ]] || fail_test "the size was given unasked"
+  expect_not contains <(status 2>/dev/null) "MB"
+
+  sizes() { status --json --sizes > "$T/status.json" 2>/dev/null }
+  expect sizes
+  local n=$(json copies.0.dataBytes)
+  (( n >= 3000000 && n < 3300000 )) || fail_test "size: $n"
+  [[ "$(status --sizes 2>/dev/null)" == *"$d (3."<0-9>" MB)"* ]] || fail_test "not in the text: $(status --sizes 2>/dev/null)"
+
+  # only partly readable: a smaller number would be wrong
+  mkdir "$d/code/closed"; chmod 000 "$d/code/closed"
+  local ok=0; sizes || ok=1
+  [[ "$(json_keys copies.0)" != *dataBytes* ]] || ok=2
+  chmod 755 "$d/code/closed"
+  expect_eq $ok 0
+
+  rm -rf -- "$d"
+  expect sizes
+  [[ "$(json_keys copies.0)" != *dataBytes* ]] || fail_test "a missing folder has a size"
+}
+
 test_U8_no_option_replaces_the_typed_name() {
   install_app --no-icon Work >/dev/null 2>&1
   local d="$HOME/.claude-instances/work"
@@ -410,6 +436,45 @@ test_U8_no_option_replaces_the_typed_name() {
     expect test -d "$d/desktop"
     expect test -e "$(app_of Work)"
   done
+}
+
+test_U9_a_program_can_pass_the_typed_name() {
+  install_app --no-icon Work >/dev/null 2>&1
+  local d="$HOME/.claude-instances/work" typed code
+  for typed in work "Work " Wor "" --delete-data '*' "W*"; do
+    code=0; uninstall_app --delete-data --typed-name "$typed" -- Work >/dev/null 2>&1 </dev/null || code=$?
+    [[ $code == 2 ]] || fail_test "'$typed' gave $code"
+    expect test -d "$d/desktop"
+    expect test -e "$(app_of Work)"
+  done
+  # only with --delete-data
+  code=0; uninstall_app --typed-name Work Work >/dev/null 2>&1 </dev/null || code=$?
+  [[ $code == 2 ]] || fail_test "without --delete-data it gave $code"
+  expect test -e "$(app_of Work)"
+
+  # as if typed: the app and its data go, or the data alone once the app is gone
+  uninstall_app --delete-data --data "$d" --typed-name Work -- Work >/dev/null </dev/null
+  expect_not test -e "$(app_of Work)"
+  expect_not test -e "$d"
+  install_app --no-icon Work >/dev/null 2>&1
+  uninstall_app Work >/dev/null 2>&1
+  uninstall_app --delete-data --data "$d" --typed-name Work -- Work >/dev/null </dev/null
+  expect_not test -e "$d"
+
+  # a folder that isn't ours is still kept
+  mkdir -p "$HOME/.claude-instances/beta/desktop"
+  expect_not uninstall_app --delete-data --typed-name Beta -- Beta >/dev/null 2>&1 </dev/null
+  expect test -d "$HOME/.claude-instances/beta/desktop"
+}
+
+test_U9_a_running_copy_is_still_kept() {
+  install_app --no-icon Work >/dev/null 2>&1
+  local d="$HOME/.claude-instances/work" code=0
+  add_proc 4242 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$d/desktop"
+  uninstall_app --delete-data --typed-name Work -- Work >/dev/null 2>&1 </dev/null || code=$?
+  [[ $code == 10 ]] || fail_test "it gave $code"
+  expect test -d "$d/desktop"
+  expect test -e "$(app_of Work)"
 }
 
 test_R19_the_downloaded_flag_is_not_passed_on() {
