@@ -21,6 +21,7 @@ struct MoveView: View {
 struct CopiesView: View {
   let model: SetupModel
   @State private var adding = false
+  @State private var editing: Status.Copy?
   @State private var removing: Removal?
   @State private var openProblem: String?
 
@@ -46,6 +47,7 @@ struct CopiesView: View {
       Task { await model.refresh() }
     }
     .sheet(isPresented: $adding) { AddView(model: model) }
+    .sheet(item: $editing) { EditView(model: model, copy: $0) }
     .sheet(item: $removing) { RemoveView(model: model, removal: $0) }
     .alert("Couldn't open it", isPresented: .isSet($openProblem)) {} message: { Text(openProblem ?? "") }
   }
@@ -68,7 +70,7 @@ struct CopiesView: View {
                                description: Text("Add one for your other account. Copies made by hand aren't listed."))
       } else {
         List(status.copies) { copy in
-          CopyRow(copy: copy, canChange: model.canChange) { open(copy) } remove: {
+          CopyRow(copy: copy, canChange: model.canChange) { open(copy) } edit: { editing = copy } remove: {
             removing = Removal(name: copy.name, folder: copy.data, installed: true)
           }
         }
@@ -94,6 +96,7 @@ private struct CopyRow: View {
   let copy: Status.Copy
   let canChange: Bool
   let open: () -> Void
+  let edit: () -> Void
   let remove: () -> Void
 
   var body: some View {
@@ -107,6 +110,8 @@ private struct CopyRow: View {
       }
       Spacer()
       Button("Open", action: open).accessibilityLabel("Open Claude \(copy.name)")
+      Button("Edit…", action: edit).disabled(!canChange || !copy.canEdit).accessibilityLabel("Edit Claude \(copy.name)")
+        .help(copy.canEdit ? "Change its badge, color and terminal command" : "Made by a newer Secundau: update this one first")
       Button("Remove…", action: remove).disabled(!canChange).accessibilityLabel("Remove Claude \(copy.name)")
     }
     .padding(.vertical, 6)
@@ -193,6 +198,40 @@ private struct RemoveView: View {
   }
 }
 
+/// The icon as lib/icon.js draws it, for a quick look: same places and sizes, on a square of 1024
+private struct IconPreview: View {
+  let badge, color: String
+
+  var body: some View {
+    Image(nsImage: NSWorkspace.shared.icon(forFile: "/Applications/Claude.app")).resizable().frame(width: 96, height: 96)
+      .overlay(alignment: .topLeading) {
+        ZStack {
+          Circle().fill(.white).frame(width: 456 * scale, height: 456 * scale)
+          Circle().fill(Color(hex: color) ?? .gray).frame(width: 408 * scale, height: 408 * scale)
+          Text(badge.prefix(3)).font(.system(size: [0, 260, 224, 164][min(badge.count, 3)] * scale, weight: .bold))
+            .foregroundStyle(.white)
+        }
+        .position(x: 752 * scale, y: (1024 - 272) * scale)
+      }
+      .frame(width: 96, height: 96)
+      .accessibilityLabel("Icon preview")
+  }
+
+  private let scale: CGFloat = 96 / 1024
+}
+
+/// Badge and color, as the add and edit forms show them
+private struct LookFields: View {
+  @Binding var badge: String
+  @Binding var color: String
+
+  var body: some View {
+    TextField("Badge", text: $badge, prompt: Text("1 to 3 letters or digits"))
+    ColorPicker("Color", selection: Binding(get: { Color(hex: color) ?? .gray }, set: { color = $0.hex ?? color }),
+                supportsOpacity: false)
+  }
+}
+
 private struct AddView: View {
   let model: SetupModel
   @Environment(\.dismiss) private var dismiss
@@ -201,15 +240,18 @@ private struct AddView: View {
   @State private var color = "#009E94"
 
   var body: some View {
-    Form {
-      TextField("Name", text: $name, prompt: Text("Work"))
-      TextField("Badge", text: $badge)
-      TextField("Color", text: $color)
-      Text("The name is 1 to 30 letters and digits, and can't be changed later. The badge has 1 to 3.")
-        .font(.footnote).foregroundStyle(.secondary)
+    VStack(spacing: 0) {
+      IconPreview(badge: badge, color: color).padding(.top, 16)
+      Form {
+        TextField("Name", text: $name, prompt: Text("Work"))
+        LookFields(badge: $badge, color: $color)
+        Text(model.isTaken(name) ? "You already have a Claude \(name). To change it, close this and click Edit."
+          : "The name is 1 to 30 letters and digits, and can't be changed later.")
+          .font(.footnote).foregroundStyle(model.isTaken(name) ? .primary : .secondary)
+      }
+      .formStyle(.grouped)
     }
-    .formStyle(.grouped)
-    .frame(width: 400, height: 220)
+    .frame(width: 400, height: 330)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
       ToolbarItem(placement: .confirmationAction) {
@@ -217,9 +259,66 @@ private struct AddView: View {
           Task { await model.perform(.add(name: name, badge: badge, color: color)) }
           dismiss()
         }
-        .disabled(name.isEmpty || !model.canChange)
+        .disabled(name.isEmpty || badge.isEmpty || model.isTaken(name) || !model.canChange)
       }
     }
+  }
+}
+
+private struct EditView: View {
+  let model: SetupModel
+  let copy: Status.Copy
+  @Environment(\.dismiss) private var dismiss
+  @State private var new: CopySettings
+
+  init(model: SetupModel, copy: Status.Copy) {
+    self.model = model
+    self.copy = copy
+    _new = State(initialValue: CopySettings(of: copy))
+  }
+
+  var body: some View {
+    VStack(spacing: 0) {
+      if new.icon { IconPreview(badge: new.badge, color: new.color).padding(.top, 16) }
+      Form {
+        LabeledContent("Name", value: "Claude \(copy.name)")
+        Toggle("Icon with a badge", isOn: $new.icon)
+        if new.icon { LookFields(badge: $new.badge, color: $new.color) }
+        Toggle("Terminal command, claude-\(copy.name.lowercased())", isOn: $new.command)
+        Text(note).font(.footnote).foregroundStyle(.secondary)
+      }
+      .formStyle(.grouped)
+    }
+    .frame(width: 420, height: 430)
+    .toolbar {
+      ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+      ToolbarItem(placement: .confirmationAction) {
+        Button("Save") {
+          Task { await model.perform(.edit(copy, new)) }
+          dismiss()
+        }
+        .disabled(new == CopySettings(of: copy) || new.badge.isEmpty || !model.canChange)
+      }
+    }
+  }
+
+  private var note: String {
+    "Its data and sign-in aren't touched. A new icon restarts the Dock, which takes a second."
+      + (copy.running == .no ? "" : " Quit and reopen Claude \(copy.name) afterwards to see it.")
+  }
+}
+
+extension Color {
+  init?(hex: String) {
+    guard hex.count == 7, hex.hasPrefix("#"), let n = UInt32(hex.dropFirst(), radix: 16) else { return nil }
+    self.init(.sRGB, red: Double(n >> 16 & 255) / 255, green: Double(n >> 8 & 255) / 255, blue: Double(n & 255) / 255)
+  }
+
+  /// "#RRGGBB", as the scripts take it
+  var hex: String? {
+    guard let c = NSColor(self).usingColorSpace(.sRGB) else { return nil }
+    let parts = [c.redComponent, c.greenComponent, c.blueComponent].map { Int((min(max($0, 0), 1) * 255).rounded()) }
+    return String(format: "#%02X%02X%02X", parts[0], parts[1], parts[2])
   }
 }
 

@@ -16,6 +16,8 @@ public struct Status: Decodable, Equatable, Sendable {
     public let update: Update
     public let running: Running
     public var id: String { app }
+    /// Not when a newer Secundau made it: installing again would put an older version over it
+    public var canEdit: Bool { update != .newer }
 
     public var stateWords: String {
       switch running {
@@ -42,6 +44,9 @@ public struct Status: Decodable, Equatable, Sendable {
   public let claude: Claude
   public let copies: [Copy]
   public let router: Router
+
+  /// Whether a listed copy has that name, whatever its case: macOS and the scripts ignore it
+  public func isTaken(_ name: String) -> Bool { copies.contains { $0.name.lowercased() == name.lowercased() } }
 
   public struct UnknownFormat: Error {}
 

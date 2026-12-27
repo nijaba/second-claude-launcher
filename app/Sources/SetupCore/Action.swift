@@ -3,11 +3,13 @@ import Foundation
 /// A change the user can ask for. Each is one run of one script, which checks everything again itself (D34).
 public enum Action: Equatable, Sendable {
   case add(name: String, badge: String, color: String)
+  case edit(Status.Copy, CopySettings)
   case remove(name: String, delete: DeleteData? = nil)
 
   public var name: String {
     switch self {
     case .add(let name, _, _), .remove(let name, _): name
+    case .edit(let copy, _): copy.name
     }
   }
 
@@ -17,6 +19,8 @@ public enum Action: Equatable, Sendable {
     case .add(let name, let badge, let color):
       // The app doesn't know the PATH of the user's Terminal
       ScriptCall("install.sh", ["--no-path-check", "--badge", badge, "--color", color, "--", name])
+    case .edit(let copy, let new):
+      ScriptCall("install.sh", ["--no-path-check"] + new.options(changedFrom: CopySettings(of: copy)) + ["--", copy.name])
     case .remove(let name, nil):
       ScriptCall("uninstall.sh", ["--", name])
     case .remove(let name, let delete?):
@@ -25,9 +29,42 @@ public enum Action: Equatable, Sendable {
     }
   }
 
-  /// False for a deletion whose name wasn't typed exactly: it is never started
-  var isConfirmed: Bool {
-    if case .remove(let name, let delete?) = self { delete.confirms(name) } else { true }
+  /// False for what is never started: a deletion whose name wasn't typed exactly, adding a name that is taken (that
+  /// would change the copy that has it), and an edit that changes nothing
+  func canStart(with status: Status) -> Bool {
+    switch self {
+    case .add(let name, _, _): !status.isTaken(name)
+    case .edit(let copy, let new): copy.canEdit && new != CopySettings(of: copy)
+    case .remove(_, nil): true
+    case .remove(let name, let delete?): delete.confirms(name)
+    }
+  }
+}
+
+/// What can be changed once a copy is made. Its name can't: it names the app and its folder.
+public struct CopySettings: Equatable, Sendable {
+  public var badge, color: String
+  public var icon, command: Bool
+
+  public init(badge: String, color: String, icon: Bool, command: Bool) {
+    self.badge = badge
+    self.color = color
+    self.icon = icon
+    self.command = command
+  }
+
+  public init(of copy: Status.Copy) {
+    self.init(badge: copy.badge, color: copy.color, icon: copy.icon, command: copy.command)
+  }
+
+  // install.sh keeps what isn't given (D14)
+  func options(changedFrom old: CopySettings) -> [String] {
+    var options: [String] = []
+    if badge != old.badge { options += ["--badge", badge] }
+    if color != old.color { options += ["--color", color] }
+    if icon != old.icon { options.append(icon ? "--icon" : "--no-icon") }
+    if command != old.command { options.append(command ? "--command" : "--no-command") }
+    return options
   }
 }
 

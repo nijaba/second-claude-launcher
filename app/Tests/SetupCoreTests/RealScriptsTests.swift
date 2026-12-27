@@ -4,10 +4,9 @@ import Testing
 
 // The repository's own scripts, with the stand-in tools of tests/helpers.zsh and a temporary home folder
 
-@MainActor @Test func A20_add_and_remove_with_the_real_scripts() async throws {
+@MainActor private func modelWithRealScripts(_ box: Sandbox) throws -> SetupModel {
   let repository = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent()
-  let box = try Sandbox()
   let make = Process()
   make.executableURL = URL(filePath: "/bin/zsh")
   make.arguments = ["-fc", "T=$1; source $2/tests/helpers.zsh; setup_env", "_", box.folder.path, repository.path]
@@ -22,7 +21,12 @@ import Testing
   // Only tests can add to the environment: the app has no way to
   var environment = box.environment
   environment["SCL_TEST_TOOLS"] = box.folder.appending(path: "tools").path
-  let m = SetupModel(runner: ScriptRunner(scripts: repository, environment: environment))
+  return SetupModel(runner: ScriptRunner(scripts: repository, environment: environment))
+}
+
+@MainActor @Test func A20_add_and_remove_with_the_real_scripts() async throws {
+  let box = try Sandbox()
+  let m = try modelWithRealScripts(box)
   await m.refresh()
   #expect(m.statusProblem == nil && m.status?.copies.isEmpty == true)
 
@@ -50,4 +54,34 @@ import Testing
   let play = try #require(m.status?.copies.first)
   await m.perform(.remove(name: "Play", delete: DeleteData(folder: play.data, typed: "Play")))
   #expect(m.report?.succeeded == true && m.status?.copies.isEmpty == true && !box.exists("home/.claude-instances/play"))
+}
+
+@MainActor @Test func A12_an_edit_with_the_real_scripts_keeps_the_rest() async throws {
+  let box = try Sandbox()
+  let m = try modelWithRealScripts(box)
+  await m.refresh()
+  await m.perform(.add(name: "Work", badge: "W", color: "#112233"))
+  try box.write("my chats", to: "home/.claude-instances/work/desktop/keep.txt")
+  let icon = box.home.appending(path: "Applications/Claude Work.app/Contents/Resources/AppIcon.icns")
+  let before = try Data(contentsOf: icon)
+
+  var copy = try #require(m.status?.copies.first)
+  var new = CopySettings(of: copy)
+  new.badge = "Z9"
+  await m.perform(.edit(copy, new))
+  #expect(m.report?.succeeded == true, "\(m.report?.message ?? "")")
+  copy = try #require(m.status?.copies.first)
+  #expect(CopySettings(of: copy) == CopySettings(badge: "Z9", color: "#112233", icon: true, command: true))
+  #expect(try Data(contentsOf: icon) != before)
+
+  new.command = false
+  await m.perform(.edit(copy, new))
+  copy = try #require(m.status?.copies.first)
+  #expect(CopySettings(of: copy) == new && !box.exists("home/.local/bin/claude-work"))
+
+  // a wrong value changes nothing
+  new.color = "red"
+  await m.perform(.edit(copy, new))
+  #expect(m.report?.next == .fixInput && m.status?.copies.first == copy)
+  #expect(box.read("home/.claude-instances/work/desktop/keep.txt") == "my chats")
 }

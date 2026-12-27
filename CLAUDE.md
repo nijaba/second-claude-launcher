@@ -29,7 +29,7 @@ Decided by the owner. Ask before trading one away.
 zsh tests/run.zsh          # all tests, plan-ID check, zsh -n on every script
 zsh tests/run.zsh L2       # tests whose ID starts with L2
 zsh app/test.zsh           # tests of the setup app (needs Xcode)
-zsh app/build.zsh          # builds and checks app/dist/Secundau.app from the last commit, for this Mac only
+zsh app/build.zsh          # builds and checks app/.build/Secundau.app from the last commit, for this Mac only
 ```
 
 ## Layout

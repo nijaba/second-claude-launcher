@@ -189,3 +189,60 @@ import Testing
   // it ran the script once, and nothing else but the status
   #expect(box.calls == ["status", "uninstall", "status"])
 }
+
+@Test func A12_edit_sends_only_what_changed() throws {
+  let copy = try Status(json: Data(Sample.status(copies: [Sample.copy()]).utf8)).copies[0]
+  let now = CopySettings(of: copy)
+  #expect(now == CopySettings(badge: "C2", color: "#009E94", icon: true, command: true))
+  func arguments(_ change: (inout CopySettings) -> Void) -> [String] {
+    var new = now
+    change(&new)
+    return Action.edit(copy, new).call.arguments
+  }
+  #expect(Action.edit(copy, now).call.script == "install.sh")
+  #expect(arguments { $0.badge = "W" } == ["--no-path-check", "--badge", "W", "--", "Work"])
+  #expect(arguments { $0.color = "#112233" } == ["--no-path-check", "--color", "#112233", "--", "Work"])
+  #expect(arguments { $0.icon = false } == ["--no-path-check", "--no-icon", "--", "Work"])
+  #expect(arguments { $0.command = false } == ["--no-path-check", "--no-command", "--", "Work"])
+  #expect(arguments { $0 = CopySettings(badge: "--x", color: "$(id)", icon: false, command: false) }
+    == ["--no-path-check", "--badge", "--x", "--color", "$(id)", "--no-icon", "--no-command", "--", "Work"])
+}
+
+@Test func A12_what_was_off_can_be_turned_on() throws {
+  let json = Sample.copy().replacingOccurrences(of: "\"icon\":true,\"command\":true", with: "\"icon\":false,\"command\":false")
+  let copy = try Status(json: Data(Sample.status(copies: [json]).utf8)).copies[0]
+  let on = CopySettings(badge: "C2", color: "#009E94", icon: true, command: true)
+  #expect(Action.edit(copy, on).call.arguments == ["--no-path-check", "--icon", "--command", "--", "Work"])
+}
+
+@MainActor @Test func A12_nothing_changed_runs_nothing_nor_a_copy_from_a_newer_version() async throws {
+  let box = try Sandbox()
+  try box.standInStatus(Sample.status(copies: [Sample.copy(), Sample.copy("Play", update: "newer")]))
+  try box.script("install.sh", "print -r -- install >> '\(box.folder.path)/calls'")
+  let m = model(box)
+  await m.refresh()
+  let copies = try #require(m.status?.copies)
+  #expect(copies[0].canEdit && !copies[1].canEdit)
+  var new = CopySettings(of: copies[0])
+  #expect(await m.perform(.edit(copies[0], new)) == false)
+  new.badge = "W"
+  // installing would put an older version over it
+  #expect(await m.perform(.edit(copies[1], new)) == false)
+  #expect(box.calls == ["status"])
+  #expect(await m.perform(.edit(copies[0], new)))
+  #expect(box.calls == ["status", "install", "status"])
+}
+
+@MainActor @Test func A21_add_refuses_a_name_that_is_listed() async throws {
+  let box = try Sandbox()
+  try box.standInStatus(Sample.status(copies: [Sample.copy()]))
+  try box.script("install.sh", "print -r -- install >> '\(box.folder.path)/calls'")
+  let m = model(box)
+  await m.refresh()
+  for name in ["Work", "work", "WORK"] {
+    #expect(m.isTaken(name))
+    #expect(await m.perform(.add(name: name, badge: "W", color: "#112233")) == false)
+  }
+  #expect(!m.isTaken("Work2") && !m.isTaken(""))
+  #expect(box.calls == ["status"])
+}

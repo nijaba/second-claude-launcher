@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds app/dist/Secundau.app from the last commit, and checks it (docs/app-test-plan.md, "The build"). Needs Xcode.
+# Builds app/.build/Secundau.app from the last commit, and checks it (docs/app-test-plan.md, "The build"). Needs Xcode.
 #   app/build.zsh              tests, builds and checks
 #   app/build.zsh --check APP  only checks an app that is already built
 # It is signed for this Mac only: signing for other Macs comes with phase 10.
@@ -8,7 +8,7 @@ setopt pipe_fail extended_glob null_glob
 
 root=${0:A:h:h}
 here=$root/app
-app=$here/dist/Secundau.app
+app=$here/.build/Secundau.app
 scripts=(install.sh uninstall.sh router.sh status.sh update.sh preview.sh launcher.zsh VERSION lib)
 
 die() { print -ru2 -- "build: $1"; exit 1 }
@@ -40,8 +40,8 @@ check_app() {
   git -C "$root" archive HEAD -- $scripts | tar -x -C "$want" || problem B2 "couldn't read the last commit"
   diff -r "$want" "$a/Contents/Resources/scripts" >&2 || problem B2 "the scripts differ from the last commit"
   version=$(<"$want/VERSION")
-  # B4, B5: nothing but these files, so no icon and no library
-  expected=(Info.plist MacOS/Secundau _CodeSignature/CodeResources Resources/scripts/${^${(@)$(print -rl -- $want/**/*(.D))#$want/}})
+  # B4, B5: nothing but these files, so no library, and no icon but the one app/icon.js draws
+  expected=(Info.plist MacOS/Secundau Resources/AppIcon.icns _CodeSignature/CodeResources Resources/scripts/${^${(@)$(print -rl -- $want/**/*(.D))#$want/}})
   rm -rf -- "$want"
   found=(${(@)$(print -rl -- $a/**/*(.D,@D))#$a/Contents/})
   words=(${found:|expected}); (( ! ${#words} )) || problem B4 "unexpected files: $words"
@@ -115,6 +115,14 @@ mkdir -p "$new/Contents/MacOS" "$new/Contents/Resources/scripts" || exit 1
 xcrun lipo -create $built -output "$new/Contents/MacOS/Secundau" && xcrun strip -Sx "$new/Contents/MacOS/Secundau" 2>/dev/null ||
   die "couldn't join the two builds."
 git -C "$root" archive HEAD -- $scripts | tar -x -C "$new/Contents/Resources/scripts" || die "couldn't copy the scripts."
+icons=$logs/AppIcon.iconset
+mkdir "$icons" && /usr/bin/osascript -l JavaScript "$here/icon.js" "$logs/icon.png" > /dev/null || die "couldn't draw the icon."
+for s in 16 32 128 256 512; do
+  /usr/bin/sips -z $s $s "$logs/icon.png" --out "$icons/icon_${s}x$s.png" > /dev/null &&
+    /usr/bin/sips -z $((s * 2)) $((s * 2)) "$logs/icon.png" --out "$icons/icon_${s}x$s@2x.png" > /dev/null ||
+    die "couldn't size the icon."
+done
+/usr/bin/iconutil -c icns "$icons" -o "$new/Contents/Resources/AppIcon.icns" || die "couldn't make the icon."
 cat > "$new/Contents/Info.plist" <<END
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -122,6 +130,7 @@ cat > "$new/Contents/Info.plist" <<END
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleExecutable</key><string>Secundau</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleIdentifier</key><string>io.github.nijaba.secundau</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleName</key><string>Secundau</string>
@@ -139,5 +148,5 @@ END
 print -r -- "Checking…"
 check_app "$new" || die "the app failed its checks, and wasn't kept."
 rm -rf -- "$app"
-mkdir -p "$here/dist" && mv "$new" "$app" || die "couldn't move it to app/dist."
+mv "$new" "$app" || die "couldn't move it to app/.build."
 print -r -- "Made $app (version $version, for this Mac only)."

@@ -77,7 +77,9 @@ Work on one phase at a time; tick items as they pass.
 - [ ] Checks H5 to H8, on a Mac or user account that never had the project
 
 ## Phase 11: every screen
-- [ ] Add refuses the name of a copy that is there (A21): in the trial, it silently updates it
+- [x] Add refuses the name of a copy that is there (A21)
+- [x] Edit a copy's badge, color, icon and terminal command (A12)
+- [x] Secundau's own icon
 - [ ] The A tests, the build checks, then H9 to H14
 
 ## Phase 12: publish (each step asked first)

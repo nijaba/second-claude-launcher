@@ -16,6 +16,7 @@ import Observation
   public init(runner: ScriptRunner) { self.runner = runner }
 
   public var canChange: Bool { status != nil && !busy }
+  public func isTaken(_ name: String) -> Bool { status?.isTaken(name) ?? false }
 
   /// Reads the state again. During a change it does nothing: the change ends with that.
   public func refresh() async {
@@ -24,8 +25,8 @@ import Observation
 
   /// Runs one change, then reads the state again. False if it couldn't start.
   @discardableResult public func perform(_ action: Action) async -> Bool {
-    guard canChange, action.isConfirmed else { return false }
-    let folder = status?.copies.first { $0.name == action.name }?.data
+    guard canChange, let now = status, action.canStart(with: now) else { return false }
+    let folder = now.copies.first { $0.name == action.name }?.data
     busy = true
     report = nil
     do {
