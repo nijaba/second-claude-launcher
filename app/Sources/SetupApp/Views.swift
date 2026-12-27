@@ -322,13 +322,13 @@ private struct AddView: View {
               }
             }
             Text("It must be inside your home folder, and can't be changed here later. Avoid Documents and Desktop, which may sync to iCloud.")
-              .font(.footnote).foregroundStyle(.secondary)
+              .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
           }
         }
       }
       .formStyle(.grouped)
     }
-    .frame(width: 440, height: showsMore ? 500 : 350)
+    .frame(width: 440, height: showsMore ? 450 : 350)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
       ToolbarItem(placement: .confirmationAction) {

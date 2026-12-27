@@ -6,7 +6,7 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 
 ### Added
 - The SecundOh app lists your Claudes, and adds, opens, edits and removes the second ones. There is no download yet:
-  `app/build.zsh --install` builds it on your Mac, with Xcode.
+  `app/build.zsh --install` builds it on your Mac, with Xcode. When adding one, you can choose its data folder.
 - `status.sh` also says whether the main Claude is running, and `status.sh --sizes` how much disk space each one's data
   takes.
 - `open-main.sh` opens the main Claude, or brings it forward, even while copies run.

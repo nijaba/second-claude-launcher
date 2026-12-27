@@ -33,11 +33,14 @@ Don't want Xcode? The [command line](docs/advanced.md) does everything the app d
 
 ## Add a second Claude
 
-<img src="docs/images/add.png" width="400" alt="The form to add a second Claude: a preview of its icon, then its name, badge and color.">
+<img src="docs/images/add.png" width="400" alt="The form to add a second Claude: a preview of its icon, its name, badge and color, and More options.">
 
 1. Click **Add a Second Claude…**
 2. Type a name, such as `Work`. It can't be changed later.
 3. Choose the badge and color that tell its icon apart, then click **Add**.
+
+Under **More options**, you can turn off the badged icon or the [terminal command](docs/advanced.md#terminal-command), and
+choose where its data goes. If that folder already has files, SecundOh asks first, and never deletes it.
 
 For a third account or more, do the same again with another name.
 
@@ -91,8 +94,8 @@ from SecundOh. *(Not tested.)*
   [link router](docs/advanced.md#link-router) sends links to the one you used last.
 - **"Quit Claude Work yourself, then try again."** SecundOh never quits a Claude for you, and doesn't remove one that is
   running.
-- **"Its folder already has files."** SecundOh found files that it didn't put there. Choose another name, or
-  [confirm the folder](docs/advanced.md#options) from the command line.
+- **"Use a folder that already has files?"** SecundOh found files that it didn't put there. If you don't know them, click
+  **Cancel** and choose another name or folder.
 - **A second Claude isn't in the list.** SecundOh only lists those it made.
 - Anything else: [open an issue](https://github.com/nijaba/secundoh/issues). Leave out sign-in links and screenshots of
   your chats.
