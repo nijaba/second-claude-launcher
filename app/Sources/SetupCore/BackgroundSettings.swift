@@ -8,10 +8,10 @@ public struct BackgroundSettings: Equatable, Sendable {
     home + "/Library/LaunchAgents/local.second-claude-launcher.secundoh-background.plist"
   }
 
-  public private(set) var borders = false, links = false, notifications = false
+  public private(set) var borders = false, links = false, notifications = false, shortcuts = false
   /// ask, last, or the name of the copy that gets sign-in links (D31)
   public private(set) var signIn = "ask"
-  public var anything: Bool { borders || links || notifications }
+  public var anything: Bool { borders || links || notifications || shortcuts }
 
   /// With no login item, or one that isn't ours, nothing is on
   public init(loginItem data: Data?) {
@@ -21,6 +21,7 @@ public struct BackgroundSettings: Equatable, Sendable {
     borders = on.contains("borders")
     links = on.contains("links")
     notifications = on.contains("reminder")
+    shortcuts = on.contains("shortcuts")
     if let setting = on.first(where: { $0.hasPrefix("sign-in=") }) { signIn = String(setting.dropFirst("sign-in=".count)) }
   }
 }

@@ -70,7 +70,7 @@ From then on, use all your Claudes at the same time.
 
 ## Let SecundOh help in the background
 
-Three switches at the bottom of the window, all off at first. While the sign-in steps are shown, they're at the end of
+Four switches at the bottom of the window, all off at first. While the sign-in steps are shown, they're at the end of
 the list instead.
 
 - **Colored borders** tell the windows apart: each second Claude's get a border in its badge color and a label with its
@@ -78,12 +78,14 @@ the list instead.
 - **Send links to the right Claude.** Some links open in the Claude app, such as those that finish a sign-in. To macOS
   all your Claudes are the same app, so they can open in the wrong one. SecundOh sends them on, and asks you which
   Claude a sign-in link is for. [What it can and can't tell](docs/advanced.md#link-router).
+- **Shortcuts:** Ctrl+Option+Cmd+1 goes to your main Claude, and the same with 2, 3 and so on to the others, in the order
+  of the list. One that isn't running opens.
 - **Notifications** say when a Claude must be reopened after an update, when a second Claude needs an update, or when
   another app took Claude's links. macOS asks you to allow them.
 
 While one of them is on, SecundOh starts when you log in and keeps running, with no window or Dock icon. macOS may say
 that a background item was added. Closing the window or quitting SecundOh then only hides it. To get the window back,
-open SecundOh again: press Cmd+Space and type its name. To stop it, turn all three off.
+open SecundOh again: press Cmd+Space and type its name. To stop it, turn all four off.
 
 ## Every day
 

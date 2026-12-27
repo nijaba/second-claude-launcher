@@ -112,6 +112,9 @@ public struct Status: Decodable, Equatable, Sendable {
   let reminder: Bool?
   /// The notifications are on (D57)
   public var notifies: Bool { reminder == true }
+  let shortcuts: Bool?
+  /// The shortcuts to go to each Claude are on (D63)
+  public var hasShortcuts: Bool { shortcuts == true }
 
   /// The names of those that an update would change
   public var toUpdate: [String] { copies.filter { $0.update == .available }.map { "Claude \($0.name)" } }

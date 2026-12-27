@@ -13,7 +13,7 @@ setopt pipe_fail extended_glob null_glob
 root=${0:A:h:h}
 here=$root/app
 app=$here/.build/SecundOh.app
-scripts=(install.sh uninstall.sh router.sh borders.sh status.sh open-main.sh update.sh self-update.sh reminder.sh preview.sh launcher.zsh VERSION lib)
+scripts=(install.sh uninstall.sh router.sh borders.sh status.sh open-main.sh update.sh self-update.sh reminder.sh shortcuts.sh preview.sh launcher.zsh VERSION lib)
 
 die() { print -ru2 -- "build: $1"; exit 1 }
 

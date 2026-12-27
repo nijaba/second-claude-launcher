@@ -192,8 +192,9 @@ plist+="</array></dict>"
 bg_has borders && borders=true || borders=false
 [[ $borders == true ]] && drawn=$background || drawn=false
 bg_has reminder && reminder=true || reminder=false
+bg_has shortcuts && shortcuts=true || shortcuts=false
 plist+=("<key>borders</key><dict>" "$(bool $borders on)" "$(bool $drawn running)" "$(flag windOh scl_windoh_marks)" "</dict>"
-        "$(bool $reminder reminder)" "</dict></plist>")
+        "$(bool $reminder reminder)" "$(bool $shortcuts shortcuts)" "</dict></plist>")
 
 text+=""
 if [[ $installed == true ]]; then
@@ -205,7 +206,7 @@ else
 fi
 text+="  claude:// links go to: $words"
 state_words() { [[ $1 != true ]] && print "off (optional)" || { [[ $background == true ]] && print on || print "on, but SecundOh isn't running" } }
-text+=("" "Colored borders: $(state_words $borders)" "Notifications: $(state_words $reminder)")
+text+=("" "Colored borders: $(state_words $borders)" "Notifications: $(state_words $reminder)" "Shortcuts: $(state_words $shortcuts)")
 
 # --- The answer -------------------------------------------------------------------------------------------------------------
 if (( as_json )); then

@@ -7,10 +7,11 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 ### Added
 - The SecundOh app lists your Claudes, and adds, opens, edits and removes the second ones. There is no download yet:
   `app/build.zsh --install` builds it on your Mac, with Xcode. When adding one, you can choose its data folder.
-- SecundOh can run hidden, with one login item, for three things that are off until you turn them on in its window:
+- SecundOh can run hidden, with one login item, for four things that are off until you turn them on in its window:
   - Colored borders: a border and a label over each second Claude's windows, in its badge color. windOh isn't needed for that
     any more.
   - Links: the link router is now part of SecundOh.
+  - Shortcuts: Control+Option+Command+1 goes to the main Claude, 2 to 9 to the others.
   - Notifications: when a Claude must be reopened after an update, a second Claude needs an update, or another app took the
     links.
 - SecundOh updates itself with one click: it gets the new version from GitHub, builds it and opens again. It can look for

@@ -33,6 +33,7 @@ enum User {
   private lazy var links = LinkDesk(runner: runner)
   private lazy var notices = NoticeDesk(runner: runner, newVersion: { [weak self] in self?.model.update.newVersion }) { [weak self] in self?.showWindow() }
   private let borders = BordersDrawer()
+  private lazy var shortcuts = ShortcutDesk(runner: runner, links: links)
   private var window: NSWindow?
   private var settings = BackgroundSettings(loginItem: nil)
   private var loginItemSeen: FileStamp?
@@ -143,6 +144,7 @@ enum User {
     links.signIn = settings.signIn
     settings.notifications ? notices.start() : notices.stop()
     settings.links ? links.start() : links.stop()
+    settings.shortcuts ? shortcuts.start() : shortcuts.stop()
     // Nothing left to do: a normal end, so launchd doesn't start it again
     if !settings.anything, window == nil, !links.busy, !model.busy { exit(0) }
   }
@@ -181,7 +183,7 @@ enum User {
     NSApp.setActivationPolicy(.regular)
     if window == nil {
       let isFine = Place.isFine(app: Bundle.main.bundlePath, home: User.home)
-      let new = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 790),
+      let new = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 840),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
       new.title = "SecundOh"
       new.isReleasedWhenClosed = false
@@ -190,7 +192,9 @@ enum User {
       content.sizingOptions = .minSize
       new.contentViewController = content
       if !new.setFrameUsingName("SecundOh") {
-        new.setContentSize(isFine ? NSSize(width: 600, height: 790) : NSSize(width: 460, height: 280))
+        // Not taller than the screen, less the title bar
+        let height = min(840, (NSScreen.main?.visibleFrame.height ?? 868) - 28)
+        new.setContentSize(isFine ? NSSize(width: 600, height: height) : NSSize(width: 460, height: 280))
         new.center()
       }
       new.setFrameAutosaveName("SecundOh")

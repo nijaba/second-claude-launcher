@@ -119,7 +119,10 @@ would be two borders, and Cancel is the default.
 
 **Notifications** (D57), a switch. Turning it on asks macOS to allow them, and does nothing more if that is refused.
 
-These three are together under "In the background", which says that SecundOh then starts at login and keeps running, and
+**Shortcuts** (D63), a switch that names the keys. If windOh marks second Claudes, the app asks before turning them on, as
+both would answer.
+
+These four are together under "In the background", which says that SecundOh then starts at login and keeps running, and
 how to get its window back. They stay in sight below the list; while the sign-in steps are shown, they are at the end of
 the list. One that is on while SecundOh's hidden part doesn't run has a button that starts it.
 

@@ -45,6 +45,7 @@ status.sh        says what is installed, as text or JSON; changes nothing
 open-main.sh     opens the main Claude, or brings it forward, and never a copy instead
 borders.sh       turns the colored borders on or off
 reminder.sh      turns SecundOh's notifications on or off
+shortcuts.sh     turns the shortcuts to go to each Claude on or off
 update.sh        updates every copy, and moves the router app of earlier versions into SecundOh
 self-update.sh   finds, builds and puts in place a new version of SecundOh; only the app runs it
 preview.sh       draws an icon preview
@@ -55,12 +56,12 @@ lib/find.zsh     finds the running copy for a data folder; also copied into the 
 lib/forward.js   brings the Claude with a given process ID forward; launcher.zsh has its own, as it must stand alone
 lib/icon.js      draws the badged icon (JavaScript for Automation)
 lib/picture.js   makes the copy of the user's picture that the app keeps
-lib/background.zsh   SecundOh's one login item, which also holds what is on; for the three scripts above and status.sh
+lib/background.zsh   SecundOh's one login item, which also holds what is on; for the scripts above and status.sh
 lib/old-router.zsh   recognizes the router app of earlier versions
 lib/marks.zsh    the running second Claudes, for the borders
 lib/router.js, copies.zsh   which app has claude://; the running copies, for the router
 app/             SecundOh: SetupCore runs the scripts, decides, and chooses who gets a link; BordersCore, which
-                 windows get a border; SetupApp is the window, and what runs hidden (LinkDesk, BordersDrawer, NoticeDesk)
+                 windows get a border; SetupApp is the window, and what runs hidden (LinkDesk, BordersDrawer, NoticeDesk, ShortcutDesk)
 tests/           run.zsh, stand-ins for Claude, ps, osascript, lsregister, killall, launchctl and mv; answer.exp types answers
 ```
 

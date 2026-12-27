@@ -1,9 +1,9 @@
-# SecundOh's one login item (design D60), for borders.sh, router.sh, reminder.sh and status.sh. It starts SecundOh hidden
+# SecundOh's one login item (design D60), for borders.sh, router.sh, reminder.sh, shortcuts.sh and status.sh. It starts SecundOh hidden
 # at login. Its arguments say what is on, and SecundOh reads them again whenever the file changes: so this file is the only
 # place where these settings are kept, and changing one restarts nothing.
-#   SecundOh --background [borders] [links] [reminder] [sign-in=<choice>]
+#   SecundOh --background [borders] [links] [reminder] [shortcuts] [sign-in=<choice>]
 
-BG_FEATURES=(borders links reminder)
+BG_FEATURES=(borders links reminder shortcuts)
 bg_agent=$REAL_HOME/Library/LaunchAgents/$BACKGROUND_ID.plist
 bg_domain=gui/$UID
 

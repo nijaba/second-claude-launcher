@@ -133,26 +133,28 @@ To check it, or turn it off and give the links back to Claude:
 - Don't turn it on if your organization turned off Claude's links: it would send them anyway.
 - A Claude update could change its links and break this.
 
-## Borders and notifications
+## Borders, shortcuts and notifications
 
 The switches in SecundOh's window do this too. SecundOh must be in an Applications folder.
 
 | To | Run |
 | --- | --- |
 | Turn the colored borders on or off, or check them | `./borders.sh on`, `./borders.sh off`, `./borders.sh status` |
+| Turn the shortcuts on or off | `./shortcuts.sh on`, `./shortcuts.sh off` |
 | Turn the notifications on or off | `./reminder.sh on`, `./reminder.sh off` |
 
 Allow the notifications first: the switch in the window asks macOS for that, the command can't.
 
-The borders, notifications and link router share one login item, in
-`~/Library/LaunchAgents/local.second-claude-launcher.secundoh-background.plist`. It goes when all three are off.
+The borders, shortcuts, notifications and link router share one login item, in
+`~/Library/LaunchAgents/local.second-claude-launcher.secundoh-background.plist`. It goes when all four are off.
 
-If you use the command line without the app, windOh can mark the windows instead.
+If you use the command line without the app, windOh can mark the windows and give you shortcuts instead.
 
 ## windOh
 
 [windOh](https://github.com/nijaba/windOh) is an optional window manager. It can also mark a second Claude's windows,
-and has shortcuts to go to each Claude. If you use its marks, leave SecundOh's borders off, or you will see two. In its
+and has shortcuts to go to each Claude. SecundOh does both too, so use one or the other: with both, you see two borders,
+and both answer a shortcut. In its
 Extras, turn on Second Claude and set:
 
 - **Its data folder:** `.claude-instances/work/`, with the final slash, so that `work2` doesn't match.

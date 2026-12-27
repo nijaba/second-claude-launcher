@@ -3,6 +3,7 @@
 
 borders() { zsh "$ROOT/borders.sh" "$@" }
 reminder() { zsh "$ROOT/reminder.sh" "$@" }
+shortcuts() { zsh "$ROOT/shortcuts.sh" "$@" }
 marks() { zsh -f "$ROOT/lib/marks.zsh" }
 windoh_says() { mkdir -p "$HOME/.config/hammerspoon2"; print -r -- "$1" > "$HOME/.config/hammerspoon2/windOh.json" }
 
@@ -150,6 +151,31 @@ test_S20_the_notifications_can_be_turned_on_and_off() {
   expect_code 2 "" reminder
   expect_code 2 "" reminder maybe
   expect_code 2 "" reminder on more
+}
+
+test_W8_the_shortcuts_can_be_turned_on_and_off() {
+  local out
+  expect_code 16 "SecundOh" shortcuts on
+  make_secundoh
+  expect read_status; expect_eq "$(json shortcuts)" false
+  out=$(shortcuts on 2>&1) || { fail_test "failed: $out"; return 1 }
+  [[ $out != *windOh* ]] || fail_test "speaks of windOh without it"
+  expect_eq "$(background)" "--background shortcuts"
+  expect read_status; expect_eq "$(json shortcuts)" true
+  [[ $(status 2>/dev/null) == *"Shortcuts: on"* ]] || fail_test "the text doesn't say they are on"
+  # beside the others, which stay as they are
+  borders on >/dev/null 2>&1
+  expect_eq "$(background)" "--background borders shortcuts"
+  windoh_says '{"extras":{"ClaudeTint":{"enabled":true}}}'
+  out=$(shortcuts on 2>&1)
+  [[ $out == *windOh* ]] || fail_test "doesn't say that windOh has them too: $out"
+  borders off >/dev/null 2>&1
+  expect shortcuts off >/dev/null 2>&1
+  expect_not test -e "$(LOGIN_ITEM)"
+  expect shortcuts off >/dev/null 2>&1
+  expect_code 2 "" shortcuts
+  expect_code 2 "" shortcuts maybe
+  expect_code 2 "" shortcuts on more
 }
 
 test_S22_status_of_the_borders() {

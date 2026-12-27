@@ -1,13 +1,14 @@
 # Security
 
 **What it writes:** SecundOh and each second Claude in `~/Applications`, their data in `~/.claude-instances` (or the
-folder you choose), and a command for each in `~/.local/bin`. Colored borders, links and notifications, all optional,
-add one login item that keeps SecundOh running, hidden.
+folder you choose), and a command for each in `~/.local/bin`. Colored borders, links, shortcuts and notifications, all
+optional, add one login item that keeps SecundOh running, hidden.
 
 **What it reads:** never Claude's sign-in data or chats. In the data folders, it measures the size and looks at names
 only: of a folder that shows that a Claude was signed in, and, for links, of session files. It never logs or shows a
 `claude://` link, as links can hold sign-in codes. With borders or links on, it sees which app each window on screen
-belongs to and where it is, never titles or contents. It reads one setting of windOh: whether that marks Claudes too.
+belongs to and where it is, never titles or contents. With
+shortcuts on, macOS tells it only of those keys. It reads one setting of windOh: whether that marks Claudes too.
 
 **What goes online:** nothing, unless you ask SecundOh to check for a new version or turn on the daily check. It then asks
 GitHub for the newest release, and sends nothing about your Mac or your Claudes. An update is fetched from this repository

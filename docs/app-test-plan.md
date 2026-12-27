@@ -83,6 +83,9 @@ The tests above also cover the actions added then.
 | A63 | Update gets the version that was found, then starts the swap once; if it can't be got, SecundOh goes on and says why | D62 |
 | A64 | After an update, the new SecundOh updates the second Claudes once and says so; after a failed one it says why, once | D62 |
 | A65 | A notice for a new version of SecundOh | D62, D57 |
+| A66 | The shortcuts follow the window's list: 1 is the main Claude, then the second ones, up to 9; none without Claude | D63 |
+| A67 | A shortcut shows the Claude that runs, matched on its whole data folder, or opens the one that doesn't | D63 |
+| A68 | The shortcuts are a switch, with a question first if windOh has them too | D63 |
 
 ## The build
 

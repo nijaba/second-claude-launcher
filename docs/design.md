@@ -78,6 +78,7 @@ It is unofficial: not made or supported by Anthropic.
 | D60 | One login item: SecundOh itself, hidden, does the borders, the links and the notifications. It has no Dock or menu bar icon while its window is closed. There is no login item when all three are off. So the router needs the app too. See "SecundOh in the background". | Owner, 2026-12-27 |
 | D61 | From an independent review of the app. The add form offers a badge from the name and a color, neither used by another second Claude; the scripts' own default stays `C2`. It accepts only names and badges that `install.sh` accepts, so a refusal never costs what was typed. The badge text is black on a light color. Second Claudes are updated from the window. | Owner, 2026-12-27: "fix what fable found" |
 | D62 | SecundOh updates itself with one click: it gets the new release from this repository on GitHub, builds it with Xcode, replaces itself and opens again, then updates the second Claudes. A daily check for a newer release is a switch, off at first. Fully automatic updates wait for a signed app. See "SecundOh's own updates". | Owner, 2026-12-27: "Build one-click update", "with the daily check off at first" |
+| D63 | Shortcuts to go to each Claude, off until turned on: Control+Option+Command+1 for the main one, then 2 to 9 for the second ones, in the order of the window's list. So windOh isn't needed for that any more. | Owner, 2026-12-27: "see about replacing windoh for the shortcuts"; the keys are windOh's |
 
 ## Commands
 
@@ -274,6 +275,7 @@ It changes nothing. The JSON is made with `plutil`, so that any character in a p
 | `version` | the scripts' version |
 | `claude` | the main Claude: `installed` (true or false) and `version` of `/Applications/Claude.app`, `app`, `data` and `running` (D47) |
 | `reminder` | true if the notifications are on (D57) |
+| `shortcuts` | true if the shortcuts are on (D63) |
 | `copies` | for each app made by install: `name`, `app`, `data`, `dataExists`, `badge`, `color`, `base`, `icon`, `command`, `version`, `update`, `running` |
 | `router` | `installed`, `running`, `links` (`router`, `claude`, `none`, `other` or `unknown`), `linksApp`, `signIn`, `version`, `update`, `signInChoices` |
 | `borders` | `on`, `running` and `windOh`, each true or false (D59) |
@@ -525,11 +527,11 @@ color recorded in its app. The main Claude has none.
 One login item, `~/Library/LaunchAgents/local.second-claude-launcher.secundoh-background.plist`, starts SecundOh hidden:
 
 ```
-SecundOh --background [borders] [links] [reminder] [sign-in=<choice>]
+SecundOh --background [borders] [links] [reminder] [shortcuts] [sign-in=<choice>]
 ```
 
 - **Its arguments are the settings,** and the only place where they are kept. `lib/background.zsh` writes the file, for
-  `borders.sh`, `router.sh` and `reminder.sh`; the app only reads it, each second. So a change restarts nothing.
+  `borders.sh`, `router.sh`, `reminder.sh` and `shortcuts.sh`; the app only reads it, each second. So a change restarts nothing.
 - **All off:** the file goes, and SecundOh ends by itself, or goes on as an ordinary app if its window is open. A file
   of that name that isn't ours is left alone (13).
 - **The app is needed**, in `~/Applications` or `/Applications`, and new enough to run hidden (`SCLBackground` in its
@@ -540,8 +542,22 @@ SecundOh --background [borders] [links] [reminder] [sign-in=<choice>]
 - **If it crashes,** launchd starts it again. The launcher also starts it if it had stopped (D27).
 - **Updating SecundOh:** `app/build.zsh --install` starts the new one. If the app is replaced in another way, it sees
   within seconds that its program file is another one, and ends with an error so that launchd starts the new one. If the
-  file is gone it ends normally: the login item stays, harmless, until all three are turned off.
+  file is gone it ends normally: the login item stays, harmless, until everything is turned off.
 - **The cost:** a fault in one part can stop the others for a few seconds, until launchd starts SecundOh again.
+
+## Shortcuts (D63)
+
+`shortcuts.sh on` or `off`, or the switch in the window. SecundOh asks macOS for these keys only (Carbon's
+`RegisterEventHotKey`), so it needs no permission and never sees what else is typed.
+
+- 1 is the main Claude; the second ones follow in the order of `status.sh`, by name. So adding one can move the numbers of
+  those after it. Only as many keys are taken as there are Claudes, up to 9. The list is read again when an Applications
+  folder changes.
+- One that runs is brought forward as the link router does (D29), also from another Space or with its window closed. One
+  that doesn't is opened as from the window: `open-main.sh`, or its own app.
+- One press at a time, so that two can't open the same Claude twice.
+- windOh has the same keys, and macOS gives them to both. If its Second Claude is on, turning these on asks first, as for the
+  borders. It can't tell whether windOh's keys were cleared, so it may ask without need.
 
 ## SecundOh's own updates (D62)
 
@@ -571,7 +587,7 @@ same trust as in the first install. `--for-update` is run by earlier versions, s
 
 ## windOh (D16)
 
-Optional since D59, and the way to mark windows without the app.
+Optional since D59 and D63, and the way to mark windows and have shortcuts without the app.
 
 windOh 0.19.1's Second Claude extra reads each Claude's command line with `ps` and marks it if it contains the text in
 "Its data folder" (`bundled/ClaudeTint.js`). For an app made here, set:

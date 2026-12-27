@@ -74,6 +74,12 @@ import Observation
   /// Turns SecundOh's notifications on or off (D57). Returns why it couldn't, or nil.
   public func setNotifications(_ on: Bool) async -> String? { await runOne(ScriptCall("reminder.sh", [on ? "on" : "off"])) }
 
+  /// Turns the shortcuts to go to each Claude on or off (D63). Returns why it couldn't, or nil.
+  public func setShortcuts(_ on: Bool) async -> String? { await runOne(ScriptCall("shortcuts.sh", [on ? "on" : "off"])) }
+
+  /// windOh has the same shortcuts, so both would answer
+  public var shortcutsNeedQuestion: Bool { status.map { !$0.hasShortcuts && $0.borders?.windOh == true } ?? false }
+
   /// Turns the link router on or off (D22). On also moves the separate app of earlier versions into SecundOh.
   public func setLinks(_ on: Bool) async -> String? { await runOne(ScriptCall("router.sh", [on ? "install" : "uninstall"])) }
 

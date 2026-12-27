@@ -34,8 +34,8 @@ extension Status {
 }
 
 /// A script's words, for the window: the scripts also speak to people in Terminal
-enum ForWindow {
-  static func words(_ text: String) -> String {
+public enum ForWindow {
+  public static func words(_ text: String) -> String {
     var text = text
     if let start = text.range(of: " To delete it, run:\n") {
       let end = text[start.upperBound...].firstIndex(of: "\n") ?? text.endIndex

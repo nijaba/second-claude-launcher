@@ -26,6 +26,7 @@ struct CopiesView: View {
   @State private var openProblem: String?
   @State private var backgroundProblem: String?
   @State private var askingBorders = false
+  @State private var askingShortcuts = false
   @State private var askingLinks = false
 
   var body: some View {
@@ -67,7 +68,7 @@ struct CopiesView: View {
     }
     .padding([.horizontal, .top], 20)
     .padding(.bottom, 12)
-    .frame(minWidth: 560, minHeight: 660)
+    .frame(minWidth: 560, minHeight: 710)
     .task { await model.refresh() }
     // As soon as the state is known: an earlier look may have been overtaken by a later one
     .onChange(of: model.canChange, initial: true) { _, can in if can { Task { await model.finishUpdate() } } }
@@ -98,6 +99,12 @@ struct CopiesView: View {
       Button("Cancel", role: .cancel) {}.keyboardShortcut(.defaultAction)
     } message: {
       Text("You would see two borders. To use SecundOh's, first turn off Second Claude in windOh's settings. SecundOh doesn't change windOh.")
+    }
+    .alert("windOh has these shortcuts too", isPresented: $askingShortcuts) {
+      Button("Turn On Anyway") { background { await model.setShortcuts(true) } }
+      Button("Cancel", role: .cancel) {}.keyboardShortcut(.defaultAction)
+    } message: {
+      Text("Both would answer. To use SecundOh's, first clear the shortcuts of Second Claude in windOh's settings. SecundOh doesn't change windOh.")
     }
     .alert("Send links to the right Claude?", isPresented: $askingLinks) {
       Button("Turn On") { background { await model.setLinks(true) } }.keyboardShortcut(.defaultAction)
@@ -153,6 +160,11 @@ struct CopiesView: View {
         }
         .labelsHidden().fixedSize().disabled(!model.canChange)
       }
+    }
+    if !isGuiding { Divider() }
+    BackgroundRow(title: "Shortcuts", detail: "\(Shortcuts.words(for: 1)) goes to the main Claude, \(Shortcuts.words(for: 2)) and on to the others, in this order",
+                  isOn: status.hasShortcuts, isStopped: false, canChange: model.canChange) { on in
+      if on, model.shortcutsNeedQuestion { askingShortcuts = true } else { background { await model.setShortcuts(on) } }
     }
     if !isGuiding { Divider() }
     BackgroundRow(title: "Notifications", detail: "When a Claude must be reopened or updated, or links stop working",
