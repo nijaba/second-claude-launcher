@@ -52,8 +52,8 @@ themselves as you go.
 
 <img src="docs/images/sign-in.png" width="560" alt="The steps to finish setting up Claude Work. The first two, quitting the other Claudes and opening this one, are ticked. The current one is to sign in. The last is to check the account.">
 
-1. **Quit your other Claudes**, so that the sign-in can't end up there. SecundOh says which ones are still open. With the
-   [link router](docs/advanced.md#link-router), you can usually leave them open.
+1. **Quit your other Claudes**, so that the sign-in can't end up there. SecundOh says which ones are still open. With
+   the [link router](docs/advanced.md#link-router), you can usually leave them open.
 2. **Open the new one**, with the button.
 3. **Sign in with the account you want there.** Your browser suggests the one that is signed in to claude.ai, so switch
    there first if it's another. SecundOh notices when you're signed in.
@@ -97,8 +97,8 @@ The last line updates every second Claude that says **Needs an update**, and kee
 running, quit and reopen it afterwards.
 
 **When Claude itself updates**, one update covers all your Claudes. Any that was open keeps running the old version, and
-SecundOh's list says **Claude was updated: quit and reopen it**. Reopen it from its own icon or from SecundOh, not with a
-Relaunch button inside Claude: that could make it lose its icon and its separate Code settings. *(Not tried yet with a
+SecundOh's list says **Claude was updated: quit and reopen it**. Reopen it from its own icon or from SecundOh, not with
+a Relaunch button inside Claude: that could make it lose its icon and its separate Code settings. *(Not tried yet with a
 real Claude update.)*
 
 ## If something goes wrong
