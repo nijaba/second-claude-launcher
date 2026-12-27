@@ -1,7 +1,8 @@
 # SecundOh
 
-Two Claude accounts on one Mac, side by side. SecundOh is a small Mac app that makes a second Claude, such as
-`Claude Work`, with its own account, its own data and its own Dock icon. Your usual Claude stays as it is.
+Several Claude accounts on one Mac, side by side. SecundOh is a small Mac app that makes as many extra Claudes as you
+need, such as `Claude Work` and `Claude Studio`. Each has its own account, its own data and its own Dock icon. Your usual
+Claude stays as it is.
 
 **Unofficial:** not made or supported by Anthropic.
 
@@ -38,13 +39,15 @@ Don't want Xcode? The [command line](docs/advanced.md) does everything the app d
 2. Type a name, such as `Work`. It can't be changed later.
 3. Choose the badge and color that tell its icon apart, then click **Add**.
 
+For a third account or more, do the same again with another name.
+
 ## Sign in the first time
 
-1. Quit your main Claude, so that the sign-in link can't open there.
-2. In SecundOh, click **Open** next to the new Claude, and sign in with your other account.
-3. Check the email address in its account menu, then open your main Claude again.
+1. Quit every other Claude, so that the sign-in link can't open there.
+2. In SecundOh, click **Open** next to the new Claude, and sign in with the account you want there.
+3. Check the email address in its account menu, then open your other Claudes again.
 
-From then on, use both at the same time.
+From then on, use them all at the same time.
 
 ## Every day
 
@@ -84,7 +87,7 @@ from SecundOh. *(Not tested.)*
 
 ## If something goes wrong
 
-- **A link opened in the wrong Claude.** To macOS, both are the same app. The optional
+- **A link opened in the wrong Claude.** To macOS, they are all the same app. The optional
   [link router](docs/advanced.md#link-router) sends links to the one you used last.
 - **"Quit Claude Work yourself, then try again."** SecundOh never quits a Claude for you, and doesn't remove one that is
   running.
@@ -98,7 +101,7 @@ from SecundOh. *(Not tested.)*
 
 - **Your data stays on your Mac.** Each second Claude has its own folder in `~/.claude-instances`. SecundOh never opens
   Claude's sign-in files or chats, and never changes the Claude app itself.
-- **It isn't a wall between accounts.** Both run as the same macOS user, so each could read the other's files.
+- **It isn't a wall between accounts.** They all run as the same macOS user, so each could read the others' files.
 - **A Claude update could break it**, as it relies on how Claude works today.
 
 ## More

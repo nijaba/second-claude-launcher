@@ -4,7 +4,7 @@ Everything here is optional and uses Terminal. For normal use, see the [README](
 
 - [Command line](#command-line): do what the app does, without Xcode
 - [Options](#options): a data folder of your choice, no icon, no terminal command
-- [Terminal command](#terminal-command): Claude Code with your second account
+- [Terminal command](#terminal-command): Claude Code with each account
 - [Link router](#link-router): send `claude://` links to the right Claude
 - [windOh](#windoh): a colored border around the second Claude's windows
 - [For programs](#for-programs): JSON and exit codes
@@ -68,7 +68,7 @@ claude-work
 - You need Claude Code installed. Sign in the first time, as it doesn't use the app's sign-in.
 - It shares its settings with that Claude's Code tab. The plain `claude` command keeps your main account.
 - If the command isn't found, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc`, then open a new Terminal window.
-- In a terminal inside Claude Work, plain `claude` also means the second account. For your main account, use the
+- In a terminal inside Claude Work, plain `claude` also means that account. For your main account, use the
   Terminal app.
 - Keys set in your shell, such as `ANTHROPIC_API_KEY`, come before the signed-in account.
 - If you already have a command with that name, yours is kept and none is made.

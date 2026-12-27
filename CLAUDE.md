@@ -1,7 +1,7 @@
 # SecundOh (formerly second-claude-launcher)
 
-zsh scripts that make a macOS app running a second copy of the Claude desktop app with its own account, data and
-Dock icon. For people with two Claude accounts on one Mac.
+zsh scripts, and a Mac app that runs them, to make further copies of the Claude desktop app, each with its own account,
+data and Dock icon. For people with two or more Claude accounts on one Mac.
 
 - `docs/design.md` is the source of truth for behavior. Read the relevant section before changing code.
 - `docs/build-plan.md` lists the phases in order. Work on the current phase only, and tick boxes as items pass.
