@@ -45,6 +45,7 @@ The tests above also cover the actions added then.
 | A24 | The main Claude is shown with its state, as unknown if that couldn't be checked; Open runs `open-main.sh`, one at a time, and a failure is shown. No action edits or removes it | D47 |
 | A25 | Every Claude shows Claude's own version, which all share. SecundOh's version isn't shown: a second Claude only says when it needs an update, or was made by a newer SecundOh | D49 |
 | A26 | The footer names SecundOh and its version, or only the name if the version isn't known, and links to the repository, a fixed address with nothing about the user in it | D50 |
+| A27 | Add sends the icon, terminal command and data folder only when they differ from the usual: with nothing changed, install gets the same as before. A folder's name arrives unchanged | D51, D34 |
 
 ## The build
 

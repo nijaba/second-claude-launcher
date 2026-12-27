@@ -313,3 +313,54 @@ import Testing
   #expect(Links.nameAndVersion(nil) == "SecundOh")
   #expect(Links.repository.absoluteString == "https://github.com/nijaba/secundoh")
 }
+
+@Test func A27_add_sends_only_the_options_that_were_changed() {
+  func arguments(_ options: AddOptions) -> [String] {
+    Action.add(name: "Work", badge: "W", color: "#112233", options: options).call.arguments
+  }
+  let usual = ["--no-path-check", "--badge", "W", "--color", "#112233"]
+  #expect(arguments(AddOptions()) == usual + ["--", "Work"])
+  #expect(arguments(AddOptions(icon: false)) == usual + ["--no-icon", "--", "Work"])
+  #expect(arguments(AddOptions(command: false)) == usual + ["--no-command", "--", "Work"])
+  #expect(arguments(AddOptions(folder: "/Users/x/my $(id) data")) == usual + ["--data", "/Users/x/my $(id) data", "--", "Work"])
+}
+
+@MainActor @Test func A11_a_folder_with_files_is_asked_about_by_name() async throws {
+  let box = try Sandbox()
+  try box.standInStatus()
+  try box.script("install.sh", """
+    print -r -- "install $*" >> '\(box.folder.path)/calls'
+    [[ " $* " == *" --accept-files-in "* ]] && exit 0
+    print -u2 'WARNING: something else'
+    print -u2 -r -- "/Users/x/it's mine already has files in it. To use it anyway, run this in Terminal and confirm."
+    exit 11
+    """)
+  let m = model(box)
+  await m.refresh()
+  let add = Action.add(name: "Work", badge: "W", color: "#112233", options: AddOptions(command: false, folder: "/Users/x/link"))
+  await m.perform(add)
+  // the folder is the one the script found, not the one that was chosen, which may be a link to it
+  let question = try #require(m.report?.question)
+  #expect(question.folder == "/Users/x/it's mine")
+
+  // Cancel runs nothing
+  m.dismissReport()
+  #expect(m.report == nil && box.calls.count == 3)
+
+  await m.perform(question.accepted)
+  #expect(m.report?.succeeded == true && m.report?.question == nil)
+  #expect(box.calls[3] == "install --no-path-check --badge W --color #112233 --no-command --data /Users/x/link "
+    + "--accept-files-in /Users/x/it's mine -- Work")
+}
+
+@MainActor @Test func A11_nothing_is_asked_for_another_failure_or_without_a_folder() async throws {
+  let box = try Sandbox()
+  try box.standInStatus()
+  let m = model(box)
+  await m.refresh()
+  for (body, code) in [("/Users/x/a already has files in it.", 1), ("no folder is named", 11)] {
+    try box.script("install.sh", "print -u2 -r -- '\(body)'; exit \(code)")
+    await m.perform(.add(name: "Work", badge: "W", color: "#112233"))
+    #expect(m.report?.succeeded == false && m.report?.question == nil)
+  }
+}

@@ -28,7 +28,7 @@ struct CopiesView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       list.frame(maxWidth: .infinity, maxHeight: .infinity)
-      if let report = model.report { ReportView(report: report, canChange: model.canChange) { model.dismissReport() } deleteData: {
+      if let report = model.report, report.question == nil { ReportView(report: report, canChange: model.canChange) { model.dismissReport() } deleteData: {
         removing = Removal(name: $0.name, folder: $0.folder, installed: false)
       } }
       HStack {
@@ -58,6 +58,15 @@ struct CopiesView: View {
     .sheet(isPresented: $adding) { AddView(model: model) }
     .sheet(item: $editing) { EditView(model: model, copy: $0) }
     .sheet(item: $removing) { RemoveView(model: model, removal: $0) }
+    .alert("Use a folder that already has files?", isPresented: .constant(model.report?.question != nil),
+           presenting: model.report?.question) { question in
+      Button("Use It") { Task { await model.perform(question.accepted) } }
+      // Return and Escape both cancel
+      Button("Cancel", role: .cancel) { model.dismissReport() }.keyboardShortcut(.defaultAction)
+    } message: { question in
+      Text("\(question.folder) already has files. Claude \(question.accepted.name) would keep its data there, next to them. "
+        + "SecundOh never deletes that folder, even if you remove Claude \(question.accepted.name) and its data.")
+    }
     .alert("Couldn't open it", isPresented: .isSet($openProblem)) {} message: { Text(openProblem ?? "") }
   }
 
@@ -285,30 +294,68 @@ private struct AddView: View {
   @State private var name = ""
   @State private var badge = "C2"
   @State private var color = "#009E94"
+  @State private var options = AddOptions()
+  @State private var showsMore = false
 
   var body: some View {
     VStack(spacing: 0) {
-      IconPreview(badge: badge, color: color).padding(.top, 16)
+      if options.icon { IconPreview(badge: badge, color: color).padding(.top, 16) }
       Form {
-        TextField("Name", text: $name, prompt: Text("Work"))
-        LookFields(badge: $badge, color: $color)
-        Text(model.isTaken(name) ? "You already have a Claude \(name). To change it, close this and click Edit."
-          : "The name is 1 to 30 letters and digits, and can't be changed later.")
-          .font(.footnote).foregroundStyle(model.isTaken(name) ? .primary : .secondary)
+        Section {
+          TextField("Name", text: $name, prompt: Text("Work"))
+          if options.icon { LookFields(badge: $badge, color: $color) }
+          Text(model.isTaken(name) ? "You already have a Claude \(name). To change it, close this and click Edit."
+            : "The name is 1 to 30 letters and digits, and can't be changed later.")
+            .font(.footnote).foregroundStyle(model.isTaken(name) ? .primary : .secondary)
+        }
+        Section {
+          DisclosureGroup("More options", isExpanded: $showsMore) {
+            Toggle("Icon with a badge", isOn: $options.icon)
+            Toggle("Terminal command, claude-\(shortName)", isOn: $options.command)
+            LabeledContent("Data folder") {
+              HStack {
+                Text(shownFolder).lineLimit(1).truncationMode(.middle).help(shownFolder)
+                if options.folder != nil {
+                  Button("Reset") { options.folder = nil }.accessibilityLabel("Use the usual data folder")
+                }
+                Button("Choose…", action: chooseFolder).accessibilityLabel("Choose the data folder")
+              }
+            }
+            Text("It must be inside your home folder, and can't be changed here later. Avoid Documents and Desktop, which may sync to iCloud.")
+              .font(.footnote).foregroundStyle(.secondary)
+          }
+        }
       }
       .formStyle(.grouped)
     }
-    .frame(width: 400, height: 290)
+    .frame(width: 440, height: showsMore ? 500 : 350)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
       ToolbarItem(placement: .confirmationAction) {
         Button("Add") {
-          Task { await model.perform(.add(name: name, badge: badge, color: color)) }
+          Task { await model.perform(.add(name: name, badge: badge, color: color, options: options)) }
           dismiss()
         }
         .disabled(name.isEmpty || badge.isEmpty || model.isTaken(name) || !model.canChange)
       }
     }
+  }
+
+  private var shortName: String { name.isEmpty ? "work" : name.lowercased() }
+  private var shownFolder: String {
+    options.folder.map { ($0 as NSString).abbreviatingWithTildeInPath } ?? "~/.claude-instances/\(shortName)"
+  }
+
+  private func chooseFolder() {
+    let panel = NSOpenPanel()
+    panel.canChooseFiles = false
+    panel.canChooseDirectories = true
+    panel.canCreateDirectories = true
+    panel.showsHiddenFiles = true
+    panel.directoryURL = URL(filePath: User.home)
+    panel.message = "Choose a folder for this Claude's data, or make a new one."
+    panel.prompt = "Choose"
+    if panel.runModal() == .OK, let url = panel.url { options.folder = url.path }
   }
 }
 

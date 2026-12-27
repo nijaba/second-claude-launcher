@@ -2,13 +2,13 @@ import Foundation
 
 /// A change the user can ask for. Each is one run of one script, which checks everything again itself (D34).
 public enum Action: Equatable, Sendable {
-  case add(name: String, badge: String, color: String)
+  case add(name: String, badge: String, color: String, options: AddOptions = AddOptions())
   case edit(Status.Copy, CopySettings)
   case remove(name: String, delete: DeleteData? = nil)
 
   public var name: String {
     switch self {
-    case .add(let name, _, _), .remove(let name, _): name
+    case .add(let name, _, _, _), .remove(let name, _): name
     case .edit(let copy, _): copy.name
     }
   }
@@ -16,9 +16,9 @@ public enum Action: Equatable, Sendable {
   // -- comes before the name, so that no name can be taken for an option
   public var call: ScriptCall {
     switch self {
-    case .add(let name, let badge, let color):
+    case .add(let name, let badge, let color, let options):
       // The app doesn't know the PATH of the user's Terminal
-      ScriptCall("install.sh", ["--no-path-check", "--badge", badge, "--color", color, "--", name])
+      ScriptCall("install.sh", ["--no-path-check", "--badge", badge, "--color", color] + options.arguments + ["--", name])
     case .edit(let copy, let new):
       ScriptCall("install.sh", ["--no-path-check"] + new.options(changedFrom: CopySettings(of: copy)) + ["--", copy.name])
     case .remove(let name, nil):
@@ -33,11 +33,53 @@ public enum Action: Equatable, Sendable {
   /// would change the copy that has it), and an edit that changes nothing
   func canStart(with status: Status) -> Bool {
     switch self {
-    case .add(let name, _, _): !status.isTaken(name)
+    case .add(let name, _, _, _): !status.isTaken(name)
     case .edit(let copy, let new): copy.canEdit && new != CopySettings(of: copy)
     case .remove(_, nil): true
     case .remove(let name, let delete?): delete.confirms(name)
     }
+  }
+}
+
+/// "More options" of a new copy (D51). What is left as usual isn't passed.
+public struct AddOptions: Equatable, Sendable {
+  public var icon, command: Bool
+  /// nil for the usual one, which install.sh picks from the name
+  public var folder: String?
+  /// The folder with files in it that the user agreed to use. Set only by a FolderQuestion.
+  fileprivate(set) var acceptedFolder: String?
+
+  public init(icon: Bool = true, command: Bool = true, folder: String? = nil) {
+    self.icon = icon
+    self.command = command
+    self.folder = folder
+  }
+
+  var arguments: [String] {
+    var arguments: [String] = []
+    if !icon { arguments.append("--no-icon") }
+    if !command { arguments.append("--no-command") }
+    if let folder { arguments += ["--data", folder] }
+    if let acceptedFolder { arguments += ["--accept-files-in", acceptedFolder] }
+    return arguments
+  }
+}
+
+/// Whether to use a data folder that already has files, which install.sh refuses until it is named again (D39)
+public struct FolderQuestion: Equatable, Sendable {
+  /// As install.sh gave it
+  public let folder: String
+  /// The same addition, with the user's yes for that folder only
+  public let accepted: Action
+
+  init?(_ action: Action, code: Int32, errors: String) {
+    let said = " already has files in it."
+    guard code == 11, case .add(let name, let badge, let color, var options) = action,
+          let line = errors.split(separator: "\n").last(where: { $0.hasPrefix("/") && $0.contains(said) }),
+          let end = line.range(of: said, options: .backwards) else { return nil }
+    folder = String(line[..<end.lowerBound])
+    options.acceptedFolder = folder
+    accepted = .add(name: name, badge: badge, color: color, options: options)
   }
 }
 
@@ -107,7 +149,7 @@ public enum NextStep: Sendable {
     case .none: ""
     case .fixInput: "Change what you entered, then try again."
     case .quitCopy: "Quit Claude \(name) yourself, then try again. SecundOh never quits Claude."
-    case .confirmFolder: "Its folder already has files. This trial can't use it: choose another name."
+    case .confirmFolder: "Its folder already has files. Choose another name or data folder."
     case .installClaude: "Install Claude in the Applications folder first."
     case .chooseAnotherName: "Choose another name, or rename the app that is there."
     case .tryAgain: "Try again in a moment."
@@ -124,12 +166,15 @@ public struct Report: Equatable, Sendable {
   public let next: NextStep
   /// Set after a copy was removed without its data
   public private(set) var keptData: KeptData?
+  /// Set when a copy wasn't added because its folder has files: nothing was changed, and the user can agree to use it
+  public let question: FolderQuestion?
 
   /// `folder`: the copy's data folder, as status.sh gave it before the change
   init(_ action: Action, _ result: ScriptResult, folder: String?) {
     self.action = action
     succeeded = result.code == 0
     next = NextStep(code: result.code)
+    question = FolderQuestion(action, code: result.code, errors: result.errors)
     let said = [result.errors, result.output].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
     message = said.filter { !$0.isEmpty }.joined(separator: "\n")
     if succeeded, let folder, case .remove(let name, nil) = action { keptData = KeptData(name: name, folder: folder) }
@@ -139,6 +184,7 @@ public struct Report: Equatable, Sendable {
     self.action = action
     succeeded = false
     next = .none
+    question = nil
     message = "The script couldn't run: \(error.localizedDescription)"
   }
 }

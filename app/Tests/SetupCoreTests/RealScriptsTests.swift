@@ -85,3 +85,36 @@ import Testing
   #expect(m.report?.next == .fixInput && m.status?.copies.first == copy)
   #expect(box.read("home/.claude-instances/work/desktop/keep.txt") == "my chats")
 }
+
+@MainActor @Test func A11_a_folder_with_files_with_the_real_scripts() async throws {
+  let box = try Sandbox()
+  let m = try modelWithRealScripts(box)
+  await m.refresh()
+  // an empty folder needs no question
+  let empty = box.home.appending(path: "my empty data").path
+  try FileManager.default.createDirectory(atPath: empty, withIntermediateDirectories: true)
+  await m.perform(.add(name: "Play", badge: "P", color: "#112233", options: AddOptions(icon: false, command: false, folder: empty)))
+  #expect(m.report?.succeeded == true, "\(m.report?.message ?? "")")
+  let play = try #require(m.status?.copies.first)
+  #expect(play.data == empty && !play.icon && !play.command && !box.exists("home/.local/bin/claude-play"))
+
+  let folder = box.home.appending(path: "my old data").path
+  try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+  try box.write("mine", to: "home/my old data/notes.txt")
+  await m.perform(.add(name: "Work", badge: "W", color: "#112233", options: AddOptions(folder: folder)))
+  let question = try #require(m.report?.question, "\(m.report?.message ?? "")")
+  #expect(question.folder == folder && m.status?.copies.count == 1)
+  await m.perform(question.accepted)
+  #expect(m.report?.succeeded == true, "\(m.report?.message ?? "")")
+  #expect(m.status?.copies.contains { $0.name == "Work" && $0.data == folder } == true)
+
+  // the script never deletes a folder that had files, even with the name typed
+  await m.perform(.remove(name: "Work", delete: DeleteData(folder: folder, typed: "Work")))
+  #expect(box.read("home/my old data/notes.txt") == "mine")
+
+  // the usual folder can have files too
+  try FileManager.default.createDirectory(atPath: box.home.path + "/.claude-instances/studio", withIntermediateDirectories: true)
+  try box.write("mine", to: "home/.claude-instances/studio/notes.txt")
+  await m.perform(.add(name: "Studio", badge: "S", color: "#112233"))
+  #expect(m.report?.question?.folder == box.home.path + "/.claude-instances/studio")
+}
