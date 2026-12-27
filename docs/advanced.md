@@ -35,9 +35,9 @@ Each has `--help`. Good to know:
 
 - `install.sh` makes `~/Applications/Claude Work.app`, with its data in `~/.claude-instances/work/`: `desktop/` for the
   app, `code/` for the Code tab's settings. It never replaces an app it didn't make.
-- `uninstall.sh` refuses while that Claude runs. With `--delete-data`, you type the name to confirm. It deletes only what
-  it made, and never a folder that already had files when you chose it. Close any `claude-work` session in Terminal
-  first, as it can't check for those.
+- `uninstall.sh` refuses while that Claude runs. With `--delete-data`, you type the name to confirm. It deletes only
+  what it made, and never a folder that already had files when you chose it. Close any `claude-work` session in
+  Terminal first, as it can't check for those.
 - When an icon changes, the Dock restarts, which takes a second.
 - Keep the pictures `preview.sh` draws to yourself, as they contain Claude's icon.
 
@@ -113,8 +113,8 @@ To check it, or remove it and give the links back to Claude:
 **How it behaves**
 
 - It has no window or Dock icon, and starts at login: macOS may say that a background item was added.
-- It never logs or shows a link, as links can hold sign-in codes. For sessions, it looks at the names of Claude's session
-  files, and never opens them.
+- It never logs or shows a link, as links can hold sign-in codes. For sessions, it looks at the names of Claude's
+  session files, and never opens them.
 - Claude takes the links back each time it starts, so the router checks every 2 seconds. It never takes them from an app
   other than Claude.
 - Opening a second Claude from its icon also starts the router, if it's installed.
