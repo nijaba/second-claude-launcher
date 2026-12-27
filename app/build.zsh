@@ -95,11 +95,11 @@ fi
 
 xcrun --find swift > /dev/null 2>&1 || die "it needs Xcode, free in the App Store. Open it once after installing it."
 
+typeset -A jobs_of
+integer last
 if (( ! install )); then
 print -r -- "Running the tests…"
 # Each kind of test at the same time as the others
-typeset -A jobs_of
-integer last
 for kind in ${(fu)"$(grep -oE '^\| [A-Z][0-9]+ \|' "$root/docs/test-plan.md" | tr -d '| 0-9')"}; do
   zsh "$root/tests/run.zsh" $kind > "$logs/$kind" 2>&1 &
   last=$!; jobs_of[$kind]=$last
