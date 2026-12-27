@@ -4,6 +4,8 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 
 ## Unreleased
 
+## 0.5.0 (2026-12-27)
+
 ### Added
 - `status.sh` lists your copies and the link router: their version, whether they run, and whether an update is available.
   `--json` gives the same for programs.

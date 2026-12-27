@@ -61,7 +61,7 @@ Work on one phase at a time; tick items as they pass.
 - [x] Real-Mac check: `status.sh` and `preview.sh`
 - [x] Real-Mac check: `update.sh` on a Mac with only the link router: updated and restarted, setting and links kept, other
   apps and running copies untouched. Updating a copy there is only covered by the tests
-- [ ] Release 0.5.0 (asked first)
+- [x] Release 0.5.0 (asked first)
 
 ## Phase 9: unsigned trial of the setup app
 - [ ] A bare window that lists, makes and removes a copy; tests first
