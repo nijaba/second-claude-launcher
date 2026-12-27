@@ -68,6 +68,7 @@ Work on one phase at a time; tick items as they pass.
 - [ ] The owner decides whether to go on
 
 ## Phase 10: signed trial (about $99 a year)
+- [ ] Trademark check of the working title, Secundau, and Anthropic's brand rules read, before anything is paid or signed
 - [ ] Open questions Q1 to Q4 of `app-design.md` answered
 - [ ] The owner checks Apple's current rules for organizations. As remembered, not checked: a registered legal entity, a
   D-U-N-S number (can take days or longer, so worth asking for early), authority to sign, a website and email address on

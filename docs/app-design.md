@@ -19,8 +19,8 @@ D32 to D44, in [design.md](design.md).
 
 | ID | Question | Proposal |
 | --- | --- | --- |
-| Q1 | The app's name. "Claude" is Anthropic's trademark, and the app will carry an organization's name. | A name without "Claude", and "for Claude, unofficial" in the description. Read Anthropic's brand rules first. This document says "the setup app" until then. |
-| Q2 | The bundle ID, which can't change after the first release without macOS treating it as another app. | `io.github.nijaba.` followed by the name chosen in Q1 |
+| Q1 | The app's name. It will carry an organization's name, and "Claude" is Anthropic's trademark. | Working title: **Secundau**, chosen by the owner on 2026-12-27, from the Latin for "second". Always shown with a description that says what it does and that it is unofficial. A quick web, App Store, GitHub and domain search found no other use; that isn't legal clearance. A proper trademark check, and a read of Anthropic's brand rules, come before phase 10. This document says "the setup app" until the name is final. |
+| Q2 | The bundle ID, which can't change after the first public release without macOS treating it as another app. | `io.github.nijaba.secundau`, if the name stays |
 | Q3 | The oldest macOS it opens on. | macOS 14, for Apple silicon and Intel; the README says which were really tested |
 | Q4 | May the repository's public links to the owner's other sites stay, now that the signature names an organization? | Yes, if the owner is fine with the two being connected |
 
