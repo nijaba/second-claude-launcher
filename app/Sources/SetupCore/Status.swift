@@ -9,7 +9,10 @@ public struct Status: Decodable, Equatable, Sendable {
     public var versionWords: String { version.isEmpty ? "unknown version" : "Claude \(version)" }
     public let running: Running
     /// nil if it couldn't be measured
-    public let dataBytes: Int?
+    public internal(set) var dataBytes: Int?
+    let reopen: Bool?
+    /// It still runs the Claude from before an update (D54)
+    public var mustReopen: Bool { reopen == true }
     public var sizeWords: String? { Status.sizeWords(dataBytes) }
   }
 
@@ -17,12 +20,17 @@ public struct Status: Decodable, Equatable, Sendable {
     public let name, app, data: String
     public let dataExists: Bool
     /// nil if it couldn't be measured
-    public let dataBytes: Int?
+    public internal(set) var dataBytes: Int?
+    let reopen: Bool?
+    /// It still runs the Claude from before an update (D54)
+    public var mustReopen: Bool { reopen == true }
     public let badge, color: String
     public let icon, command: Bool
     public let version: String
     public let update: Update
     public let running: Running
+    /// Whether it ever was (D53)
+    public let signedIn: SignedIn?
     public var id: String { app }
     /// Not when a newer SecundOh made it: installing again would put an older version over it
     public var canEdit: Bool { update != .newer }
@@ -60,17 +68,28 @@ public struct Status: Decodable, Equatable, Sendable {
     }
   }
 
+  public enum SignedIn: String, Decodable, Sendable { case yes, no, unknown }
   public enum Update: String, Decodable, Sendable { case available, none, newer }
   public enum Links: String, Decodable, Sendable { case router, claude, none, other, unknown }
 
   public let format: Int
   public let version: String
-  public let claude: Claude
-  public let copies: [Copy]
+  public private(set) var claude: Claude
+  public private(set) var copies: [Copy]
   public let router: Router
 
   /// Whether a listed copy has that name, whatever its case: macOS and the scripts ignore it
   public func isTaken(_ name: String) -> Bool { copies.contains { $0.name.lowercased() == name.lowercased() } }
+
+  /// This state, with the disk space as it was measured before
+  func withSizes(of old: Status?) -> Status {
+    var new = self
+    new.claude.dataBytes = old?.claude.dataBytes
+    for i in new.copies.indices {
+      new.copies[i].dataBytes = old?.copies.first { $0.data == new.copies[i].data }?.dataBytes
+    }
+    return new
+  }
 
   static func sizeWords(_ bytes: Int?) -> String? {
     bytes.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) }

@@ -77,6 +77,8 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | S14 | `status.sh --sizes` gives the space each copy's data takes, in both answers; none for a folder that is missing or can't be measured whole; without the option it isn't given | D46 |
 | S15 | `status.sh` gives the main Claude's folder and state: `yes` only for a Claude without `--user-data-dir` or with the main folder, `no` when only copies run, `unknown` when `ps` fails; `--sizes` measures it | D47, D13 |
 | S16 | `open-main.sh` brings the main Claude's own process forward, not a copy's; starts a new one if only copies run; starts nothing if it already runs, if `ps` fails (14) or without `Claude.app` (12) | D47, D13 |
+| S17 | `status.sh` says that a copy was signed in only if a folder named after an account ID is there, `unknown` if it can't look, and never gives the ID | D53 |
+| S18 | `status.sh` asks to reopen a Claude only if it runs another program file than the one in `Claude.app`; not if it's stopped or that can't be checked | D54 |
 | I22 | `--accept-files-in` naming the folder in use makes the copy without a terminal, and the folder stays unmarked; naming another folder, or none, is refused with 11 | D39 |
 | I23 | `--accept-files-in` overrides nothing else: the folders of D11, another copy's folder and a symbolic link are still refused | D39, D11 |
 | I24 | `--no-path-check`: the command is made, the message says "if Terminal doesn't find it", and a file that isn't ours is still left alone | D30 |

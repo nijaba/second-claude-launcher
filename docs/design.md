@@ -2,7 +2,7 @@
 
 Design approved by the owner on 2026-12-26, with the changes of that day's reviews (D8 to D21).
 
-The setup app, approved on 2026-12-27 and built as an unsigned trial, is in [app-design.md](app-design.md) (D32 to D52).
+The setup app, approved on 2026-12-27 and built as an unsigned trial, is in [app-design.md](app-design.md) (D32 to D54).
 
 ## What it is
 
@@ -56,7 +56,7 @@ It is unofficial: not made or supported by Anthropic.
 | D38 | A new `update.sh` updates every copy and the router, keeping their settings. | Owner, 2026-12-27 |
 | D39 | A folder that already has files can be confirmed outside a terminal, only by naming that exact folder again (amends D10). | Owner, 2026-12-27 |
 | D40 | The app can delete a copy's data, once the user has typed that copy's name in it. It passes the script exactly what was typed (`--typed-name`), and the script compares it with the name and keeps every other check: D5, D10, D19 and D20 hold. | Owner, 2026-12-27; replaces "the app never deletes data" |
-| D41 | The app never quits, reopens or signs in a copy of Claude, and never reads inside a data folder. | Owner, 2026-12-27 |
+| D41 | The app never quits, reopens or signs in a copy of Claude, and never reads inside a data folder, but for D53. | Owner, 2026-12-27 |
 | D42 | It uses the network only when the user clicks "Check for updates". No tracking, no crash reports, no automatic update. | Owner, 2026-12-27 |
 | D43 | The organization's name and Apple team ID are never in the repository. They are in the signature of the published app, where anyone can read them. | Owner, 2026-12-27 |
 | D44 | The app is signed on the owner's Mac. The signing key is never given to GitHub or any other service. | Owner, 2026-12-27 |
@@ -68,6 +68,8 @@ It is unofficial: not made or supported by Anthropic.
 | D50 | The window has a footer in small type: SecundOh, its version, a link to the GitHub repository, and that it is unofficial. | Owner, 2026-12-27 |
 | D51 | The Add form has the icon, the terminal command and the data folder under "More options". If the folder already has files, the app asks, naming the folder as the script does, and only then passes it back with `--accept-files-in` (D39). The data folder can't be changed in Edit yet. | Owner, 2026-12-27 |
 | D52 | SecundOh has a privacy policy on the publisher's website, linked in the footer and the README. It says that nothing is collected or sent. A change to what SecundOh reads, keeps or sends updates it first. | Owner, 2026-12-27 |
+| D53 | The main screen guides the first sign-in of a copy until it's done. `status.sh` tells whether a copy was ever signed in: Claude makes a folder named after the account's ID in `claude-code-sessions` and `local-agent-mode-sessions`. It looks only for a folder with such a name: it opens nothing, and never gives the ID. Seen on two accounts, and absent from a copy never signed in, on Claude 20.3155.1. | Owner, 2026-12-27; bends D41 for this only |
+| D54 | A Claude that still runs the program file from before a Claude update is told to be quit and reopened. `status.sh` compares the file that the process runs (`lsof`) with the one in `Claude.app`: dates can't tell, as an update can be unpacked before it is put in place. | Owner, 2026-12-27 |
 
 ## Commands
 
@@ -267,6 +269,8 @@ It changes nothing. The JSON is made with `plutil`, so that any character in a p
   programs don't compare versions themselves.
 - `signInChoices` are the copies `router.sh sign-in` would accept now, besides `ask` and `last`. There are none without
   the router, or if `ps` fails.
+- `reopen`, for the main Claude and each copy, is true only if it runs and is known to run an earlier `Claude.app` (D54).
+- `signedIn`, for each copy: `yes`, `no` or `unknown` (D53). It stays `yes` after a sign-out.
 - With `--sizes`, the main Claude and each copy also have `dataBytes`, measured with `du` (D46). It is left out if the folder is missing or can't
   be measured whole. `du` lists the files and their sizes, and opens none. Without the option, nothing in it is listed.
 - If one part can't be read, it says so for that part, still gives the rest, and ends with 0.

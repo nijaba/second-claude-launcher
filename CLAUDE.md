@@ -16,7 +16,8 @@ Decided by the owner. Ask before trading one away.
 - zsh and tools that ship with macOS only. No Homebrew, no other runtime dependency. The setup app (D33, in `app/`)
   is Swift, with no third-party library.
 - Never copy, edit or re-sign `Claude.app`. Never commit Claude's icon or screenshots showing accounts or chats.
-- Never read or print tokens, Cookies, `config.json` or `.claude.json` from any Claude data folder.
+- Never read or print tokens, Cookies, `config.json` or `.claude.json` from any Claude data folder. To know whether a
+  copy was signed in, only look for a folder named like an account ID, and never give the ID (D53).
 - Install and uninstall never touch the data unless `--delete-data` is given and confirmed by typing the name.
 - Install refuses to overwrite an app it didn't create.
 - No personal data in the repository: no real names, usernames, hostnames, accounts, company names or bundle IDs

@@ -57,6 +57,16 @@ EOF
 print -r -- "'$tool' $*" >> "${0:A:h}/tools.log"' > "$TOOLS/$tool"
   done
   print -r -- com.anthropic.claudefordesktop > "$TOOLS/scheme"
+  # lsof: a process runs the program file that is in Claude.app, unless its ID is in the file old; lsof.fail makes it fail
+  cat > "$TOOLS/lsof" <<'EOF4'
+#!/bin/zsh
+dir=${0:A:h}
+[[ -f $dir/lsof.fail ]] && exit 1
+pid=${@[(r)<->]}
+print -r -- "p$pid"
+grep -qx -- "$pid" "$dir/old" 2>/dev/null && print i1 || print "i$(/usr/bin/stat -f %i "$dir/Claude.app/Contents/MacOS/Claude")"
+print i2
+EOF4
   # launchctl: the file agent is there while the router's LaunchAgent is loaded; launchctl.fail makes loading fail
   cat > "$TOOLS/launchctl" <<'EOF3'
 #!/bin/zsh
@@ -78,7 +88,7 @@ print -r -- "mv $*" >> "$dir/tools.log"
 [[ -f $dir/mv.fail && " $* " == *"/new/"* ]] && { print -u2 "mv: stand-in failure"; exit 1 }
 exec /bin/mv "$@"
 EOF2
-  chmod +x "$TOOLS"/mv "$TOOLS"/ps "$TOOLS"/osascript "$TOOLS"/lsregister "$TOOLS"/killall "$TOOLS"/open "$TOOLS"/launchctl "$TOOLS/Claude.app/Contents/MacOS/Claude"
+  chmod +x "$TOOLS"/lsof "$TOOLS"/mv "$TOOLS"/ps "$TOOLS"/osascript "$TOOLS"/lsregister "$TOOLS"/killall "$TOOLS"/open "$TOOLS"/launchctl "$TOOLS/Claude.app/Contents/MacOS/Claude"
 }
 
 # add_proc <pid> <program path> <command line>

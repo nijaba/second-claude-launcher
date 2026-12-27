@@ -47,6 +47,11 @@ The tests above also cover the actions added then.
 | A26 | The footer names SecundOh and its version, or only the name if the version isn't known, and links to the repository, a fixed address with nothing about the user in it | D50 |
 | A27 | Add sends the icon, terminal command and data folder only when they differ from the usual: with nothing changed, install gets the same as before. A folder's name arrives unchanged | D51, D34 |
 | A28 | The footer links to the privacy policy, a fixed address with nothing about the user in it | D52 |
+| A29 | The guide is shown for a copy that was never signed in, and for no other. Its steps follow the state: other Claudes quit, this one open, signed in; then the user checks the account | D53 |
+| A30 | With the link router on, the guide says which Claude to choose instead of asking to quit the others, unless sign-in links always go to another one | D53, D31 |
+| A31 | The guide stays, also after the app is reopened, until the user says that it's the right account. Not Now hides it until then. A copy made again after its data was deleted is guided again | D53 |
+| A32 | While the guide is shown, the state is read often, without measuring the disk space, which stays as it was | D53 |
+| A33 | A Claude that must be reopened says so; the app doesn't quit it | D54, D41 |
 
 ## The build
 

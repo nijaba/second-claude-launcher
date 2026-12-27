@@ -46,7 +46,7 @@ test_S1_status_has_every_field() {
   expect read_status
   expect_eq "$(json claude.version)" 9.8.7
   expect_eq "$(json copies)" 2
-  expect_eq "$(json_keys copies.0)" "app badge color command data dataExists icon name running update version"
+  expect_eq "$(json_keys copies.0)" "app badge color command data dataExists icon name reopen running signedIn update version"
   # in the order of ~/Applications
   expect_eq "$(json copies.0.name) $(json copies.1.name)" "Play Work"
   expect_eq "$(json copies.0.data)" "$HOME/My Data/play"
@@ -488,6 +488,51 @@ test_S16_open_main_never_opens_a_copy_instead() {
   expect_code 12 "Claude.app" open_main
   expect_code 2 "" open_main Work
   expect_eq "$(<"$TOOLS/tools.log")" ""
+}
+
+test_S17_whether_a_copy_was_signed_in() {
+  install_app --no-icon Work >/dev/null 2>&1
+  local d=$HOME/.claude-instances/work/desktop id=0a1b2c3d-1111-4222-8333-444455556666 kind
+  read_status
+  expect_eq "$(json copies.0.signedIn)" no
+  # what Claude makes before anyone signs in, and a folder that isn't an account's
+  mkdir -p "$d/claude-code-sessions" "$d/local-agent-mode-sessions/skills-plugin" "$d/blob_storage/$id"
+  : > "$d/claude-code-sessions/$id"
+  read_status
+  expect_eq "$(json copies.0.signedIn)" no
+  rm "$d/claude-code-sessions/$id"
+  for kind in claude-code-sessions local-agent-mode-sessions; do
+    mkdir "$d/$kind/$id"
+    read_status
+    expect_eq "$(json copies.0.signedIn)" yes
+    expect_not contains "$T/status.json" "$id"
+    expect_not eval '[[ "$(status)" == *$id* ]]'
+    rmdir "$d/$kind/$id"
+  done
+  chmod 000 "$d"
+  read_status
+  chmod 700 "$d"
+  expect_eq "$(json copies.0.signedIn)" unknown
+}
+
+test_S18_a_claude_from_before_an_update_must_be_reopened() {
+  install_app --no-icon Work >/dev/null 2>&1
+  read_status
+  expect_eq "$(json claude.reopen) $(json copies.0.reopen)" "false false"
+  add_proc 51 "$(CLAUDE_BIN)" "$(CLAUDE_BIN)"
+  add_proc 52 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$HOME/.claude-instances/work/desktop"
+  read_status
+  expect_eq "$(json claude.reopen) $(json copies.0.reopen)" "false false"
+  print 52 > "$TOOLS/old"
+  read_status
+  expect_eq "$(json claude.reopen) $(json copies.0.reopen)" "false true"
+  [[ "$(status 2>/dev/null)" == *"Claude Work: running"*"quit and reopen"* ]] || fail_test "the text doesn't say so"
+  print 51 > "$TOOLS/old"
+  read_status
+  expect_eq "$(json claude.reopen) $(json copies.0.reopen)" "true false"
+  : > "$TOOLS/lsof.fail"
+  read_status
+  expect_eq "$(json claude.reopen) $(json copies.0.reopen)" "false false"
 }
 
 test_U8_no_option_replaces_the_typed_name() {

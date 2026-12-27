@@ -8,12 +8,17 @@ import Observation
   public private(set) var statusProblem: String?
   public private(set) var busy = false
   public private(set) var report: Report?
+  public let guide: SignInGuide
 
   private let runner: ScriptRunner
   private var waiting: [CheckedContinuation<Void, Never>] = []
   private var reads = 0
+  private var reading = 0
 
-  public init(runner: ScriptRunner) { self.runner = runner }
+  public init(runner: ScriptRunner, guide: SignInGuide? = nil) {
+    self.runner = runner
+    self.guide = guide ?? SignInGuide()
+  }
 
   public var canChange: Bool { status != nil && !busy }
   public func isTaken(_ name: String) -> Bool { status?.isTaken(name) ?? false }
@@ -21,6 +26,20 @@ import Observation
   /// Reads the state again. During a change it does nothing: the change ends with that.
   public func refresh() async {
     if !busy { await read() }
+  }
+
+  /// A quick look at what runs and is signed in, for the guide. Measuring the disk space takes longer, so it stays as it was.
+  public func watch() async {
+    guard !busy, reading == 0 else { return }
+    let before = reads
+    guard let result = try? await runner.run(ScriptCall("status.sh", ["--json"])), result.code == 0,
+          let found = try? Status(json: Data(result.output.utf8)), before == reads, !busy else { return }
+    show(found.withSizes(of: status))
+  }
+
+  private func show(_ found: Status) {
+    status = found
+    guide.follow(found)
   }
 
   /// Runs one change, then reads the state again. False if it couldn't start.
@@ -71,6 +90,8 @@ import Observation
 
   private func read() async {
     reads += 1
+    reading += 1
+    defer { reading -= 1 }
     let mine = reads
     var found: Status?, problem: String?
     do {
@@ -86,7 +107,7 @@ import Observation
     }
     // An answer that a later read has overtaken is old news
     guard mine == reads else { return }
-    status = found
+    if let found { show(found) } else { status = nil }
     statusProblem = problem
   }
 }

@@ -72,6 +72,13 @@ state_from() {
   esac
 }
 
+# Sets reopen for the Claude with that process ID, if it runs, and adds what to do to words
+reopen_from() {
+  reopen=false
+  [[ $running == yes ]] && scl_runs_old_claude "$1" || return 0
+  reopen=true words+=". Claude was updated: quit and reopen this one"
+}
+
 # With --sizes, sets bytes to the size of a folder, and size_words to the same for people; else both are empty
 measure() {
   bytes= size_words=
@@ -91,8 +98,9 @@ if [[ -x $CLAUDE ]]; then
   claude_version=$(scl_plist_get "$CLAUDE_APP" CFBundleShortVersionString)
 fi
 data=$(scl_main_data)
-scl_find_main >/dev/null
+pid=$(scl_find_main)
 state_from $?
+reopen_from "$pid"
 measure "$data"
 if [[ -x $CLAUDE ]]; then
   text+=("Claude.app: version ${claude_version:-unknown}" "  Your main Claude: $words" "  Its data: $data$size_words")
@@ -100,7 +108,7 @@ else
   text+="Claude.app: not found in /Applications"
 fi
 plist+=("<key>claude</key><dict>" "$(flag installed test -x "$CLAUDE")" "$(str "$claude_version" version)"
-        "$(str "$CLAUDE_APP" app)" "$(str "$data" data)" "$(str "$running" running)"
+        "$(str "$CLAUDE_APP" app)" "$(str "$data" data)" "$(str "$running" running)" "$(bool $reopen reopen)"
         ${bytes:+"<key>dataBytes</key><integer>$bytes</integer>"} "</dict>")
 
 # --- The copies -----------------------------------------------------------------------------------------------------------
@@ -110,8 +118,10 @@ copies=(${(f)"$(scl_our_apps)"})
 for a in $copies; do
   data=$(scl_plist_get "$a" SCLDataDir) v=$(scl_plist_get "$a" SCLVersion)
   update=$(update_of "$v")
-  scl_find_running "$data/desktop" >/dev/null
+  pid=$(scl_find_running "$data/desktop")
   state_from $?
+  reopen_from "$pid"
+  signed_in=$(scl_was_signed_in "$data/desktop")
   plist+="<dict>"
   plist+=("$(str "$(scl_plist_get "$a" SCLName)" name)" "$(str "$a" app)" "$(str "$data" data)"
           "$(flag dataExists test -d "$data")"
@@ -123,7 +133,9 @@ for a in $copies; do
   done
   measure "$data"
   [[ -z $bytes ]] || plist+="<key>dataBytes</key><integer>$bytes</integer>"
-  plist+=("$(str "$v" version)" "$(str "$update" update)" "$(str "$running" running)" "</dict>")
+  plist+=("$(str "$v" version)" "$(str "$update" update)" "$(str "$running" running)" "$(bool $reopen reopen)"
+          "$(str "$signed_in" signedIn)" "</dict>")
+  [[ $signed_in != no ]] || words+=". Not signed in yet"
   text+=("" "${a:t:r}: $words" "  $(version_words "$v" $update)" "  Its data: $data$size_words")
   [[ -d $data ]] || text[-1]+=" (missing: opening it makes a new, empty one)"
 done

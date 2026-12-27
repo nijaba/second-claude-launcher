@@ -24,6 +24,7 @@ scl_tools() {
   LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
   LAUNCHCTL=/bin/launchctl
   OPEN=/usr/bin/open
+  LSOF=/usr/sbin/lsof
   CLAUDE_APP=/Applications/Claude.app
   if [[ -n ${SCL_TEST_TOOLS:-} ]]; then
     print -u2 -r -- "WARNING: SCL_TEST_TOOLS is set: using stand-in tools from $SCL_TEST_TOOLS. This is for tests only."
@@ -34,6 +35,7 @@ scl_tools() {
     LSREGISTER=$SCL_TEST_TOOLS/lsregister
     LAUNCHCTL=$SCL_TEST_TOOLS/launchctl
     OPEN=$SCL_TEST_TOOLS/open
+    LSOF=$SCL_TEST_TOOLS/lsof
     CLAUDE_APP=$SCL_TEST_TOOLS/Claude.app
   fi
   CLAUDE=$CLAUDE_APP/Contents/MacOS/Claude
@@ -55,6 +57,33 @@ scl_find_main() {
     fi
   done
   return 1
+}
+
+# Whether the Claude with that process ID runs an earlier program file than the one in Claude.app (design D54).
+# Returns 0 if it does, 1 if not, 2 if that can't be told.
+scl_runs_old_claude() {
+  local now line
+  now=$(/usr/bin/stat -f %i "$CLAUDE" 2>/dev/null) || return 2
+  local -a files
+  # One line "i<file number>" for each program file and library it runs
+  files=(${(M)${(f)"$("$LSOF" -nP -a -p "$1" -d txt -Fi 2>/dev/null)"}:#i<->})
+  (( ${#files} )) || return 2
+  (( ${files[(Ie)i$now]} )) && return 1
+  return 0
+}
+
+# Prints yes if a copy with that desktop folder was ever signed in, else no, or unknown if it can't look (design D53).
+# Claude names a folder after the account's ID. Only the name's shape is looked at, and the ID is never printed.
+scl_was_signed_in() {
+  local kind f id='^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'
+  for kind in "$1" "$1/claude-code-sessions" "$1/local-agent-mode-sessions"; do
+    [[ ! -d $kind || ( -r $kind && -x $kind ) ]] || { print unknown; return }
+    [[ $kind != $1 ]] || continue
+    for f in "$kind"/*(N/:t); do
+      [[ $f =~ $id ]] && { print yes; return }
+    done
+  done
+  print no
 }
 
 # The settings block at the top of an app's program: scl_launcher_settings <name> <slug> <instance folder>

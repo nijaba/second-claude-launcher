@@ -27,6 +27,11 @@ struct CopiesView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
+      if let current = model.guide.current, model.status != nil {
+        GuideView(guide: model.guide, current: current, open: open)
+      } else if let copy = model.guide.finished {
+        FinishedView(copy: copy) { Task { openProblem = await model.openMain() } } dismiss: { model.guide.dismissFinished() }
+      }
       list.frame(maxWidth: .infinity, maxHeight: .infinity)
       if let report = model.report, report.question == nil { ReportView(report: report, canChange: model.canChange) { model.dismissReport() } deleteData: {
         removing = Removal(name: $0.name, folder: $0.folder, installed: false)
@@ -52,8 +57,15 @@ struct CopiesView: View {
     }
     .padding([.horizontal, .top], 20)
     .padding(.bottom, 12)
-    .frame(minWidth: 520, minHeight: 440)
+    .frame(minWidth: 520, minHeight: isGuiding ? 620 : 440)
     .task { await model.refresh() }
+    // The steps tick themselves
+    .task(id: isGuiding) {
+      while isGuiding, !Task.isCancelled {
+        try? await Task.sleep(for: .seconds(2))
+        await model.watch()
+      }
+    }
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
       Task { await model.refresh() }
     }
@@ -71,6 +83,8 @@ struct CopiesView: View {
     }
     .alert("Couldn't open it", isPresented: .isSet($openProblem)) {} message: { Text(openProblem ?? "") }
   }
+
+  private var isGuiding: Bool { model.guide.current != nil }
 
   @ViewBuilder private var list: some View {
     if let problem = model.statusProblem {
@@ -96,7 +110,8 @@ struct CopiesView: View {
               .foregroundStyle(.secondary).padding(.vertical, 6)
           }
           ForEach(status.copies) { copy in
-            CopyRow(copy: copy, version: status.claude.versionWords, canChange: model.canChange) { open(copy) } edit: { editing = copy } remove: {
+            CopyRow(copy: copy, version: status.claude.versionWords, canChange: model.canChange,
+                    showSteps: model.guide.isWaiting(copy.data) ? { model.guide.show(copy.data) } : nil) { open(copy) } edit: { editing = copy } remove: {
               removing = Removal(name: copy.name, folder: copy.data, installed: true)
             }
           }
@@ -119,12 +134,16 @@ struct CopiesView: View {
   }
 }
 
+/// After a Claude update (D54). The user does it: the app never quits a Claude.
+private let reopenWords = "Claude was updated: quit and reopen it"
+
 /// What a row says of a Claude: its icon, name, state, version and disk space
 private struct Summary: View {
   let app, name, state: String
   let version: String
   let size: String?
   var note: String?
+  var showSteps: (() -> Void)?
 
   var body: some View {
     Image(nsImage: NSWorkspace.shared.icon(forFile: app)).resizable().frame(width: 40, height: 40).accessibilityHidden(true)
@@ -133,6 +152,7 @@ private struct Summary: View {
       Text("\(state) · \(version)").font(.callout).foregroundStyle(.secondary)
       Text(size.map { "\($0) on disk" } ?? "Disk space unknown").font(.callout).foregroundStyle(.secondary)
       if let note { Label(note, systemImage: "arrow.triangle.2.circlepath").font(.callout) }
+      if let showSteps { Button("Finish setting it up", action: showSteps).buttonStyle(.link).font(.callout) }
     }
   }
 }
@@ -146,7 +166,7 @@ private struct MainRow: View {
   var body: some View {
     HStack(spacing: 12) {
       Summary(app: claude.app, name: "Claude", state: claude.running.words,
-              version: claude.versionWords, size: claude.sizeWords)
+              version: claude.versionWords, size: claude.sizeWords, note: claude.mustReopen ? reopenWords : nil)
       Spacer()
       Button("Open", action: open).disabled(!canOpen).accessibilityLabel("Open the main Claude")
     }
@@ -158,6 +178,8 @@ private struct CopyRow: View {
   let copy: Status.Copy
   let version: String
   let canChange: Bool
+  /// Set when its first sign-in isn't finished, and its steps aren't shown
+  let showSteps: (() -> Void)?
   let open: () -> Void
   let edit: () -> Void
   let remove: () -> Void
@@ -165,7 +187,7 @@ private struct CopyRow: View {
   var body: some View {
     HStack(spacing: 12) {
       Summary(app: copy.app, name: "Claude \(copy.name)", state: copy.stateWords,
-              version: version, size: copy.sizeWords, note: copy.updateWords)
+              version: version, size: copy.sizeWords, note: copy.mustReopen ? reopenWords : copy.updateWords, showSteps: showSteps)
       Spacer()
       Button("Open", action: open).accessibilityLabel("Open Claude \(copy.name)")
       Button("Edit…", action: edit).disabled(!canChange || !copy.canEdit).accessibilityLabel("Edit Claude \(copy.name)")
