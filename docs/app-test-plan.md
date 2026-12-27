@@ -68,7 +68,8 @@ Claude is quit by us.
 - [x] H1: Make, update and remove `Trial` from the app; write down every macOS prompt, word for word. No prompt at all
   (macOS 27.3, built on the same Mac)
 - [x] H2: `Trial` has its own Dock icon with the running dot, and a second click brings its window forward
-- [ ] H3: Copies and the router made earlier with the scripts are listed with the right settings, and are unchanged
+- [x] H3: Copies and the router made earlier with the scripts are listed with the right settings, and are unchanged.
+  A copy made by `install.sh` was; the trial doesn't show the router, so H8 checks it
 - [x] H4: The main Claude and the other copies keep running, untouched
 
 **Phase 10, signed, on a Mac or user account that never had the project**

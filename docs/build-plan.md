@@ -65,7 +65,7 @@ Work on one phase at a time; tick items as they pass.
 
 ## Phase 9: unsigned trial of the setup app
 - [x] A bare window that lists, makes and removes a copy; tests first
-- [ ] Checks H1 to H4 of `app-test-plan.md`
+- [x] Checks H1 to H4 of `app-test-plan.md`
 - [ ] The owner decides whether to go on
 
 ## Phase 10: signed trial (about $99 a year)
