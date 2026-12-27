@@ -34,7 +34,11 @@ check_app() {
   (( install )) && words=()
   (( install || ${#words} > 1 )) || problem B1 "there is no list of personal details to search for"
   for w in $words; do
-    f=$(LC_ALL=C grep -rlia -F -- "$w" "$a") && problem B1 "a personal detail or the build folder is in ${f//$a\//}"
+    for f in ${(f)"$(LC_ALL=C grep -rlia -F -- "$w" "$a")"}; do
+      # The privacy policy's address is allowed, whole (D52)
+      [[ -z $(LC_ALL=C sed 's|https://nijalabs.com/privacy/secundoh||g' "$f" | LC_ALL=C grep -lia -F -- "$w") ]] ||
+        problem B1 "a personal detail or the build folder is in ${f#$a/}"
+    done
   done
 
   # B2: the scripts are those of the last commit

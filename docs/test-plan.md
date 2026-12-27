@@ -83,4 +83,4 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | U8 | `uninstall.sh --delete-data` still refuses without a terminal, whatever other options than `--typed-name` are given | D40, D5 |
 | U9 | `--typed-name` stands for typing the name: only the exact name counts, anything else removes nothing (code 2); a running copy and a folder that isn't provably ours are still kept; it only goes with `--delete-data` | D40, D5, D10 |
 | R19 | Scripts with the quarantine flag make a copy and a router whose files don't have it | D32 |
-| P1 | No personal details in tracked files or commit authors | |
+| P1 | No personal details in tracked files or commit authors, but for the privacy policy's address | D52 |

@@ -21,7 +21,7 @@ Decided by the owner. Ask before trading one away.
 - Install refuses to overwrite an app it didn't create.
 - No personal data in the repository: no real names, usernames, hostnames, accounts, company names or bundle IDs
   containing them, in code, docs, tests or commit messages. Examples use "Work". Approved exception: the repository's
-  GitHub handle in links and LICENSE, and its no-reply commit address.
+  GitHub handle in links and LICENSE, its no-reply commit address, and the privacy policy's address (D52).
 - Not made or supported by Anthropic: say so wherever it's described.
 
 ## Commands

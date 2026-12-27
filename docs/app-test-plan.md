@@ -46,6 +46,7 @@ The tests above also cover the actions added then.
 | A25 | Every Claude shows Claude's own version, which all share. SecundOh's version isn't shown: a second Claude only says when it needs an update, or was made by a newer SecundOh | D49 |
 | A26 | The footer names SecundOh and its version, or only the name if the version isn't known, and links to the repository, a fixed address with nothing about the user in it | D50 |
 | A27 | Add sends the icon, terminal command and data folder only when they differ from the usual: with nothing changed, install gets the same as before. A folder's name arrives unchanged | D51, D34 |
+| A28 | The footer links to the privacy policy, a fixed address with nothing about the user in it | D52 |
 
 ## The build
 
@@ -53,7 +54,7 @@ The tests above also cover the actions added then.
 
 | ID | Behavior | Design |
 | --- | --- | --- |
-| B1 | The built app holds no personal detail and no path of the build folder (searched before signing) | D43 |
+| B1 | The built app holds no personal detail and no path of the build folder (searched before signing), but for the privacy policy's address | D43, D52 |
 | B2 | The scripts in the app are the same, byte for byte, as in the commit it was built from | D34 |
 | B3 | The version is the same in the app, its scripts and `VERSION` | D37 |
 | B4 | Claude's icon isn't in the app or the `.dmg`: the only icon is SecundOh's own, drawn by `app/icon.js` | D4 |

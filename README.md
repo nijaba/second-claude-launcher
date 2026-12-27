@@ -39,8 +39,9 @@ Don't want Xcode? The [command line](docs/advanced.md) does everything the app d
 2. Type a name, such as `Work`. It can't be changed later.
 3. Choose the badge and color that tell its icon apart, then click **Add**.
 
-Under **More options**, you can turn off the badged icon or the [terminal command](docs/advanced.md#terminal-command), and
-choose where its data goes. If that folder already has files, SecundOh asks first, and never deletes it.
+Under **More options**, you can turn off the badged icon or the
+[terminal command](docs/advanced.md#terminal-command), and choose where its data goes. If that folder already has files,
+SecundOh asks first, and never deletes it.
 
 For a third account or more, do the same again with another name.
 
@@ -94,8 +95,8 @@ from SecundOh. *(Not tested.)*
   [link router](docs/advanced.md#link-router) sends links to the one you used last.
 - **"Quit Claude Work yourself, then try again."** SecundOh never quits a Claude for you, and doesn't remove one that is
   running.
-- **"Use a folder that already has files?"** SecundOh found files that it didn't put there. If you don't know them, click
-  **Cancel** and choose another name or folder.
+- **"Use a folder that already has files?"** SecundOh found files that it didn't put there. If you don't know
+  them, click **Cancel** and choose another name or folder.
 - **A second Claude isn't in the list.** SecundOh only lists those it made.
 - Anything else: [open an issue](https://github.com/nijaba/secundoh/issues). Leave out sign-in links and screenshots of
   your chats.
@@ -103,7 +104,8 @@ from SecundOh. *(Not tested.)*
 ## Good to know
 
 - **Your data stays on your Mac.** Each second Claude has its own folder in `~/.claude-instances`. SecundOh never opens
-  Claude's sign-in files or chats, and never changes the Claude app itself.
+  Claude's sign-in files or chats, never changes the Claude app itself, and collects nothing: see the
+  [privacy policy](https://nijalabs.com/privacy/secundoh).
 - **It isn't a wall between accounts.** They all run as the same macOS user, so each could read the others' files.
 - **A Claude update could break it**, as it relies on how Claude works today.
 

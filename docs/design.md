@@ -2,7 +2,7 @@
 
 Design approved by the owner on 2026-12-26, with the changes of that day's reviews (D8 to D21).
 
-The setup app, approved on 2026-12-27 and built as an unsigned trial, is in [app-design.md](app-design.md) (D32 to D51).
+The setup app, approved on 2026-12-27 and built as an unsigned trial, is in [app-design.md](app-design.md) (D32 to D52).
 
 ## What it is
 
@@ -67,6 +67,7 @@ It is unofficial: not made or supported by Anthropic.
 | D49 | The app shows Claude's version for every Claude, as they all run the same `Claude.app`. The version of SecundOh that made a copy isn't shown there; the copy only says when it needs an update. A Claude that was open during a Claude update may run the earlier version until it's reopened. | Owner, 2026-12-27 |
 | D50 | The window has a footer in small type: SecundOh, its version, a link to the GitHub repository, and that it is unofficial. | Owner, 2026-12-27 |
 | D51 | The Add form has the icon, the terminal command and the data folder under "More options". If the folder already has files, the app asks, naming the folder as the script does, and only then passes it back with `--accept-files-in` (D39). The data folder can't be changed in Edit yet. | Owner, 2026-12-27 |
+| D52 | SecundOh has a privacy policy on the publisher's website, linked in the footer and the README. It says that nothing is collected or sent. A change to what SecundOh reads, keeps or sends updates it first. | Owner, 2026-12-27 |
 
 ## Commands
 

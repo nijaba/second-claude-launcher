@@ -364,3 +364,7 @@ import Testing
     #expect(m.report?.succeeded == false && m.report?.question == nil)
   }
 }
+
+@Test func A28_the_privacy_policy_is_a_fixed_address() {
+  #expect(Links.privacy.absoluteString == "https://nijalabs.com/privacy/secundoh")
+}

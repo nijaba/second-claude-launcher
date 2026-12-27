@@ -43,6 +43,8 @@ struct CopiesView: View {
       HStack(spacing: 4) {
         Text(Links.nameAndVersion(model.status)) + Text(" (trial) ·")
         Link("GitHub", destination: Links.repository).foregroundStyle(.link).help("Opens SecundOh's page on GitHub in your browser")
+        Text("·")
+        Link("Privacy", destination: Links.privacy).foregroundStyle(.link).help("Opens SecundOh's privacy policy in your browser")
         Text("· \(unofficial)")
       }
       .font(.caption).foregroundStyle(.secondary)
