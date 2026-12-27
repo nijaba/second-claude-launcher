@@ -75,6 +75,8 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | S12 | `update.sh` leaves a copy or router made by a newer version unchanged, and says so; versions compare as numbers (0.10.0 is newer than 0.9.0) | D37, D38 |
 | S13 | `preview.sh` draws with the badge and color given, refuses the same bad values as install, never replaces a file, and changes nothing else | D34 |
 | S14 | `status.sh --sizes` gives the space each copy's data takes, in both answers; none for a folder that is missing or can't be measured whole; without the option it isn't given | D46 |
+| S15 | `status.sh` gives the main Claude's folder and state: `yes` only for a Claude without `--user-data-dir` or with the main folder, `no` when only copies run, `unknown` when `ps` fails; `--sizes` measures it | D47, D13 |
+| S16 | `open-main.sh` brings the main Claude's own process forward, not a copy's; starts a new one if only copies run; starts nothing if it already runs, if `ps` fails (14) or without `Claude.app` (12) | D47, D13 |
 | I22 | `--accept-files-in` naming the folder in use makes the copy without a terminal, and the folder stays unmarked; naming another folder, or none, is refused with 11 | D39 |
 | I23 | `--accept-files-in` overrides nothing else: the folders of D11, another copy's folder and a symbolic link are still refused | D39, D11 |
 | I24 | `--no-path-check`: the command is made, the message says "if Terminal doesn't find it", and a file that isn't ours is still left alone | D30 |

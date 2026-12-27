@@ -34,11 +34,32 @@ import Observation
     } catch {
       report = Report(action, couldNotRun: error)
     }
+    await finish()
+    return true
+  }
+
+  /// Opens the main Claude, or brings it forward. Returns why it couldn't, or nil. One at a time, as a second click could
+  /// otherwise start a second one before the first is seen running.
+  public func openMain() async -> String? {
+    guard canChange else { return nil }
+    busy = true
+    var problem: String?
+    do {
+      let result = try await runner.run(ScriptCall("open-main.sh"))
+      if result.code != 0 { problem = result.errors.isEmpty ? "It ended with code \(result.code)." : result.errors }
+    } catch {
+      problem = error.localizedDescription
+    }
+    await finish()
+    return problem
+  }
+
+  /// Ends a change: the state is read again, then others can start
+  private func finish() async {
     await read()
     busy = false
     waiting.forEach { $0.resume() }
     waiting = []
-    return true
   }
 
   /// Returns once no change is running, so that quitting never stops one halfway

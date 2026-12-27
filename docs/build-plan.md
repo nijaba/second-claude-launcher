@@ -81,6 +81,7 @@ Work on one phase at a time; tick items as they pass.
 - [x] Edit a copy's badge, color, icon and terminal command (A12)
 - [x] SecundOh's own icon
 - [x] Disk space of each copy, and a button to Claude's usage page (A22, A23)
+- [x] The main Claude in the list (A24)
 - [ ] The A tests, the build checks, then H9 to H14
 
 ## Phase 12: publish (each step asked first)

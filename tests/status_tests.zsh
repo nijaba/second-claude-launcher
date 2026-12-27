@@ -426,6 +426,70 @@ test_S14_sizes_are_given_when_asked() {
   [[ "$(json_keys copies.0)" != *dataBytes* ]] || fail_test "a missing folder has a size"
 }
 
+MAIN_DATA() { print -r -- "$HOME/Library/Application Support/Claude" }
+
+test_S15_the_main_claude_is_told_from_the_copies() {
+  install_app --no-icon Work >/dev/null 2>&1
+  expect read_status
+  expect_eq "$(json claude.app)" "$TOOLS/Claude.app"
+  expect_eq "$(json claude.data)" "$(MAIN_DATA)"
+  expect_eq "$(json claude.running)" no
+
+  # a copy, and the main one's helper, aren't it
+  add_proc 31 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$HOME/.claude-instances/work/desktop"
+  add_proc 32 "/x/Claude Helper.app/Contents/MacOS/Claude Helper" "/x/Claude Helper.app/Contents/MacOS/Claude Helper --type=gpu"
+  add_proc 33 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$(MAIN_DATA)2"
+  read_status
+  expect_eq "$(json claude.running)" no
+  expect_eq "$(json copies.0.running)" yes
+
+  add_proc 34 "$(CLAUDE_BIN)" "$(CLAUDE_BIN)"
+  read_status
+  expect_eq "$(json claude.running)" yes
+  print -r -- "34"$'\t'"$(CLAUDE_BIN)"$'\t'"$(CLAUDE_BIN) --user-data-dir=$(MAIN_DATA)" > "$TOOLS/procs"
+  read_status
+  expect_eq "$(json claude.running)" yes
+  expect_eq "$(json copies.0.running)" no
+  : > "$TOOLS/ps.fail"
+  read_status
+  expect_eq "$(json claude.running)" unknown
+
+  mkdir -p "$(MAIN_DATA)"
+  /usr/bin/head -c 2000000 /dev/urandom > "$(MAIN_DATA)/big"
+  read_status
+  [[ "$(json_keys claude)" != *dataBytes* ]] || fail_test "the size was given unasked"
+  status --json --sizes > "$T/status.json" 2>/dev/null
+  local n=$(json claude.dataBytes)
+  (( n >= 2000000 && n < 2300000 )) || fail_test "size: $n"
+}
+
+test_S16_open_main_never_opens_a_copy_instead() {
+  open_main() { zsh "$ROOT/open-main.sh" "$@" }
+  # only a copy runs: a new one is started, and the copy isn't touched
+  add_proc 41 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$HOME/.claude-instances/work/desktop"
+  expect open_main 2>/dev/null
+  expect_eq "$(<"$TOOLS/tools.log")" "open -n $TOOLS/Claude.app"
+  expect_not test -s "$TOOLS/osa.log"
+
+  # it runs too: that process comes forward, and nothing is started
+  : > "$TOOLS/tools.log"
+  add_proc 42 "$(CLAUDE_BIN)" "$(CLAUDE_BIN)"
+  expect open_main 2>/dev/null
+  expect_eq "$(<"$TOOLS/tools.log")" ""
+  [[ "$(<"$TOOLS/osa.log")" == *" 42" ]] || fail_test "not process 42: $(<"$TOOLS/osa.log")"
+  : > "$TOOLS/osa.fail"
+  expect_code 1 "Dock" open_main
+  expect_eq "$(<"$TOOLS/tools.log")" ""
+
+  : > "$TOOLS/ps.fail"
+  expect_code 14 "check" open_main
+  rm "$TOOLS/ps.fail" "$TOOLS/Claude.app/Contents/MacOS/Claude"
+  : > "$TOOLS/procs"
+  expect_code 12 "Claude.app" open_main
+  expect_code 2 "" open_main Work
+  expect_eq "$(<"$TOOLS/tools.log")" ""
+}
+
 test_U8_no_option_replaces_the_typed_name() {
   install_app --no-icon Work >/dev/null 2>&1
   local d="$HOME/.claude-instances/work"

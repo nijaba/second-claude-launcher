@@ -62,6 +62,7 @@ It is unofficial: not made or supported by Anthropic.
 | D44 | The app is signed on the owner's Mac. The signing key is never given to GitHub or any other service. | Owner, 2026-12-27 |
 | D45 | The project is called SecundOh (for a few hours, Secundau) in everything people read, and its GitHub repository `secundoh`. The IDs that installed copies depend on keep the earlier name: the `local.second-claude-launcher` bundle IDs, the `.second-claude-launcher` marker, the terminal command's second line and the `SCL` keys. The apps it makes keep their names, `Claude <Name>` and `Claude Link Router`. | Owner, 2026-12-27; the IDs kept so that updates still recognize what they made |
 | D46 | The app shows the disk space each copy's data takes, and a button opens Claude's usage page in the browser. It doesn't show plan limits: there is no documented way for another app to read them, and the project never touches sign-in tokens. | Owner, 2026-12-27 |
+| D47 | The main Claude is listed first, with its state, version and disk space, and can be opened. It can't be edited or removed: `Claude.app` is never changed, so it gets no badge or color. | Owner, 2026-12-27 |
 
 ## Commands
 
@@ -252,7 +253,7 @@ It changes nothing. The JSON is made with `plutil`, so that any character in a p
 | --- | --- |
 | `format` | 1; raised if a field changes meaning or goes away |
 | `version` | the scripts' version |
-| `claude` | `installed` (true or false) and `version` of `/Applications/Claude.app` |
+| `claude` | the main Claude: `installed` (true or false) and `version` of `/Applications/Claude.app`, `app`, `data` and `running` (D47) |
 | `copies` | for each app made by install: `name`, `app`, `data`, `dataExists`, `badge`, `color`, `icon`, `command`, `version`, `update`, `running` |
 | `router` | `installed`, `running`, `links` (`router`, `claude`, `none`, `other` or `unknown`), `linksApp`, `signIn`, `version`, `update`, `signInChoices` |
 
@@ -261,10 +262,17 @@ It changes nothing. The JSON is made with `plutil`, so that any character in a p
   programs don't compare versions themselves.
 - `signInChoices` are the copies `router.sh sign-in` would accept now, besides `ask` and `last`. There are none without
   the router, or if `ps` fails.
-- With `--sizes`, each copy also has `dataBytes`, measured with `du` (D46). It is left out if the folder is missing or can't
+- With `--sizes`, the main Claude and each copy also have `dataBytes`, measured with `du` (D46). It is left out if the folder is missing or can't
   be measured whole. `du` lists the files and their sizes, and opens none. Without the option, nothing in it is listed.
 - If one part can't be read, it says so for that part, still gives the rest, and ends with 0.
 - It reads `Info.plist` files, `ps` and whether the data folder exists, and nothing inside a data folder, but for `--sizes`.
+
+### `open-main.sh` (D47)
+
+Every copy is the same app to macOS, so asking it to open Claude can bring another copy forward. So this looks for the main
+Claude's own process: a Claude without `--user-data-dir`, or with the main folder in it. If it runs, that process is asked to
+come forward and show its window, as the launcher does. If not, `open -n` starts one. If `ps` fails, it starts nothing (code
+14), as two copies could then use the same data (D13).
 
 ### Exit codes (D36)
 

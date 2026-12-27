@@ -23,6 +23,7 @@ scl_tools() {
   KILLALL=/usr/bin/killall
   LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
   LAUNCHCTL=/bin/launchctl
+  OPEN=/usr/bin/open
   CLAUDE_APP=/Applications/Claude.app
   if [[ -n ${SCL_TEST_TOOLS:-} ]]; then
     print -u2 -r -- "WARNING: SCL_TEST_TOOLS is set: using stand-in tools from $SCL_TEST_TOOLS. This is for tests only."
@@ -32,9 +33,28 @@ scl_tools() {
     KILLALL=$SCL_TEST_TOOLS/killall
     LSREGISTER=$SCL_TEST_TOOLS/lsregister
     LAUNCHCTL=$SCL_TEST_TOOLS/launchctl
+    OPEN=$SCL_TEST_TOOLS/open
     CLAUDE_APP=$SCL_TEST_TOOLS/Claude.app
   fi
   CLAUDE=$CLAUDE_APP/Contents/MacOS/Claude
+}
+
+# The main Claude's data folder
+scl_main_data() { print -r -- "$REAL_HOME/Library/Application Support/Claude" }
+
+# Prints the process ID of the main Claude: one started without a data folder, or with the main one.
+# Returns 0 if found, 1 if not, 2 if ps failed, as scl_find_running does.
+scl_find_main() {
+  local list p cmd
+  list=$("$PS" -xww -o pid=,comm=) || return 2
+  for p in ${(f)"$(print -r -- "$list" | /usr/bin/awk '/\/Contents\/MacOS\/Claude$/ { print $1 }')"}; do
+    cmd=$("$PS" -ww -o command= -p "$p") || continue    # it has just quit
+    if [[ $cmd != *" --user-data-dir="* || "$cmd " == *" --user-data-dir=$(scl_main_data) "* ]]; then
+      print -r -- "$p"
+      return 0
+    fi
+  done
+  return 1
 }
 
 # The settings block at the top of an app's program: scl_launcher_settings <name> <slug> <instance folder>

@@ -63,6 +63,24 @@ size_of() {
   [[ -n $kb ]] && print -r -- $(( kb * 1024 ))
 }
 
+# Sets running and words from what a search for a Claude returned
+state_from() {
+  case $1 in
+    0) running=yes words="running" ;;
+    1) running=no words="not running" ;;
+    *) running=unknown words="couldn't check whether it is running" ;;
+  esac
+}
+
+# With --sizes, sets bytes to the size of a folder, and size_words to the same for people; else both are empty
+measure() {
+  bytes= size_words=
+  (( sizes )) && [[ -d $1 ]] && bytes=$(size_of "$1") || return 0
+  # In thousands, as Finder counts
+  (( bytes >= 1000000000 )) && size_words=$(printf ' (%.1f GB)' $(( bytes / 1e9 ))) ||
+    size_words=$(printf ' (%.1f MB)' $(( bytes / 1e6 )))
+}
+
 text=("SecundOh $version (unofficial: not made or supported by Anthropic)")
 plist=('<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>format</key><integer>1</integer>'
        "$(str "$version" version)")
@@ -71,11 +89,19 @@ plist=('<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>fo
 claude_version=
 if [[ -x $CLAUDE ]]; then
   claude_version=$(scl_plist_get "$CLAUDE_APP" CFBundleShortVersionString)
-  text+="Claude.app: version ${claude_version:-unknown}"
+fi
+data=$(scl_main_data)
+scl_find_main >/dev/null
+state_from $?
+measure "$data"
+if [[ -x $CLAUDE ]]; then
+  text+=("Claude.app: version ${claude_version:-unknown}" "  Your main Claude: $words" "  Its data: $data$size_words")
 else
   text+="Claude.app: not found in /Applications"
 fi
-plist+=("<key>claude</key><dict>" "$(flag installed test -x "$CLAUDE")" "$(str "$claude_version" version)" "</dict>")
+plist+=("<key>claude</key><dict>" "$(flag installed test -x "$CLAUDE")" "$(str "$claude_version" version)"
+        "$(str "$CLAUDE_APP" app)" "$(str "$data" data)" "$(str "$running" running)"
+        ${bytes:+"<key>dataBytes</key><integer>$bytes</integer>"} "</dict>")
 
 # --- The copies -----------------------------------------------------------------------------------------------------------
 plist+="<key>copies</key><array>"
@@ -85,11 +111,7 @@ for a in $copies; do
   data=$(scl_plist_get "$a" SCLDataDir) v=$(scl_plist_get "$a" SCLVersion)
   update=$(update_of "$v")
   scl_find_running "$data/desktop" >/dev/null
-  case $? in
-    0) running=yes words="running" ;;
-    1) running=no words="not running" ;;
-    *) running=unknown words="couldn't check whether it is running" ;;
-  esac
+  state_from $?
   plist+="<dict>"
   plist+=("$(str "$(scl_plist_get "$a" SCLName)" name)" "$(str "$a" app)" "$(str "$data" data)"
           "$(flag dataExists test -d "$data")"
@@ -99,17 +121,10 @@ for a in $copies; do
     choice=$(scl_plist_get "$a" SCL${(C)k})
     plist+=$(bool "${choice:-true}" $k)
   done
-  bytes=
-  if (( sizes )) && [[ -d $data ]]; then
-    bytes=$(size_of "$data") && plist+="<key>dataBytes</key><integer>$bytes</integer>"
-  fi
+  measure "$data"
+  [[ -z $bytes ]] || plist+="<key>dataBytes</key><integer>$bytes</integer>"
   plist+=("$(str "$v" version)" "$(str "$update" update)" "$(str "$running" running)" "</dict>")
-  text+=("" "${a:t:r}: $words" "  $(version_words "$v" $update)" "  Its data: $data")
-  # In thousands, as Finder counts
-  if [[ -n $bytes ]]; then
-    (( bytes >= 1000000000 )) && text[-1]+=$(printf ' (%.1f GB)' $(( bytes / 1e9 ))) ||
-      text[-1]+=$(printf ' (%.1f MB)' $(( bytes / 1e6 )))
-  fi
+  text+=("" "${a:t:r}: $words" "  $(version_words "$v" $update)" "  Its data: $data$size_words")
   [[ -d $data ]] || text[-1]+=" (missing: opening it makes a new, empty one)"
 done
 plist+="</array>"

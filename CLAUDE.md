@@ -39,12 +39,14 @@ install.sh       makes or updates ~/Applications/Claude <Name>.app
 uninstall.sh     removes it; --delete-data also removes its data after confirmation
 router.sh        installs, removes or checks the optional router for claude:// links
 status.sh        says what is installed, as text or JSON; changes nothing
+open-main.sh     opens the main Claude, or brings it forward, and never a copy instead
 update.sh        updates every copy, and the router if installed
 preview.sh       draws an icon preview
 VERSION          the version install and router.sh record; the same as the newest in CHANGELOG.md
 launcher.zsh     body of the app's program (install adds its settings and lib/find.zsh)
 lib/common.zsh   shared by install, uninstall and router.sh: tool paths, name rules, plist reads
 lib/find.zsh     finds the running copy for a data folder; also copied into the launcher
+lib/forward.js   brings the Claude with a given process ID forward; launcher.zsh has its own, as it must stand alone
 lib/icon.js      draws the badged icon (JavaScript for Automation)
 lib/router.applescript, route.applescript   the router's applet, and its choice of a copy
 lib/sessions.applescript                    whether a copy has a session, by file name only

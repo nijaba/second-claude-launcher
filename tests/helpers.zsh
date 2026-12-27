@@ -52,7 +52,7 @@ fi
 exit 0
 EOF
   local tool
-  for tool in lsregister killall; do
+  for tool in lsregister killall open; do
     print -r -- '#!/bin/zsh
 print -r -- "'$tool' $*" >> "${0:A:h}/tools.log"' > "$TOOLS/$tool"
   done
@@ -78,7 +78,7 @@ print -r -- "mv $*" >> "$dir/tools.log"
 [[ -f $dir/mv.fail && " $* " == *"/new/"* ]] && { print -u2 "mv: stand-in failure"; exit 1 }
 exec /bin/mv "$@"
 EOF2
-  chmod +x "$TOOLS"/mv "$TOOLS"/ps "$TOOLS"/osascript "$TOOLS"/lsregister "$TOOLS"/killall "$TOOLS"/launchctl "$TOOLS/Claude.app/Contents/MacOS/Claude"
+  chmod +x "$TOOLS"/mv "$TOOLS"/ps "$TOOLS"/osascript "$TOOLS"/lsregister "$TOOLS"/killall "$TOOLS"/open "$TOOLS"/launchctl "$TOOLS/Claude.app/Contents/MacOS/Claude"
 }
 
 # add_proc <pid> <program path> <command line>

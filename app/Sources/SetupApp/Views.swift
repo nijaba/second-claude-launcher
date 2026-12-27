@@ -64,16 +64,23 @@ struct CopiesView: View {
         Button("Try Again") { Task { await model.refresh() } }
       }
     } else if let status = model.status {
-      if !status.claude.installed {
-        Label("Claude isn't in the Applications folder. Install it to add a copy.", systemImage: "exclamationmark.triangle")
-      }
-      if status.copies.isEmpty {
-        ContentUnavailableView("No second Claude yet", systemImage: "square.on.square",
-                               description: Text("Add one for your other account. Copies made by hand aren't listed."))
-      } else {
-        List(status.copies) { copy in
-          CopyRow(copy: copy, canChange: model.canChange) { open(copy) } edit: { editing = copy } remove: {
-            removing = Removal(name: copy.name, folder: copy.data, installed: true)
+      List {
+        Section("Main Claude") {
+          if status.claude.installed {
+            MainRow(claude: status.claude, canOpen: model.canChange) { Task { openProblem = await model.openMain() } }
+          } else {
+            Label("Claude isn't in the Applications folder. Install it to add a copy.", systemImage: "exclamationmark.triangle")
+          }
+        }
+        Section("Second Claudes") {
+          if status.copies.isEmpty {
+            Text("None yet. Add one for your other account. Copies made by hand aren't listed.")
+              .foregroundStyle(.secondary).padding(.vertical, 6)
+          }
+          ForEach(status.copies) { copy in
+            CopyRow(copy: copy, canChange: model.canChange) { open(copy) } edit: { editing = copy } remove: {
+              removing = Removal(name: copy.name, folder: copy.data, installed: true)
+            }
           }
         }
       }
@@ -94,6 +101,39 @@ struct CopiesView: View {
   }
 }
 
+/// What a row says of a Claude: its icon, name, state, version and disk space
+private struct Summary: View {
+  let app, name, state: String
+  let version: String
+  let size: String?
+
+  var body: some View {
+    Image(nsImage: NSWorkspace.shared.icon(forFile: app)).resizable().frame(width: 40, height: 40).accessibilityHidden(true)
+    VStack(alignment: .leading) {
+      Text(name).font(.headline)
+      Text("\(state) · \(version)").font(.callout).foregroundStyle(.secondary)
+      Text(size.map { "\($0) on disk" } ?? "Disk space unknown").font(.callout).foregroundStyle(.secondary)
+    }
+  }
+}
+
+/// Only opened from here: Claude.app is never changed, so there is nothing to edit (D47)
+private struct MainRow: View {
+  let claude: Status.Claude
+  let canOpen: Bool
+  let open: () -> Void
+
+  var body: some View {
+    HStack(spacing: 12) {
+      Summary(app: claude.app, name: "Claude", state: claude.running.words,
+              version: claude.version.isEmpty ? "unknown version" : "Claude \(claude.version)", size: claude.sizeWords)
+      Spacer()
+      Button("Open", action: open).disabled(!canOpen).accessibilityLabel("Open the main Claude")
+    }
+    .padding(.vertical, 6)
+  }
+}
+
 private struct CopyRow: View {
   let copy: Status.Copy
   let canChange: Bool
@@ -103,15 +143,8 @@ private struct CopyRow: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      Image(nsImage: NSWorkspace.shared.icon(forFile: copy.app)).resizable().frame(width: 40, height: 40)
-        .accessibilityHidden(true)
-      VStack(alignment: .leading) {
-        Text("Claude \(copy.name)").font(.headline)
-        Text("\(copy.stateWords) · \(copy.version.isEmpty ? "made by an earlier version" : "version \(copy.version)")")
-          .font(.callout).foregroundStyle(.secondary)
-        Text(copy.sizeWords.map { "\($0) on disk" } ?? "Disk space unknown")
-          .font(.callout).foregroundStyle(.secondary)
-      }
+      Summary(app: copy.app, name: "Claude \(copy.name)", state: copy.stateWords,
+              version: copy.version.isEmpty ? "made by an earlier version" : "version \(copy.version)", size: copy.sizeWords)
       Spacer()
       Button("Open", action: open).accessibilityLabel("Open Claude \(copy.name)")
       Button("Edit…", action: edit).disabled(!canChange || !copy.canEdit).accessibilityLabel("Edit Claude \(copy.name)")

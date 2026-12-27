@@ -67,7 +67,7 @@ It opens a copy by asking macOS to open that copy's app, as a click in Finder do
 
 ## Screens
 
-**Copies**, the first screen. A list with each copy's icon, name, state, version and disk space (D46).
+**Copies**, the first screen. The main Claude first, with an Open button only (D47). Then a list with each copy's icon, name, state, version and disk space (D46).
 
 - Buttons: Open, Edit, Update, Remove, and Update All when more than one thing can be updated.
 - No copy yet: a short explanation and one button, Add a Second Claude.

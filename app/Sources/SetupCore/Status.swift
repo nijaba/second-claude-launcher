@@ -4,7 +4,11 @@ import Foundation
 public struct Status: Decodable, Equatable, Sendable {
   public struct Claude: Decodable, Equatable, Sendable {
     public let installed: Bool
-    public let version: String
+    public let version, app, data: String
+    public let running: Running
+    /// nil if it couldn't be measured
+    public let dataBytes: Int?
+    public var sizeWords: String? { Status.sizeWords(dataBytes) }
   }
 
   public struct Copy: Decodable, Equatable, Sendable, Identifiable {
@@ -21,15 +25,9 @@ public struct Status: Decodable, Equatable, Sendable {
     /// Not when a newer SecundOh made it: installing again would put an older version over it
     public var canEdit: Bool { update != .newer }
 
-    public var sizeWords: String? { dataBytes.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } }
+    public var sizeWords: String? { Status.sizeWords(dataBytes) }
 
-    public var stateWords: String {
-      switch running {
-      case .yes: "Running"
-      case .no: "Not running"
-      case .unknown: "Couldn't check whether it runs"
-      }
-    }
+    public var stateWords: String { running.words }
   }
 
   public struct Router: Decodable, Equatable, Sendable {
@@ -39,7 +37,18 @@ public struct Status: Decodable, Equatable, Sendable {
     public let signInChoices: [String]
   }
 
-  public enum Running: String, Decodable, Sendable { case yes, no, unknown }
+  public enum Running: String, Decodable, Sendable {
+    case yes, no, unknown
+
+    public var words: String {
+      switch self {
+      case .yes: "Running"
+      case .no: "Not running"
+      case .unknown: "Couldn't check whether it runs"
+      }
+    }
+  }
+
   public enum Update: String, Decodable, Sendable { case available, none, newer }
   public enum Links: String, Decodable, Sendable { case router, claude, none, other, unknown }
 
@@ -51,6 +60,10 @@ public struct Status: Decodable, Equatable, Sendable {
 
   /// Whether a listed copy has that name, whatever its case: macOS and the scripts ignore it
   public func isTaken(_ name: String) -> Bool { copies.contains { $0.name.lowercased() == name.lowercased() } }
+
+  static func sizeWords(_ bytes: Int?) -> String? {
+    bytes.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) }
+  }
 
   public struct UnknownFormat: Error {}
 

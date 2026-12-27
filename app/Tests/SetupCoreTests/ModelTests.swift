@@ -265,3 +265,33 @@ import Testing
 @Test func A23_the_usage_page_is_a_fixed_address() {
   #expect(Links.usage.absoluteString == "https://claude.ai/settings/usage")
 }
+
+@Test func A24_the_main_claude_is_shown_with_its_state() throws {
+  func main(_ state: String) throws -> Status.Claude { try Status(json: Data(Sample.status(main: state).utf8)).claude }
+  #expect(try main("yes").running.words == "Running" && main("no").running.words == "Not running")
+  #expect(try main("unknown").running.words.contains("ouldn't check"))
+  #expect(try main("no").app == "/Applications/Claude.app" && main("no").sizeWords == nil)
+}
+
+@MainActor @Test(.timeLimit(.minutes(1))) func A24_open_runs_its_script_once_and_shows_a_failure() async throws {
+  let box = try Sandbox()
+  try box.standInStatus()
+  try box.script("open-main.sh", """
+    print -r -- "open $#" >> '\(box.folder.path)/calls'
+    until [[ -e '\(box.folder.path)/go' ]]; do sleep 0.02; done
+    """)
+  let m = model(box)
+  await m.refresh()
+  let first = Task { await m.openMain() }
+  try await until { box.calls.contains("open 0") }
+  // a second click meanwhile could start a second one on the same data
+  #expect(m.busy)
+  #expect(await m.openMain() == nil)
+  try box.write("", to: "go")
+  #expect(await first.value == nil)
+  #expect(box.calls == ["status", "open 0", "status"])
+
+  try box.script("open-main.sh", "print -u2 'the reason'; exit 14")
+  #expect(await m.openMain()?.contains("the reason") == true)
+  #expect(!m.busy)
+}

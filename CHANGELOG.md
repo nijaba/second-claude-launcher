@@ -5,7 +5,9 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 ## Unreleased
 
 ### Added
-- `status.sh --sizes` also says how much disk space each copy's data takes.
+- `status.sh` also says whether the main Claude is running, and `status.sh --sizes` how much disk space each one's data
+  takes.
+- `open-main.sh` opens the main Claude, or brings it forward, even while copies run.
 - `uninstall.sh --delete-data --typed-name NAME`, for a program that asks the user to type the name itself.
 
 ### Changed
