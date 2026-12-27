@@ -157,12 +157,15 @@ enum User {
                          styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
       new.title = "SecundOh"
       new.isReleasedWhenClosed = false
-      new.contentViewController = NSHostingController(rootView: Group { if isFine { CopiesView(model: model) } else { MoveView() } })
-      if !new.setFrameUsingName("main") {
+      let content = NSHostingController(rootView: Group { if isFine { CopiesView(model: model) } else { MoveView() } })
+      // Else the window would shrink to the least it needs
+      content.sizingOptions = .minSize
+      new.contentViewController = content
+      if !new.setFrameUsingName("SecundOh") {
         new.setContentSize(isFine ? NSSize(width: 600, height: 640) : NSSize(width: 460, height: 280))
         new.center()
       }
-      new.setFrameAutosaveName("main")
+      new.setFrameAutosaveName("SecundOh")
       new.delegate = self
       window = new
     }
