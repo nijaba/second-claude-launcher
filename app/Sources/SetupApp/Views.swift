@@ -41,7 +41,7 @@ struct CopiesView: View {
       }
     }
     .padding(20)
-    .frame(minWidth: 480, minHeight: 360)
+    .frame(minWidth: 520, minHeight: 440)
     .task { await model.refresh() }
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
       Task { await model.refresh() }
@@ -203,7 +203,7 @@ private struct IconPreview: View {
   let badge, color: String
 
   var body: some View {
-    Image(nsImage: NSWorkspace.shared.icon(forFile: "/Applications/Claude.app")).resizable().frame(width: 96, height: 96)
+    Image(nsImage: NSWorkspace.shared.icon(forFile: "/Applications/Claude.app")).resizable().frame(width: 72, height: 72)
       .overlay(alignment: .topLeading) {
         ZStack {
           Circle().fill(.white).frame(width: 456 * scale, height: 456 * scale)
@@ -213,11 +213,11 @@ private struct IconPreview: View {
         }
         .position(x: 752 * scale, y: (1024 - 272) * scale)
       }
-      .frame(width: 96, height: 96)
+      .frame(width: 72, height: 72)
       .accessibilityLabel("Icon preview")
   }
 
-  private let scale: CGFloat = 96 / 1024
+  private let scale: CGFloat = 72 / 1024
 }
 
 /// Badge and color, as the add and edit forms show them
@@ -251,7 +251,7 @@ private struct AddView: View {
       }
       .formStyle(.grouped)
     }
-    .frame(width: 400, height: 330)
+    .frame(width: 400, height: 290)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
       ToolbarItem(placement: .confirmationAction) {
@@ -289,7 +289,7 @@ private struct EditView: View {
       }
       .formStyle(.grouped)
     }
-    .frame(width: 420, height: 430)
+    .frame(width: 420, height: 374)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
       ToolbarItem(placement: .confirmationAction) {
