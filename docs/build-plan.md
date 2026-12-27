@@ -64,7 +64,7 @@ Work on one phase at a time; tick items as they pass.
 - [x] Release 0.5.0 (asked first)
 
 ## Phase 9: unsigned trial of the setup app
-- [ ] A bare window that lists, makes and removes a copy; tests first
+- [x] A bare window that lists, makes and removes a copy; tests first
 - [ ] Checks H1 to H4 of `app-test-plan.md`
 - [ ] The owner decides whether to go on
 
