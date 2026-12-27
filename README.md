@@ -65,6 +65,8 @@ claude-work
 - It uses the same settings as Claude Work's Code tab, in `~/.claude-instances/work/code/`. The plain `claude` command
   keeps your main account.
 - If the command isn't found, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc`, then open a new Terminal window.
+- In a terminal opened inside Claude Work, plain `claude` also means the second account, because that app sets the folder
+  for everything it starts. To sign in to your main account, use the Terminal app.
 - Keys set in your shell, such as `ANTHROPIC_API_KEY`, come before the signed-in account.
 - Install never replaces a command that isn't its own. If you have one with that name, it says so and makes none.
 

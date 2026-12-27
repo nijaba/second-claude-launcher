@@ -180,7 +180,11 @@ writes the marker, since it made it.
 - Uninstall removes it with the app, and `--delete-data` also when the app is already gone. It can't tell whether a
   terminal session still uses the folder, so `--delete-data` says to close them before it asks for the name.
 
-Limit: keys such as `ANTHROPIC_API_KEY` in the environment come before the signed-in account, in every copy.
+Limits:
+
+- Keys such as `ANTHROPIC_API_KEY` in the environment come before the signed-in account, in every copy.
+- The copy's app passes `CLAUDE_CONFIG_DIR` to its own terminal, so plain `claude` there uses the copy's folder, and
+  `claude auth login` there replaces the copy's sign-in, not the main one.
 
 ### Tool paths and tests (D15)
 

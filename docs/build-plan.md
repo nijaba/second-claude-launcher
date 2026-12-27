@@ -40,4 +40,5 @@ Work on one phase at a time; tick items as they pass.
 - [x] Tests I18 to I21 and U7 land first and fail for the right reason
 - [x] `install.sh`, `uninstall.sh` and `lib/common.zsh` until all tests pass
 - [x] README and CHANGELOG
-- [ ] Real-Mac check: the command signs in and works with the second account
+- [x] Real-Mac check: the command signs in and works with the second account, at the same time as the main one (a command
+  of the same form, made by hand for an existing copy)
