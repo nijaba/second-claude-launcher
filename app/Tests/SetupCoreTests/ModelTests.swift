@@ -265,3 +265,176 @@ import Testing
 @Test func A23_the_usage_page_is_a_fixed_address() {
   #expect(Links.usage.absoluteString == "https://claude.ai/settings/usage")
 }
+
+@Test func A24_the_main_claude_is_shown_with_its_state() throws {
+  func main(_ state: String) throws -> Status.Claude { try Status(json: Data(Sample.status(main: state).utf8)).claude }
+  #expect(try main("yes").running.words == "Running" && main("no").running.words == "Not running")
+  #expect(try main("unknown").running.words.contains("ouldn't check"))
+  #expect(try main("no").app == "/Applications/Claude.app" && main("no").sizeWords == nil)
+}
+
+@MainActor @Test(.timeLimit(.minutes(1))) func A24_open_runs_its_script_once_and_shows_a_failure() async throws {
+  let box = try Sandbox()
+  try box.standInStatus()
+  try box.script("open-main.sh", """
+    print -r -- "open $#" >> '\(box.folder.path)/calls'
+    until [[ -e '\(box.folder.path)/go' ]]; do sleep 0.02; done
+    """)
+  let m = model(box)
+  await m.refresh()
+  let first = Task { await m.openMain() }
+  try await until { box.calls.contains("open 0") }
+  // a second click meanwhile could start a second one on the same data
+  #expect(m.busy)
+  #expect(await m.openMain() == nil)
+  try box.write("", to: "go")
+  #expect(await first.value == nil)
+  #expect(box.calls == ["status", "open 0", "status"])
+
+  try box.script("open-main.sh", "print -u2 'the reason'; exit 14")
+  #expect(await m.openMain()?.contains("the reason") == true)
+  #expect(!m.busy)
+}
+
+@Test func A25_every_claude_shows_claudes_version() throws {
+  let copies = [Sample.copy("Work"), Sample.copy("Old", update: "available", version: "0.4.0"),
+                Sample.copy("Older", update: "available", version: ""), Sample.copy("New", update: "newer", version: "9.0.0")]
+  let status = try Status(json: Data(Sample.status(copies: copies).utf8))
+  #expect(status.claude.versionWords == "Claude 1.2.3")
+  #expect(status.copies[0].updateWords == nil)
+  #expect(status.copies[1].updateWords == "Needs an update" && status.copies[2].updateWords == "Needs an update")
+  #expect(status.copies[3].updateWords == "Made by a newer SecundOh")
+  #expect(try Status(json: Data(Sample.status(claude: false).utf8)).claude.versionWords == "unknown version")
+}
+
+@Test func A26_the_footer_names_secundoh_and_links_to_its_repository() throws {
+  let status = try Status(json: Data(Sample.status().utf8))
+  #expect(Links.nameAndVersion(status) == "SecundOh 0.5.0")
+  #expect(Links.nameAndVersion(nil) == "SecundOh")
+  #expect(Links.repository.absoluteString == "https://github.com/nijaba/secundoh")
+}
+
+@Test func A27_add_sends_only_the_options_that_were_changed() {
+  func arguments(_ options: AddOptions) -> [String] {
+    Action.add(name: "Work", badge: "W", color: "#112233", options: options).call.arguments
+  }
+  let usual = ["--no-path-check", "--badge", "W", "--color", "#112233"]
+  #expect(arguments(AddOptions()) == usual + ["--", "Work"])
+  #expect(arguments(AddOptions(icon: false)) == usual + ["--no-icon", "--", "Work"])
+  #expect(arguments(AddOptions(command: false)) == usual + ["--no-command", "--", "Work"])
+  #expect(arguments(AddOptions(folder: "/Users/x/my $(id) data")) == usual + ["--data", "/Users/x/my $(id) data", "--", "Work"])
+}
+
+@MainActor @Test func A11_a_folder_with_files_is_asked_about_by_name() async throws {
+  let box = try Sandbox()
+  try box.standInStatus()
+  try box.script("install.sh", """
+    print -r -- "install $*" >> '\(box.folder.path)/calls'
+    [[ " $* " == *" --accept-files-in "* ]] && exit 0
+    print -u2 'WARNING: something else'
+    print -u2 -r -- "/Users/x/it's mine already has files in it. To use it anyway, run this in Terminal and confirm."
+    exit 11
+    """)
+  let m = model(box)
+  await m.refresh()
+  let add = Action.add(name: "Work", badge: "W", color: "#112233", options: AddOptions(command: false, folder: "/Users/x/link"))
+  await m.perform(add)
+  // the folder is the one the script found, not the one that was chosen, which may be a link to it
+  let question = try #require(m.report?.question)
+  #expect(question.folder == "/Users/x/it's mine")
+
+  // Cancel runs nothing
+  m.dismissReport()
+  #expect(m.report == nil && box.calls.count == 3)
+
+  await m.perform(question.accepted)
+  #expect(m.report?.succeeded == true && m.report?.question == nil)
+  #expect(box.calls[3] == "install --no-path-check --badge W --color #112233 --no-command --data /Users/x/link "
+    + "--accept-files-in /Users/x/it's mine -- Work")
+}
+
+@MainActor @Test func A11_nothing_is_asked_for_another_failure_or_without_a_folder() async throws {
+  let box = try Sandbox()
+  try box.standInStatus()
+  let m = model(box)
+  await m.refresh()
+  for (body, code) in [("/Users/x/a already has files in it.", 1), ("no folder is named", 11)] {
+    try box.script("install.sh", "print -u2 -r -- '\(body)'; exit \(code)")
+    await m.perform(.add(name: "Work", badge: "W", color: "#112233"))
+    #expect(m.report?.succeeded == false && m.report?.question == nil)
+  }
+}
+
+@Test func A28_the_privacy_policy_is_a_fixed_address() {
+  #expect(Links.privacy.absoluteString == "https://nijalabs.com/privacy/secundoh")
+}
+
+@Test func A34_the_base_icon_is_sent_only_when_it_differs() throws {
+  func add(_ base: BaseIcon) -> [String] {
+    Action.add(name: "Work", badge: "W", color: "#112233", options: AddOptions(base: base)).call.arguments
+  }
+  let usual = ["--no-path-check", "--badge", "W", "--color", "#112233"]
+  #expect(add(.claude) == usual + ["--", "Work"])
+  #expect(add(.orange) == usual + ["--base", "orange", "--", "Work"])
+  #expect(add(.picture("/Users/x/my $(id).png")) == usual + ["--picture", "/Users/x/my $(id).png", "--", "Work"])
+
+  func copy(_ base: String) throws -> Status.Copy {
+    let json = Sample.copy().replacingOccurrences(of: "\"icon\":true", with: "\"icon\":true,\"base\":\"\(base)\"")
+    return try Status(json: Data(Sample.status(copies: [json]).utf8)).copies[0]
+  }
+  func edit(_ copy: Status.Copy, _ base: BaseIcon) -> [String] {
+    var new = CopySettings(of: copy)
+    new.base = base
+    return Action.edit(copy, new).call.arguments
+  }
+  let orange = try copy("orange"), picture = try copy("picture")
+  #expect(edit(orange, .orange) == ["--no-path-check", "--", "Work"])
+  #expect(edit(orange, .claude) == ["--no-path-check", "--base", "claude", "--", "Work"])
+  #expect(edit(orange, .picture("/p.png")) == ["--no-path-check", "--picture", "/p.png", "--", "Work"])
+  let kept = BaseIcon.picture(picture.app + "/Contents/Resources/Base.png")
+  #expect(CopySettings(of: picture).base == kept)
+  #expect(edit(picture, kept) == ["--no-path-check", "--", "Work"])
+  // an answer that doesn't say
+  let before = try Status(json: Data(Sample.status(copies: [Sample.copy()]).utf8)).copies[0]
+  #expect(CopySettings(of: before).base == .claude)
+}
+
+@Test func A36_edit_sends_the_data_folder_only_when_it_changes() throws {
+  let copy = try Status(json: Data(Sample.status(copies: [Sample.copy()]).utf8)).copies[0]
+  var new = CopySettings(of: copy)
+  #expect(new.folder == nil)
+  new.folder = "/Users/x/my $(id) data"
+  #expect(Action.edit(copy, new).call.arguments == ["--no-path-check", "--data", "/Users/x/my $(id) data", "--", "Work"])
+}
+
+@MainActor @Test func A36_the_folder_of_a_running_copy_stays() async throws {
+  for running in ["yes", "unknown"] {
+    let box = try Sandbox()
+    try box.standInStatus(Sample.status(copies: [Sample.copy(running: running)]))
+    try box.script("install.sh", "print -r -- install >> '\(box.folder.path)/calls'")
+    let m = model(box)
+    await m.refresh()
+    let copy = try #require(m.status?.copies.first)
+    var new = CopySettings(of: copy)
+    new.folder = "/Users/x/other"
+    #expect(await m.perform(.edit(copy, new)) == false)
+    new.folder = nil
+    new.badge = "W"
+    #expect(await m.perform(.edit(copy, new)))
+  }
+}
+
+@Test func A37_a_notice_names_who_must_be_reopened() throws {
+  func notice(main: Bool, copies: [(String, Bool)]) throws -> Notice? {
+    let list = copies.map { name, old in
+      Sample.copy(name, running: "yes").replacingOccurrences(of: "\"running\"", with: "\"reopen\":\(old),\"running\"") }
+    let json = Sample.status(copies: list).replacingOccurrences(of: "\"installed\":true,\"version\"", with: "\"installed\":true,\"reopen\":\(main),\"version\"")
+    return Notice.all(try Status(json: Data(json.utf8))).first { $0.kind == .reopen }
+  }
+  #expect(try notice(main: false, copies: [("Work", false)]) == nil)
+  let one = try #require(try notice(main: false, copies: [("Work", true), ("Play", false)]))
+  #expect(one.body.contains("Claude Work") && !one.body.contains("Play"))
+  let all = try #require(try notice(main: true, copies: [("Work", true), ("Play", true)]))
+  #expect(all.body.contains("Claude, Claude Work, and Claude Play"))
+  #expect(one.id != all.id)
+}

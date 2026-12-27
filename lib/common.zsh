@@ -6,7 +6,7 @@ CLAUDE_BUNDLE_ID=com.anthropic.claudefordesktop
 SCL_LETTERS=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789
 
 # Exit codes that programs can rely on (design D36). Anything else that goes wrong is 1.
-E_USAGE=2 E_RUNNING=10 E_FILES=11 E_NO_CLAUDE=12 E_NOT_OURS=13 E_CANT_CHECK=14 E_LINKS_TAKEN=15
+E_USAGE=2 E_RUNNING=10 E_FILES=11 E_NO_CLAUDE=12 E_NOT_OURS=13 E_CANT_CHECK=14 E_LINKS_TAKEN=15 E_NO_APP=16
 
 die() { print -u2 -r -- "$*"; exit 1 }
 die_with() { local code=$1; shift; print -u2 -r -- "$*"; exit $code }    # die_with <exit code> <message>
@@ -23,7 +23,14 @@ scl_tools() {
   KILLALL=/usr/bin/killall
   LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
   LAUNCHCTL=/bin/launchctl
+  OPEN=/usr/bin/open
+  LSOF=/usr/sbin/lsof
+  CURL=/usr/bin/curl
+  GIT=/usr/bin/git
+  XCRUN=/usr/bin/xcrun
+  DEFAULTS=/usr/bin/defaults
   CLAUDE_APP=/Applications/Claude.app
+  SHARED_APPS=/Applications
   if [[ -n ${SCL_TEST_TOOLS:-} ]]; then
     print -u2 -r -- "WARNING: SCL_TEST_TOOLS is set: using stand-in tools from $SCL_TEST_TOOLS. This is for tests only."
     PS=$SCL_TEST_TOOLS/ps
@@ -32,15 +39,67 @@ scl_tools() {
     KILLALL=$SCL_TEST_TOOLS/killall
     LSREGISTER=$SCL_TEST_TOOLS/lsregister
     LAUNCHCTL=$SCL_TEST_TOOLS/launchctl
+    OPEN=$SCL_TEST_TOOLS/open
+    LSOF=$SCL_TEST_TOOLS/lsof
+    CURL=$SCL_TEST_TOOLS/curl
+    GIT=$SCL_TEST_TOOLS/git
+    XCRUN=$SCL_TEST_TOOLS/xcrun
+    DEFAULTS=$SCL_TEST_TOOLS/defaults
     CLAUDE_APP=$SCL_TEST_TOOLS/Claude.app
+    SHARED_APPS=$SCL_TEST_TOOLS/Applications
   fi
   CLAUDE=$CLAUDE_APP/Contents/MacOS/Claude
+}
+
+# The main Claude's data folder
+scl_main_data() { print -r -- "$REAL_HOME/Library/Application Support/Claude" }
+
+# Prints the process ID of the main Claude: one started without a data folder, or with the main one.
+# Returns 0 if found, 1 if not, 2 if ps failed, as scl_find_running does.
+scl_find_main() {
+  local list p cmd
+  list=$("$PS" -xww -o pid=,comm=) || return 2
+  for p in ${(f)"$(print -r -- "$list" | /usr/bin/awk '/\/Contents\/MacOS\/Claude$/ { print $1 }')"}; do
+    cmd=$("$PS" -ww -o command= -p "$p") || continue    # it has just quit
+    if [[ $cmd != *" --user-data-dir="* || "$cmd " == *" --user-data-dir=$(scl_main_data) "* ]]; then
+      print -r -- "$p"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Whether the Claude with that process ID runs an earlier program file than the one in Claude.app (design D54).
+# Returns 0 if it does, 1 if not, 2 if that can't be told.
+scl_runs_old_claude() {
+  local now line
+  now=$(/usr/bin/stat -f %i "$CLAUDE" 2>/dev/null) || return 2
+  local -a files
+  # One line "i<file number>" for each program file and library it runs
+  files=(${(M)${(f)"$("$LSOF" -nP -a -p "$1" -d txt -Fi 2>/dev/null)"}:#i<->})
+  (( ${#files} )) || return 2
+  (( ${files[(Ie)i$now]} )) && return 1
+  return 0
+}
+
+# Prints yes if a copy with that desktop folder was ever signed in, else no, or unknown if it can't look (design D53).
+# Claude names a folder after the account's ID. Only the name's shape is looked at, and the ID is never printed.
+scl_was_signed_in() {
+  local kind f id='^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'
+  for kind in "$1" "$1/claude-code-sessions" "$1/local-agent-mode-sessions"; do
+    [[ ! -d $kind || ( -r $kind && -x $kind ) ]] || { print unknown; return }
+    [[ $kind != $1 ]] || continue
+    for f in "$kind"/*(N/:t); do
+      [[ $f =~ $id ]] && { print yes; return }
+    done
+  done
+  print no
 }
 
 # The settings block at the top of an app's program: scl_launcher_settings <name> <slug> <instance folder>
 scl_launcher_settings() {
   local name="Claude $1" slug=$2 data=$3
-  local desktop=$data/desktop code=$data/code router=$SCL_BUNDLE_PREFIX.link-router
+  local desktop=$data/desktop code=$data/code
   print -r -- "NAME=${(q-)name}"
   print -r -- "SLUG=${(q-)slug}"
   print -r -- "DATA=${(q-)data}"
@@ -49,8 +108,8 @@ scl_launcher_settings() {
   print -r -- "PS=${(q-)PS}"
   print -r -- "OSASCRIPT=${(q-)OSASCRIPT}"
   print -r -- "LAUNCHCTL=${(q-)LAUNCHCTL}"
-  print -r -- "ROUTER_ID=$router"
-  print -r -- "ROUTER_AGENT=${(q-)REAL_HOME}/Library/LaunchAgents/$router.plist"
+  print -r -- "BACKGROUND_ID=$BACKGROUND_ID"
+  print -r -- "BACKGROUND_AGENT=${(q-)REAL_HOME}/Library/LaunchAgents/$BACKGROUND_ID.plist"
   print -r -- "CLAUDE=${(q-)CLAUDE}"
 }
 
@@ -77,6 +136,12 @@ SCL_BADGE=C2 SCL_COLOR='#009E94'
 scl_check_look() {
   [[ -n $1 && ${#1} -le 3 && $1 != *[^$SCL_LETTERS]* ]] || die_with $E_USAGE "The badge must be 1 to 3 letters or digits: $1"
   [[ $2 =~ '^#[0-9A-Fa-f]{6}$' ]] || die_with $E_USAGE "The color must look like #009E94: $2"
+}
+
+# The icon under the badge (design D55): scl_check_base <base> <picture>
+scl_check_base() {
+  [[ $1 == (claude|orange|picture) ]] || die_with $E_USAGE "--base must be claude or orange: $1. For a picture of yours, use --picture."
+  [[ $1 != picture || -f $2 ]] || die "The picture isn't there, or isn't a file: $2"
 }
 
 # --- Versions (design D37) ----------------------------------------------------------------------------------------------
@@ -111,22 +176,25 @@ scl_our_apps() {
   return 0
 }
 
-# --- The link router, for router.sh, status and update ------------------------------------------------------------------
-ROUTER_LABEL="Claude Link Router"
-ROUTER_ID=$SCL_BUNDLE_PREFIX.link-router
-scl_router_app() { print -r -- "$REAL_HOME/Applications/$ROUTER_LABEL.app" }
-scl_is_router() { [[ ! -L $1 && $(scl_plist_get "$1" SCLRouter) == true ]] }
-scl_router_running() { [[ "$("$LAUNCHCTL" print "gui/$UID/$ROUTER_ID" 2>/dev/null)" == *"state = running"* ]] }
+# --- SecundOh in the background (design D60) ----------------------------------------------------------------------------
+SECUNDOH_ID=io.github.nijaba.secundoh
+# With a hyphen, so that no copy's bundle ID can be the same (D9)
+BACKGROUND_ID=$SCL_BUNDLE_PREFIX.secundoh-background
+
 scl_links_go_to() { "$OSASCRIPT" -l JavaScript "$HERE/lib/router.js" get }    # a bundle ID, or nothing
+# Whether windOh marks second Claudes too. Only that value of its settings is read.
+scl_windoh_marks() {
+  [[ $(/usr/bin/plutil -extract extras.ClaudeTint.enabled raw -o - "$REAL_HOME/.config/hammerspoon2/windOh.json" 2>/dev/null) == true ]]
+}
 
 # --- Names for router.sh sign-in (design D31) ---------------------------------------------------------------------------
-# scl_signin_known <the router's app>: prints the name of every copy known now, one per line. Fails if ps does.
+# scl_signin_known: prints the name of every copy known now, one per line. Fails if ps does.
 scl_signin_known() {
   local list a
-  list=$(/bin/zsh -f "$1/Contents/Resources/copies.zsh") || return 1
+  list=$(/bin/zsh -f "$HERE/lib/copies.zsh" 2>/dev/null) || return 1
   local -aU known=(Claude)
   for a in ${(f)"$(scl_our_apps)"}; do known+=${a:t:r}; done
-  for a in ${(f)list}; do known+=${a#*$'\t'}; done
+  for a in ${(f)list}; do known+=${"${(@ps:\t:)a}"[2]}; done
   print -rl -- $known
 }
 

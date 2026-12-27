@@ -2,7 +2,7 @@
 
 Design approved by the owner on 2026-12-26, with the changes of that day's reviews (D8 to D21).
 
-Approved on 2026-12-27, not built yet: a setup app, in [app-design.md](app-design.md) (D32 to D44).
+The setup app, approved on 2026-12-27 and built as an unsigned trial, is in [app-design.md](app-design.md) (D32 to D54).
 
 ## What it is
 
@@ -37,16 +37,16 @@ It is unofficial: not made or supported by Anthropic.
 | D20 | `uninstall.sh --delete-data <Name>` also works once the app is gone, on the default folder or on `--data DIR`, with every other check kept: the marker with this slug, the typed name, the link rules, only `desktop/`, `code/` and the marker deleted. It still checks with `ps` that no Claude uses the folder (and refuses if `ps` fails), and refuses if another installed copy uses it. No folder or no valid marker: nothing is deleted and it says why. A normal uninstall prints where the data is and the exact command that deletes it, with `--data` when the folder was custom. | Owner, 2026-12-26, after the real-app check |
 | D21 | A reinstall restarts the Dock, or says the old icon may show, only when the new icon file differs from the old one. | Owner, 2026-12-26, after the real-app check |
 | D16 | windOh: match `.claude-instances/<slug>/` with the final slash. Copies after the first go in its More Claudes list (windOh 0.20.0 or later). | Owner, 2026-12-26, updated 2026-12-27; checked against windOh 0.19.1's code, and 0.20.0 on a test machine |
-| D22 | An optional link router, `Claude Link Router.app`, off by default, with its own script, `router.sh`. `install.sh` and `uninstall.sh` never install, change or remove it. | Owner, 2026-12-26 |
+| D22 | An optional link router, off by default, with its own script, `router.sh`. Until 0.5.0 it was an app of its own, `Claude Link Router.app`; since D60, SecundOh does it. `install.sh` and `uninstall.sh` never install, change or remove it. | Owner, 2026-12-26 |
 | D23 | The router becomes macOS's app for `claude://` links and sends each link to one running copy, by process ID. It never opens a link itself. | Owner, 2026-12-26 |
-| D24 | It stays running and starts at login, through a LaunchAgent, because Claude takes `claude://` back when its main window loads. It only takes the links back from Claude, never from another app. | Owner, 2026-12-26 |
+| D24 | It stays running and starts at login, because Claude takes `claude://` back when its main window loads. It only takes the links back from Claude, never from another app. | Owner, 2026-12-26 |
 | D25 | A link goes to the most recently used copy. With two or more copies running, it asks which one gets a sign-in link. | Owner, 2026-12-26 |
 | D26 | It never logs, stores or shows a link, nor passes one to another program: links can hold sign-in codes. | Owner, 2026-12-26 |
-| D27 | If the link router is installed, the launcher makes sure it is running each time its program runs, so when that copy is started. For a copy already open, macOS may only bring it forward without running the program. It never installs it, and starts Claude all the same if the router can't be started. | Owner, 2026-12-26 |
+| D27 | If SecundOh is to run hidden (D60), the launcher makes sure that it does, each time its program runs, so when that copy is started. For a copy already open, macOS may only bring it forward without running the program. It never turns it on, and starts Claude all the same if SecundOh can't be started. | Owner, 2026-12-26 |
 | D28 | A link that names a session (`local_` and an ID) goes to the running copy that has that session's file. If none has it, the router says so and asks. It looks only at file names, never in the files. | Owner, 2026-12-26 |
 | D29 | After sending a link, the router sends that copy the "reopen" event a click on its Dock icon causes, then brings it forward. A link alone left it behind when its window was closed or in another Space. | Owner, 2026-12-26 |
 | D30 | Install also makes a terminal command, `claude-<slug>`, that runs the user's own Claude Code with the copy's `code/` folder. On by default, also for a copy made before this; `--no-command` turns it off and is remembered. | Owner, 2026-12-27 |
-| D31 | `router.sh sign-in` chooses who gets a sign-in link: `ask` (the default), `last` (the copy used last) or one named copy. It is recorded in the router's app. If that copy isn't running, it asks. | Owner, 2026-12-27 |
+| D31 | `router.sh sign-in` chooses who gets a sign-in link: `ask` (the default), `last` (the copy used last) or one named copy. It is recorded in the login item (D60). If that copy isn't running, it asks. | Owner, 2026-12-27 |
 | D32 | A Swift app, signed with an organization's Apple Developer account and notarized by Apple, shipped as a `.dmg`. Not on the Mac App Store: its sandbox would block the work. | Owner, 2026-12-27 |
 | D33 | D3 is narrowed. The scripts, and what users need, stay "zsh and tools that ship with macOS". Building the app needs Xcode. No third-party library or build tool. | Owner, 2026-12-27 |
 | D34 | The scripts hold every rule and do every change. The app only runs them, and never writes, moves or deletes a copy, its data or the router itself. | Owner, 2026-12-27 |
@@ -56,12 +56,29 @@ It is unofficial: not made or supported by Anthropic.
 | D38 | A new `update.sh` updates every copy and the router, keeping their settings. | Owner, 2026-12-27 |
 | D39 | A folder that already has files can be confirmed outside a terminal, only by naming that exact folder again (amends D10). | Owner, 2026-12-27 |
 | D40 | The app can delete a copy's data, once the user has typed that copy's name in it. It passes the script exactly what was typed (`--typed-name`), and the script compares it with the name and keeps every other check: D5, D10, D19 and D20 hold. | Owner, 2026-12-27; replaces "the app never deletes data" |
-| D41 | The app never quits, reopens or signs in a copy of Claude, and never reads inside a data folder. | Owner, 2026-12-27 |
-| D42 | It uses the network only when the user clicks "Check for updates". No tracking, no crash reports, no automatic update. | Owner, 2026-12-27 |
+| D41 | The app never quits, reopens or signs in a copy of Claude, and never opens a file in a data folder. It looks only at names there (D28, D53) and sizes (D46). | Owner, 2026-12-27 |
+| D42 | It uses the network only when the user clicks to check for a new version, or once a day if they turned that on (D62), and to get the version they chose to install. No tracking, no crash reports, no update without a click. | Owner, 2026-12-27; the daily check with D62 |
 | D43 | The organization's name and Apple team ID are never in the repository. They are in the signature of the published app, where anyone can read them. | Owner, 2026-12-27 |
 | D44 | The app is signed on the owner's Mac. The signing key is never given to GitHub or any other service. | Owner, 2026-12-27 |
 | D45 | The project is called SecundOh (for a few hours, Secundau) in everything people read, and its GitHub repository `secundoh`. The IDs that installed copies depend on keep the earlier name: the `local.second-claude-launcher` bundle IDs, the `.second-claude-launcher` marker, the terminal command's second line and the `SCL` keys. The apps it makes keep their names, `Claude <Name>` and `Claude Link Router`. | Owner, 2026-12-27; the IDs kept so that updates still recognize what they made |
 | D46 | The app shows the disk space each copy's data takes, and a button opens Claude's usage page in the browser. It doesn't show plan limits: there is no documented way for another app to read them, and the project never touches sign-in tokens. | Owner, 2026-12-27 |
+| D47 | The main Claude is listed first, with its state, version and disk space, and can be opened. It can't be edited or removed: `Claude.app` is never changed, so it gets no badge or color. | Owner, 2026-12-27 |
+| D48 | Until there is a signed download, people build the app on their own Mac with one command, `app/build.zsh --install`, which needs Xcode. The README starts with the app; the scripts are in `docs/advanced.md`. | Owner, 2026-12-27: the app first, the command line as advanced. The build command is the way to make that possible today |
+| D49 | The app shows Claude's version for every Claude, as they all run the same `Claude.app`. The version of SecundOh that made a copy isn't shown there; the copy only says when it needs an update. A Claude that was open during a Claude update may run the earlier version until it's reopened. | Owner, 2026-12-27 |
+| D50 | The window has a footer in small type: SecundOh, its version, a link to the GitHub repository, and that it is unofficial. | Owner, 2026-12-27 |
+| D51 | The Add form has the icon, the terminal command and the data folder under "More options". If the folder already has files, the app asks, naming the folder as the script does, and only then passes it back with `--accept-files-in` (D39). The data folder can't be changed in Edit yet. | Owner, 2026-12-27 |
+| D52 | SecundOh has a privacy policy on the publisher's website, linked in the footer and the README. It says that nothing is collected or sent. A change to what SecundOh reads, keeps or sends updates it first. | Owner, 2026-12-27 |
+| D53 | The main screen guides the first sign-in of a copy until it's done. `status.sh` tells whether a copy was ever signed in: Claude makes a folder named after the account's ID in `claude-code-sessions` and `local-agent-mode-sessions`. It looks only for a folder with such a name: it opens nothing, and never gives the ID. Seen on two accounts, and absent from a copy never signed in, on Claude 20.3155.1. | Owner, 2026-12-27; bends D41 for this only |
+| D54 | A Claude that still runs the program file from before a Claude update is told to be quit and reopened. `status.sh` compares the file that the process runs (`lsof`) with the one in `Claude.app`: dates can't tell, as an update can be unpacked before it is put in place. | Owner, 2026-12-27 |
+| D55 | The badge goes on one of three base icons: Claude's current one, as macOS shows it at install (the default); the one in the file that `Claude.app` names as its icon, white on orange today; or a picture of the user's. The picture is cropped to the icon's shape, and a copy without its details (place, camera) is kept in the app, so an update needs no original. | Owner, 2026-12-27; extends D4 |
+| D56 | The badge stays inside the icon's shape, a square of 824 on 1024 with round corners. macOS shrinks an icon that goes over it and puts it in a frame: seen on macOS 27.3 with the badge that stuck out until 0.5.0. | Owner, 2026-12-27, after comparing the icons |
+| D57 | Notifications, off until turned on, only when there is something to do: Claudes to quit and reopen after a Claude update (D54), about a minute after it; second Claudes to update; links that another app took. Each is given once, until it is done. `reminder.sh` turns them on and off. | Owner, 2026-12-27; the three cases with D60 |
+| D58 | Edit can change the data folder, while that copy is quit: otherwise it could be opened twice, on both folders. Nothing is moved: the old data stays, and the new folder starts as it is. | Owner, 2026-12-27; ends D51's limit |
+| D59 | SecundOh can draw a colored border and a label over the windows of each second Claude itself, off until turned on. windOh is no longer needed for that. See "Colored borders". | Owner, 2026-12-27, after trying a prototype |
+| D60 | One login item: SecundOh itself, hidden, does the borders, the links and the notifications. It has no Dock or menu bar icon while its window is closed. There is no login item when all three are off. So the router needs the app too. See "SecundOh in the background". | Owner, 2026-12-27 |
+| D61 | From an independent review of the app. The add form offers a badge from the name and a color, neither used by another second Claude; the scripts' own default stays `C2`. It accepts only names and badges that `install.sh` accepts, so a refusal never costs what was typed. The badge text is black on a light color. Second Claudes are updated from the window. | Owner, 2026-12-27: "fix what fable found" |
+| D62 | SecundOh updates itself with one click: it gets the new release from this repository on GitHub, builds it with Xcode, replaces itself and opens again, then updates the second Claudes. A daily check for a newer release is a switch, off at first. Fully automatic updates wait for a signed app. See "SecundOh's own updates". | Owner, 2026-12-27: "Build one-click update", "with the daily check off at first" |
+| D63 | Shortcuts to go to each Claude, off until turned on: Control+Option+Command+1 for the main one, then 2 to 9 for the second ones, in the order of the window's list. So windOh isn't needed for that any more. | Owner, 2026-12-27: "see about replacing windoh for the shortcuts"; the keys are windOh's |
 
 ## Commands
 
@@ -87,6 +104,7 @@ It is unofficial: not made or supported by Anthropic.
   Info.plist           bundle ID, name, icon, and the recorded settings (below)
   MacOS/claude-<slug>  the launcher: its settings, lib/find.zsh, then launcher.zsh
   Resources/AppIcon.icns   unless the icon is turned off
+  Resources/Base.png       a copy of the user's picture, if the icon is made from one (D55)
 
 ~/.claude-instances/<slug>/      the instance folder (or --data DIR)
   .second-claude-launcher        the marker, holding "slug=<slug>" (D10)
@@ -97,7 +115,8 @@ It is unofficial: not made or supported by Anthropic.
 ```
 
 Recorded in `Info.plist`: `SecondClaudeLauncher` (true), `SCLName`, `SCLSlug`, `SCLDataDir` (the instance folder),
-`SCLBadge`, `SCLColor`, `SCLIcon` and `SCLCommand` (true or false).
+`SCLBadge`, `SCLColor`, `SCLBase` (`claude`, `orange` or `picture`; none means `claude`), `SCLIcon` and `SCLCommand`
+(true or false).
 
 ### Install options
 
@@ -105,6 +124,8 @@ Recorded in `Info.plist`: `SecondClaudeLauncher` (true), `SCLName`, `SCLSlug`, `
 | --- | --- | --- |
 | `--badge TEXT` | `C2`, or the recorded one | Badge text, 1 to 3 ASCII letters or digits |
 | `--color HEX` | `#009E94` (teal, windOh's default), or the recorded one | Badge color, `#RRGGBB` |
+| `--base claude\|orange` | `claude`, or the recorded one | The icon under the badge (D55) |
+| `--picture FILE` | the recorded one | A picture under the badge instead (D55). Of `--base` and `--picture`, the last one counts |
 | `--data DIR` | `~/.claude-instances/<slug>`, or the recorded one | The instance folder (D11) |
 | `--no-icon` / `--icon` | icon on, or the recorded choice | Make no icon (the generic app icon shows), or make one again |
 | `--no-command` / `--command` | command on, or the recorded choice | Make no terminal command and remove ours, or make it again (D30) |
@@ -163,7 +184,7 @@ writes the marker, since it made it.
   If an old app exists, it is renamed aside into that temporary folder, then the new app is renamed into place; if
   that fails, the old app is renamed back. `mv` is only given destinations that don't exist, so it can't move one
   app inside the other. The temporary folder is removed at the end, whatever happened.
-- Icon: drawn with JavaScript for Automation (AppKit) at 1024 px from the installed Claude's icon, turned into
+- Icon: drawn with JavaScript for Automation (AppKit) at 1024 px from the base icon (D55), turned into
   `.icns` with `sips` and `iconutil`. Then the app is registered with `lsregister`. The Dock is restarted only when an
   existing app's icon file changed (D21: compared byte for byte with the old one), and install says so first;
   `--no-dock-restart` skips it.
@@ -172,7 +193,7 @@ writes the marker, since it made it.
 
 1. Make the instance folder (with the marker), `desktop/` and `code/` as needed; on failure show an alert (via
    `osascript`) and stop.
-2. If the link router's LaunchAgent is there, ask `launchctl` to start the router if it isn't running (D27). A failure
+2. If SecundOh's login item is there, ask `launchctl` to start it if it isn't running (D27). A failure
    is ignored.
 3. List processes with `ps`; keep those whose program path ends in `/Contents/MacOS/Claude` (the app, not its
    helpers); pick the one whose command line contains `--user-data-dir=<desktop>` followed by a space or the end.
@@ -252,19 +273,31 @@ It changes nothing. The JSON is made with `plutil`, so that any character in a p
 | --- | --- |
 | `format` | 1; raised if a field changes meaning or goes away |
 | `version` | the scripts' version |
-| `claude` | `installed` (true or false) and `version` of `/Applications/Claude.app` |
-| `copies` | for each app made by install: `name`, `app`, `data`, `dataExists`, `badge`, `color`, `icon`, `command`, `version`, `update`, `running` |
+| `claude` | the main Claude: `installed` (true or false) and `version` of `/Applications/Claude.app`, `app`, `data` and `running` (D47) |
+| `reminder` | true if the notifications are on (D57) |
+| `shortcuts` | true if the shortcuts are on (D63) |
+| `copies` | for each app made by install: `name`, `app`, `data`, `dataExists`, `badge`, `color`, `base`, `icon`, `command`, `version`, `update`, `running` |
 | `router` | `installed`, `running`, `links` (`router`, `claude`, `none`, `other` or `unknown`), `linksApp`, `signIn`, `version`, `update`, `signInChoices` |
+| `borders` | `on`, `running` and `windOh`, each true or false (D59) |
 
 - `running` for a copy is `yes`, `no` or `unknown`. `unknown` means `ps` failed; it is never shown as "not running" (D13).
 - `version` is empty for a copy or router made before D37. `update` is `available`, `none` or `newer` (below), so that
   programs don't compare versions themselves.
 - `signInChoices` are the copies `router.sh sign-in` would accept now, besides `ask` and `last`. There are none without
   the router, or if `ps` fails.
-- With `--sizes`, each copy also has `dataBytes`, measured with `du` (D46). It is left out if the folder is missing or can't
+- `reopen`, for the main Claude and each copy, is true only if it runs and is known to run an earlier `Claude.app` (D54).
+- `signedIn`, for each copy: `yes`, `no` or `unknown` (D53). It stays `yes` after a sign-out.
+- With `--sizes`, the main Claude and each copy also have `dataBytes`, measured with `du` (D46). It is left out if the folder is missing or can't
   be measured whole. `du` lists the files and their sizes, and opens none. Without the option, nothing in it is listed.
 - If one part can't be read, it says so for that part, still gives the rest, and ends with 0.
 - It reads `Info.plist` files, `ps` and whether the data folder exists, and nothing inside a data folder, but for `--sizes`.
+
+### `open-main.sh` (D47)
+
+Every copy is the same app to macOS, so asking it to open Claude can bring another copy forward. So this looks for the main
+Claude's own process: a Claude without `--user-data-dir`, or with the main folder in it. If it runs, that process is asked to
+come forward and show its window, as the launcher does. If not, `open -n` starts one. If `ps` fails, it starts nothing (code
+14), as two copies could then use the same data (D13).
 
 ### Exit codes (D36)
 
@@ -281,6 +314,7 @@ Same for every script. The text on stderr doesn't change, so it still explains e
 | 13 | Something of that name wasn't made by these scripts |
 | 14 | Couldn't check what is running |
 | 15 | An app other than Claude has the `claude://` links |
+| 16 | SecundOh.app isn't in an Applications folder, and is needed |
 
 ### Version (D37)
 
@@ -311,7 +345,7 @@ folders.
 
 ### Icon preview
 
-`preview.sh --badge TEXT --color HEX FILE` draws the icon with the same `lib/icon.js` as install, so the preview can't
+`preview.sh --badge TEXT --color HEX [--base …] [--picture …] FILE` draws the icon with the same `lib/icon.js` as install, so the preview can't
 differ from the result. It checks the badge and color as install does, and refuses to replace a file that exists.
 Drawing one took 0.35 seconds in a test.
 
@@ -359,21 +393,18 @@ Read in Claude's code, not tested:
 ./router.sh sign-in ask|last|<copy>      chooses which copy gets a sign-in link (D31)
 ```
 
-### What install makes
+### Turning it on
 
-```
-~/Applications/Claude Link Router.app        an AppleScript applet, compiled on this Mac with osacompile
-~/Library/LaunchAgents/local.second-claude-launcher.link-router.plist     starts it at login
-```
+`install` adds the links to SecundOh's login item (D60), starts SecundOh, then gives it `claude://`.
 
-- The bundle ID is `local.second-claude-launcher.link-router`. Names are letters and digits only (D9), so no copy can
-  have that ID or app name.
-- Its `Info.plist` has the marker key `SCLRouter`, not `SecondClaudeLauncher`, so it is never taken for a copy. Install
-  and uninstall refuse an app or a LaunchAgent of that name that isn't ours.
-- It has no Dock icon (`LSUIElement`). macOS may show a notice that a background item was added; install says so first.
-- An update uses the same swap as D12.
-- If an app other than Claude has `claude://`, install refuses and changes nothing (D24). If the router can't be
-  started, Claude keeps the links.
+- If an app other than Claude has `claude://`, install refuses and changes nothing (D24). If SecundOh can't be started,
+  Claude keeps the links.
+- **The router made until 0.5.0**, `~/Applications/Claude Link Router.app` with its own login item, is replaced: its
+  sign-in setting is taken over, and it is stopped and removed only once SecundOh has the links. Without SecundOh.app
+  it is left as it was, and goes on working. `update.sh` does the same.
+- SecundOh's `Info.plist` always says that it can open `claude://`. macOS doesn't give a link type to another app once
+  one was chosen for it (tried with a made-up type), and Claude chooses itself each time its window loads. A link that
+  arrives while the router is off is opened by the same rules, and Claude gets its links back.
 
 ### Which copy gets a link (D25)
 
@@ -400,8 +431,8 @@ name must be that of the main copy, of an app made by install, or of a copy that
 so that a typing mistake isn't recorded. So is a name that fits two copies. A copy called Ask or Last is `Claude Ask` or
 `Claude Last`.
 
-The setting is `SCLSignIn` in the router's `Info.plist`, and in its program. `sign-in` needs the router installed, and
-builds and swaps it as an update does, which also restarts it. `install` keeps the recorded setting.
+The setting is kept in the login item. `sign-in` needs the links on, and SecundOh reads the change without a restart.
+`install` keeps the recorded setting.
 
 **Links to a session (D28).** A session lives in one copy, so these don't follow steps 2 to 5. The link names it as
 `local_` and an ID, as a part of its path or as `session=` in its query. The copy that has it is the one with a file
@@ -434,27 +465,25 @@ says the link wasn't opened and to click it again.
 
 ### Privacy (D26)
 
-- The link stays inside the router's own process: it is never an argument of another program, where `ps` would show it.
+- The link stays inside SecundOh's own process: it is never an argument of another program, where `ps` would show it.
 - The router keeps no log. Dialogs and alerts say what kind of link it is ("a sign-in link"), never the link.
 
-### Uninstall
+### Turning it off
 
-It stops the LaunchAgent first, so nothing takes the links back, then gives `claude://` to Claude (only if the router
-has it), and removes the app and the LaunchAgent. It touches no copy and no data. If the app is deleted by hand, macOS
-should go back to Claude, and `router.sh uninstall` still removes the LaunchAgent.
+`uninstall` first takes the links out of the login item, so nothing takes them back, then gives `claude://` to Claude
+(only if SecundOh or the earlier router has it). It touches no copy and no data. If SecundOh is deleted by hand, macOS
+should go back to Claude, and `router.sh uninstall` still removes the login item.
 
 ### Tests
 
-The code: `router.sh`, the applet (`lib/router.applescript`), the choice of copy (`lib/route.applescript`), the list of
-copies (`lib/copies.zsh`) and what only JavaScript for Automation can ask macOS (`lib/router.js`, never given a link).
-
-The choice of copy is written as plain handlers in `lib/route.applescript`, which tests call with made-up processes and
-links. Taking and giving back `claude://`, `launchctl` and the dialog are behind stand-ins, so tests never change the
-real link handler or LaunchAgents.
+The choice of copy is in `app/Sources/SetupCore/LinkRouter.swift`. It is given the running copies, and who asks and
+sends, from outside: tests use made-up ones. `lib/copies.zsh` lists the running copies, and `lib/router.js` asks macOS
+which app has `claude://`; neither is ever given a link. The scripts' tests use stand-ins for `launchctl` and
+`claude://`, so they never change the real ones.
 
 ### To check on a real Mac before release
 
-- Links reach a router started by its LaunchAgent, also right after login.
+- Links reach a SecundOh started by its login item, also right after login.
 - The router notices which copy was last active, also across Spaces and after a window is closed.
 - An account sign-in on the second copy with the main one open, for each sign-in method the owner uses.
 - Links from a browser and from Mail, and one with no Claude running.
@@ -466,9 +495,99 @@ real link handler or LaunchAgents.
 - It guesses: a link clicked for one account opens in the other if that copy was used last.
 - Connector sign-in inside the app is off while the router has the links, so it goes through the browser.
 - A Claude update can change its links or how it claims them.
-- If an organization turned off Claude's links, don't install the router: it would send them anyway.
+- If an organization turned off Claude's links, don't turn the router on: it would send them anyway.
+
+## Colored borders (D59)
+
+SecundOh, hidden (D60), draws a border and a label over each window of a running second Claude, with the name and badge
+color recorded in its app. The main Claude has none.
+
+| Command | What it does |
+| --- | --- |
+| `borders.sh on` | Turns them on, now and at each login |
+| `borders.sh off` | Turns them off; succeeds if they were off |
+| `borders.sh status` | Says whether they are on and drawn |
+
+- **What it reads:** which second Claudes run (`lib/marks.zsh`, with the same match as everywhere, on the whole
+  `--user-data-dir`), and from macOS the place, size, order and process of the windows on screen. No title, content or
+  key is read, nothing is kept or sent, and no macOS permission is needed. It listens for mouse clicks only as a hint
+  that a window may be about to move: where the click was isn't looked at.
+- **Following a window:** each border is a window that ignores clicks, put just above the one it marks, so that whatever
+  covers a Claude covers its border too. macOS shows a move at the next refresh, so while a window moves steadily the
+  border is aimed 8 ms ahead. It looks 10 times a second, and fast only while a window moves or the mouse is pressed.
+- **When it looks for Claudes:** when an app opens or quits, when `~/Applications` changes (add, edit, remove), and
+  once a minute. If `ps` fails, it keeps what it knew (D13).
+- **windOh:** its own marking is on if `extras.ClaudeTint.enabled` is true in `~/.config/hammerspoon2/windOh.json`. Only
+  that value is read, and the file is never changed. `on` then says that there will be two borders; the app asks first.
+
+`status.sh` gives `borders`: `on`, `running` (SecundOh draws them now) and `windOh` (it marks Claudes too).
+
+## SecundOh in the background (D60)
+
+One login item, `~/Library/LaunchAgents/local.second-claude-launcher.secundoh-background.plist`, starts SecundOh hidden:
+
+```
+SecundOh --background [borders] [links] [reminder] [shortcuts] [sign-in=<choice>]
+```
+
+- **Its arguments are the settings,** and the only place where they are kept. `lib/background.zsh` writes the file, for
+  `borders.sh`, `router.sh`, `reminder.sh` and `shortcuts.sh`; the app only reads it, each second. So a change restarts nothing.
+- **All off:** the file goes, and SecundOh ends by itself, or goes on as an ordinary app if its window is open. A file
+  of that name that isn't ours is left alone (13).
+- **The app is needed**, in `~/Applications` or `/Applications`, and new enough to run hidden (`SCLBackground` in its
+  `Info.plist`): without it, turning something on ends with code 16 and changes nothing.
+- **One SecundOh at a time.** Opening it shows the window of the one that runs. If the user opened it and then turns
+  something on, launchd starts another one: the first ends once it is free, and the other shows the window.
+- **Closing the window or quitting** hides it while something is on. A logout ends it.
+- **If it crashes,** launchd starts it again. The launcher also starts it if it had stopped (D27).
+- **Updating SecundOh:** `app/build.zsh --install` starts the new one. If the app is replaced in another way, it sees
+  within seconds that its program file is another one, and ends with an error so that launchd starts the new one. If the
+  file is gone it ends normally: the login item stays, harmless, until everything is turned off.
+- **The cost:** a fault in one part can stop the others for a few seconds, until launchd starts SecundOh again.
+
+## Shortcuts (D63)
+
+`shortcuts.sh on` or `off`, or the switch in the window. SecundOh asks macOS for these keys only (Carbon's
+`RegisterEventHotKey`), so it needs no permission and never sees what else is typed.
+
+- 1 is the main Claude; the second ones follow in the order of `status.sh`, by name. So adding one can move the numbers of
+  those after it. Only as many keys are taken as there are Claudes, up to 9. The list is read again when an Applications
+  folder changes.
+- One that runs is brought forward as the link router does (D29), also from another Space or with its window closed. One
+  that doesn't is opened as from the window: `open-main.sh`, or its own app.
+- One press at a time, so that two can't open the same Claude twice.
+- windOh has the same keys, and macOS gives them to both. If its Second Claude is on, turning these on asks first, as for the
+  borders. It can't tell whether windOh's keys were cleared, so it may ask without need.
+
+## SecundOh's own updates (D62)
+
+`self-update.sh`, which only SecundOh runs. On the command line, updating stays `git pull`, then `app/build.zsh --install`.
+
+- **`check`** makes one request, to a fixed address: GitHub's newest release of this repository. It sends nothing about the
+  Mac, its Claudes or the version in use, but as with any request GitHub sees the IP address. It prints the version if it
+  is newer. Only a plain `X.Y.Z` counts.
+- **`get VERSION`** fetches that tag from the repository's own address, also fixed, into
+  `~/Library/Caches/io.github.nijaba.secundoh/update`, and runs its `app/build.zsh --for-update`. The folder that the user
+  cloned is never touched, so their changes can't be lost, and it stays at its version until they run `git pull`. What
+  was built counts only if it is SecundOh, in that version, with an unbroken signature. A failure changes nothing.
+- **`start PID`** leaves the swap running by itself, in its own process group, as launchd ends SecundOh's group with it.
+  SecundOh then quits, normally, so launchd doesn't start the old one again.
+- **`swap PID APP`** is run from the new version. It waits up to a minute for SecundOh to end, moves the old app aside and
+  the new one in, starts the login item's SecundOh, then opens the window. If a step fails, the old app is put back
+  and opened, and says why. It replaces only SecundOh, in an Applications folder, and never through a link.
+
+The new SecundOh says that it was updated, and updates the second Claudes (D38). Those that run still have to be quit and
+reopened.
+
+The daily check runs only while SecundOh does: it isn't a reason to start at login. Without an answer it says nothing and
+tries again an hour later. With notifications on, a new version is one of them (D57).
+
+What protects an update is GitHub's encrypted connection and the repository itself: releases aren't signed. That is the
+same trust as in the first install. `--for-update` is run by earlier versions, so it must go on working as it does.
 
 ## windOh (D16)
+
+Optional since D59 and D63, and the way to mark windows and have shortcuts without the app.
 
 windOh 0.19.1's Second Claude extra reads each Claude's command line with `ps` and marks it if it contains the text in
 "Its data folder" (`bundled/ClaudeTint.js`). For an app made here, set:

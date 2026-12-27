@@ -4,7 +4,8 @@ Work on one phase at a time; tick items as they pass.
 
 ## Phase 1: tests and scripts
 - [x] Project files: CLAUDE.md, README stub, .gitignore, CHANGELOG, LICENSE (after D6), CONTRIBUTING, SECURITY
-- [x] docs/test-plan.md and the test runner (`tests/run.zsh`), with stand-ins for Claude, ps, osascript, lsregister, killall, mv
+- [x] docs/test-plan.md and the test runner (`tests/run.zsh`), with stand-ins for Claude, ps, osascript, lsregister,
+  killall, mv
 - [x] Tests land first and fail for the right reason
 - [x] `launcher.zsh`, `install.sh`, `uninstall.sh`, `lib/` until all tests pass (30 pass)
 - [x] `zsh -n` on every script; plan-ID check; personal-details search
@@ -40,8 +41,8 @@ Work on one phase at a time; tick items as they pass.
 - [x] Tests I18 to I21 and U7 land first and fail for the right reason
 - [x] `install.sh`, `uninstall.sh` and `lib/common.zsh` until all tests pass
 - [x] README and CHANGELOG
-- [x] Real-Mac check: the command signs in and works with the second account, at the same time as the main one (a command
-  of the same form, made by hand for an existing copy)
+- [x] Real-Mac check: the command signs in and works with the second account, at the same time as the main one (a
+  command of the same form, made by hand for an existing copy)
 
 ## Phase 7: sign-in setting of the link router
 - [x] Owner approves it (D31)
@@ -59,8 +60,8 @@ Work on one phase at a time; tick items as they pass.
 - [x] `status.sh`, `update.sh`, `preview.sh`
 - [x] README and CHANGELOG
 - [x] Real-Mac check: `status.sh` and `preview.sh`
-- [x] Real-Mac check: `update.sh` on a Mac with only the link router: updated and restarted, setting and links kept, other
-  apps and running copies untouched. Updating a copy there is only covered by the tests
+- [x] Real-Mac check: `update.sh` on a Mac with only the link router: updated and restarted, setting and links kept,
+  other apps and running copies untouched. Updating a copy there is only covered by the tests
 - [x] Release 0.5.0 (asked first)
 
 ## Phase 9: unsigned trial of the setup app
@@ -81,6 +82,32 @@ Work on one phase at a time; tick items as they pass.
 - [x] Edit a copy's badge, color, icon and terminal command (A12)
 - [x] SecundOh's own icon
 - [x] Disk space of each copy, and a button to Claude's usage page (A22, A23)
+- [x] The main Claude in the list (A24)
+- [x] More options when adding a copy: icon, terminal command and data folder, with a question if it has files (A11,
+  A27)
+- [x] The guided first sign-in (A29 to A32), and the reminder after a Claude update (A33)
+- [x] Three base icons, and the badge inside the icon's shape (I25 to I27, S19, A34, A35)
+- [x] Colored borders drawn by SecundOh (W1 to W5, S22, A38 to A42), tried on a test window: moving, resizing,
+  minimizing, hiding, full screen
+- [ ] Real-Mac check: the borders on a real second Claude, a swipe between Spaces, a second display, log out and in,
+  an update of SecundOh while they are on, then off with nothing left behind
+- [x] Edit can change the data folder (A36)
+- [x] One SecundOh, hidden, with one login item, for the borders, the link router and the notifications (D60: R1 to
+  R20, W1 to W7, S20, A15, A37 to A56). Tried on a Mac: hiding, reopening, an update while it runs, everything off,
+  moving the earlier router in, and a made-up sign-in link to a stand-in for Claude
+- [x] Real-Mac check: a link brings its Claude forward (a stand-in, three times)
+- [x] What an independent review of the app and docs found (D61, A57 to A60, I28), and the forms' buttons, which More
+  options pushed out of sight: the form measured 449 points before and 549 after, with its buttons. Version 0.6.0, not
+  published
+- [x] SecundOh updates itself with one click, with an optional daily check (D62, V1 to V7, A61 to A65). Tried on a Mac with a
+  separate trial app and a stand-in for the release: with and without the login item, and a release that can't be built
+- [x] Shortcuts to go to each Claude (D63, W8, A66 to A68). Tried with two stand-ins for Claude: brought forward, opened
+  when closed, the keys follow the list. The events were sent to SecundOh, not typed
+- [ ] Real-Mac check: the shortcuts typed on the keyboard, with real Claudes
+- [ ] Real-Mac check: the same with a real release, from GitHub, with a second Claude to update after it
+- [ ] Real-Mac check: the same from another Space; a real sign-in; a real notification
+- [ ] Real-Mac check: a real first sign-in with the guide
+- [ ] Real-Mac check: the reminder after a real Claude update
 - [ ] The A tests, the build checks, then H9 to H14
 
 ## Phase 12: publish (each step asked first)

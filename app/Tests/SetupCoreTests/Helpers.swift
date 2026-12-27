@@ -66,9 +66,10 @@ enum Sample {
     """
   }
 
-  static func status(format: Int = 1, claude: Bool = true, copies: [String] = [], router: String = Sample.router()) -> String {
+  static func status(format: Int = 1, claude: Bool = true, main: String = "no", copies: [String] = [], router: String = Sample.router()) -> String {
     """
-    {"format":\(format),"version":"0.5.0","claude":{"installed":\(claude),"version":"\(claude ? "1.2.3" : "")"},
+    {"format":\(format),"version":"0.5.0","claude":{"installed":\(claude),"version":"\(claude ? "1.2.3" : "")","app":"/Applications/Claude.app",
+     "data":"/Users/x/Library/Application Support/Claude","running":"\(main)"},
      "copies":[\(copies.joined(separator: ","))],"router":\(router)}
     """
   }

@@ -1,12 +1,18 @@
-# Prints the running copies of Claude, one "process ID<tab>name" per line. Fails if ps does.
-# With the argument folders, it prints each one's data folder instead of its name.
-# router.sh puts before it: #!/bin/zsh and its settings (PS, APPS, MAIN_DATA). The name is Claude for the main copy, the app's
-# name for one made by install.sh, or else the short name of its data folder. Copies that would share a name, ignoring
-# case as AppleScript does, show their whole folder.
+# Prints the running copies of Claude, one "process ID<tab>name<tab>data folder" per line. Fails if ps does. SecundOh runs
+# it with zsh -f for each link. The name is Claude for the main copy, the app's name for one made by install.sh, or else the
+# short name of its data folder. Copies that would share a name, ignoring case as the router does, show their whole folder.
+emulate -R zsh
+setopt pipe_fail
+export LC_ALL=C
+
+HERE=${0:A:h:h}
+source "$HERE/lib/common.zsh"
+scl_tools
+scl_real_home
 list=$("$PS" -xww -o pid=,comm=) || exit 1
 
 typeset -A made    # desktop folder -> app name
-for a in "$APPS"/*.app(N); do
+for a in "$REAL_HOME"/Applications/*.app(N); do
   [[ ! -L $a && $(/usr/libexec/PlistBuddy -c 'Print :SecondClaudeLauncher' "$a/Contents/Info.plist" 2>/dev/null) == true ]] || continue
   data=$(/usr/libexec/PlistBuddy -c 'Print :SCLDataDir' "$a/Contents/Info.plist" 2>/dev/null) || continue
   made[$data/desktop]=${a:t:r}
@@ -31,12 +37,8 @@ for p in ${(f)"$(print -r -- "$list" | /usr/bin/awk '/\/Contents\/MacOS\/Claude$
 done
 
 for p in $pids; do
-  if [[ ${1:-} == folders ]]; then
-    print -r -- "$p"$'\t'"${folders[$p]:-$MAIN_DATA}"
-    continue
-  fi
   name=$names[$p]
   (( seen[${(L)name}] > 1 )) && [[ -n $folders[$p] ]] && name=$folders[$p]
-  print -r -- "$p"$'\t'"$name"
+  print -r -- "$p"$'\t'"$name"$'\t'"${folders[$p]:-$(scl_main_data)}"
 done
 exit 0

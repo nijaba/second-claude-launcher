@@ -4,30 +4,63 @@ import Foundation
 public struct Status: Decodable, Equatable, Sendable {
   public struct Claude: Decodable, Equatable, Sendable {
     public let installed: Bool
-    public let version: String
+    public let version, app, data: String
+    /// The same for every copy, as they all run this app (D49)
+    public var versionWords: String { version.isEmpty ? "unknown version" : "Claude \(version)" }
+    public let running: Running
+    /// nil if it couldn't be measured
+    public internal(set) var dataBytes: Int?
+    let reopen: Bool?
+    /// It still runs the Claude from before an update (D54)
+    public var mustReopen: Bool { reopen == true }
+    public var sizeWords: String? { Status.sizeWords(dataBytes) }
   }
 
   public struct Copy: Decodable, Equatable, Sendable, Identifiable {
     public let name, app, data: String
     public let dataExists: Bool
     /// nil if it couldn't be measured
-    public let dataBytes: Int?
+    public internal(set) var dataBytes: Int?
+    let reopen: Bool?
+    /// It still runs the Claude from before an update (D54)
+    public var mustReopen: Bool { reopen == true }
     public let badge, color: String
     public let icon, command: Bool
+    private let baseName: BaseName?
+    /// What its badge is on (D55). Its picture is the copy that the app keeps.
+    public var base: BaseIcon {
+      switch baseName ?? .claude {
+      case .claude: .claude
+      case .orange: .orange
+      case .picture: .picture(app + "/Contents/Resources/Base.png")
+      }
+    }
     public let version: String
     public let update: Update
     public let running: Running
+    /// Whether it ever was (D53)
+    public let signedIn: SignedIn?
     public var id: String { app }
+
+    private enum BaseName: String, Decodable { case claude, orange, picture }
+    private enum CodingKeys: String, CodingKey {
+      case name, app, data, dataExists, dataBytes, reopen, badge, color, icon, command, version, update, running, signedIn
+      case baseName = "base"
+    }
+
     /// Not when a newer SecundOh made it: installing again would put an older version over it
     public var canEdit: Bool { update != .newer }
 
-    public var sizeWords: String? { dataBytes.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } }
+    public var sizeWords: String? { Status.sizeWords(dataBytes) }
 
-    public var stateWords: String {
-      switch running {
-      case .yes: "Running"
-      case .no: "Not running"
-      case .unknown: "Couldn't check whether it runs"
+    public var stateWords: String { running.words }
+
+    /// nil if there is nothing to say
+    public var updateWords: String? {
+      switch update {
+      case .none: nil
+      case .available: "Needs an update"
+      case .newer: "Made by a newer SecundOh"
       }
     }
   }
@@ -37,20 +70,71 @@ public struct Status: Decodable, Equatable, Sendable {
     public let links: Links
     public let linksApp, signIn, version, update: String
     public let signInChoices: [String]
+    /// The links are never taken from another app (D24)
+    public var canTurnOn: Bool { links != .other && links != .unknown }
+    /// Still the separate app of earlier versions (D60)
+    public var isEarlierApp: Bool { installed && update == "available" }
+    /// Who can get sign-in links. The one that is set stays shown, even if that copy isn't there any more.
+    public var signInOptions: [String] {
+      let known = ["ask", "last"] + signInChoices
+      return known.contains(signIn) || signIn.isEmpty ? known : known + [signIn]
+    }
   }
 
-  public enum Running: String, Decodable, Sendable { case yes, no, unknown }
+  /// The colored borders (D59)
+  public struct Borders: Decodable, Equatable, Sendable {
+    public let on, running, windOh: Bool
+  }
+
+  public enum Running: String, Decodable, Sendable {
+    case yes, no, unknown
+
+    public var words: String {
+      switch self {
+      case .yes: "Running"
+      case .no: "Not running"
+      case .unknown: "Couldn't check whether it runs"
+      }
+    }
+  }
+
+  public enum SignedIn: String, Decodable, Sendable { case yes, no, unknown }
   public enum Update: String, Decodable, Sendable { case available, none, newer }
   public enum Links: String, Decodable, Sendable { case router, claude, none, other, unknown }
 
   public let format: Int
   public let version: String
-  public let claude: Claude
-  public let copies: [Copy]
+  public private(set) var claude: Claude
+  public private(set) var copies: [Copy]
   public let router: Router
+  /// nil if the scripts say nothing of them
+  public let borders: Borders?
+  let reminder: Bool?
+  /// The notifications are on (D57)
+  public var notifies: Bool { reminder == true }
+  let shortcuts: Bool?
+  /// The shortcuts to go to each Claude are on (D63)
+  public var hasShortcuts: Bool { shortcuts == true }
+
+  /// The names of those that an update would change
+  public var toUpdate: [String] { copies.filter { $0.update == .available }.map { "Claude \($0.name)" } }
 
   /// Whether a listed copy has that name, whatever its case: macOS and the scripts ignore it
   public func isTaken(_ name: String) -> Bool { copies.contains { $0.name.lowercased() == name.lowercased() } }
+
+  /// This state, with the disk space as it was measured before
+  func withSizes(of old: Status?) -> Status {
+    var new = self
+    new.claude.dataBytes = old?.claude.dataBytes
+    for i in new.copies.indices {
+      new.copies[i].dataBytes = old?.copies.first { $0.data == new.copies[i].data }?.dataBytes
+    }
+    return new
+  }
+
+  static func sizeWords(_ bytes: Int?) -> String? {
+    bytes.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) }
+  }
 
   public struct UnknownFormat: Error {}
 

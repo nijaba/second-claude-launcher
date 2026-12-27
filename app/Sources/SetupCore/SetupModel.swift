@@ -8,19 +8,43 @@ import Observation
   public private(set) var statusProblem: String?
   public private(set) var busy = false
   public private(set) var report: Report?
+  public let guide: SignInGuide
+  public let update: AppUpdate
 
   private let runner: ScriptRunner
   private var waiting: [CheckedContinuation<Void, Never>] = []
   private var reads = 0
+  private var reading = 0
 
-  public init(runner: ScriptRunner) { self.runner = runner }
+  public init(runner: ScriptRunner, guide: SignInGuide? = nil, update: AppUpdate? = nil) {
+    self.runner = runner
+    self.guide = guide ?? SignInGuide()
+    self.update = update ?? AppUpdate(runner: runner, version: "")
+  }
 
   public var canChange: Bool { status != nil && !busy }
+  public var canAdd: Bool { canChange && status?.claude.installed == true }
+  /// Whether the add form is, or should be, open: the window and the menu both open it
+  public var wantsAdd = false
   public func isTaken(_ name: String) -> Bool { status?.isTaken(name) ?? false }
 
   /// Reads the state again. During a change it does nothing: the change ends with that.
   public func refresh() async {
     if !busy { await read() }
+  }
+
+  /// A quick look at what runs and is signed in, for the guide. Measuring the disk space takes longer, so it stays as it was.
+  public func watch() async {
+    guard !busy, reading == 0 else { return }
+    let before = reads
+    guard let result = try? await runner.run(ScriptCall("status.sh", ["--json"])), result.code == 0,
+          let found = try? Status(json: Data(result.output.utf8)), before == reads, !busy else { return }
+    show(found.withSizes(of: status))
+  }
+
+  private func show(_ found: Status) {
+    status = found
+    guide.follow(found)
   }
 
   /// Runs one change, then reads the state again. False if it couldn't start.
@@ -34,11 +58,55 @@ import Observation
     } catch {
       report = Report(action, couldNotRun: error)
     }
+    await finish()
+    return true
+  }
+
+  /// Opens the main Claude, or brings it forward. Returns why it couldn't, or nil.
+  public func openMain() async -> String? { await runOne(ScriptCall("open-main.sh")) }
+
+  /// Turns the colored borders on or off (D59). Returns why it couldn't, or nil.
+  public func setBorders(_ on: Bool) async -> String? { await runOne(ScriptCall("borders.sh", [on ? "on" : "off"])) }
+
+  /// windOh marks second Claudes too, so turning the borders on would show two
+  public var bordersNeedQuestion: Bool { status?.borders.map { !$0.on && $0.windOh } ?? false }
+
+  /// Turns SecundOh's notifications on or off (D57). Returns why it couldn't, or nil.
+  public func setNotifications(_ on: Bool) async -> String? { await runOne(ScriptCall("reminder.sh", [on ? "on" : "off"])) }
+
+  /// Turns the shortcuts to go to each Claude on or off (D63). Returns why it couldn't, or nil.
+  public func setShortcuts(_ on: Bool) async -> String? { await runOne(ScriptCall("shortcuts.sh", [on ? "on" : "off"])) }
+
+  /// windOh has the same shortcuts, so both would answer
+  public var shortcutsNeedQuestion: Bool { status.map { !$0.hasShortcuts && $0.borders?.windOh == true } ?? false }
+
+  /// Turns the link router on or off (D22). On also moves the separate app of earlier versions into SecundOh.
+  public func setLinks(_ on: Bool) async -> String? { await runOne(ScriptCall("router.sh", [on ? "install" : "uninstall"])) }
+
+  /// ask, last, or the name of a copy (D31)
+  public func setSignIn(_ choice: String) async -> String? { await runOne(ScriptCall("router.sh", ["sign-in", choice])) }
+
+  /// One at a time, as a second click could otherwise start a second Claude before the first is seen running
+  func runOne(_ call: ScriptCall) async -> String? {
+    guard canChange else { return nil }
+    busy = true
+    var problem: String?
+    do {
+      let result = try await runner.run(call)
+      if result.code != 0 { problem = result.errors.isEmpty ? "It ended with code \(result.code)." : ForWindow.words(result.errors) }
+    } catch {
+      problem = error.localizedDescription
+    }
+    await finish()
+    return problem
+  }
+
+  /// Ends a change: the state is read again, then others can start
+  private func finish() async {
     await read()
     busy = false
     waiting.forEach { $0.resume() }
     waiting = []
-    return true
   }
 
   /// Returns once no change is running, so that quitting never stops one halfway
@@ -50,6 +118,8 @@ import Observation
 
   private func read() async {
     reads += 1
+    reading += 1
+    defer { reading -= 1 }
     let mine = reads
     var found: Status?, problem: String?
     do {
@@ -65,7 +135,7 @@ import Observation
     }
     // An answer that a later read has overtaken is old news
     guard mine == reads else { return }
-    status = found
+    if let found { show(found) } else { status = nil }
     statusProblem = problem
   }
 }

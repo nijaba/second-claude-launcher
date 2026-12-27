@@ -1,6 +1,10 @@
 #!/bin/zsh
 # Builds app/.build/SecundOh.app from the last commit, and checks it (docs/app-test-plan.md, "The build"). Needs Xcode.
 #   app/build.zsh              tests, builds and checks
+#   app/build.zsh --install    builds and checks, then puts it in ~/Applications and opens it, for people who use it:
+#                              no tests, and no search for personal details, as the app stays on this Mac
+#   app/build.zsh --for-update FOLDER    the same, but leaves the app in that folder: SecundOh runs this to update itself,
+#                              and earlier versions of it will too, so what it does must stay the same
 #   app/build.zsh --check APP  only checks an app that is already built
 # It is signed for this Mac only: signing for other Macs comes with phase 10.
 emulate -L zsh
@@ -9,7 +13,7 @@ setopt pipe_fail extended_glob null_glob
 root=${0:A:h:h}
 here=$root/app
 app=$here/.build/SecundOh.app
-scripts=(install.sh uninstall.sh router.sh status.sh update.sh preview.sh launcher.zsh VERSION lib)
+scripts=(install.sh uninstall.sh router.sh borders.sh status.sh open-main.sh update.sh self-update.sh reminder.sh shortcuts.sh preview.sh launcher.zsh VERSION lib)
 
 die() { print -ru2 -- "build: $1"; exit 1 }
 
@@ -29,9 +33,14 @@ check_app() {
 
   # B1: the word itself isn't printed, only where it was found
   words=(${(f)"$(personal_words)"} "$root")
-  (( ${#words} > 1 )) || problem B1 "there is no list of personal details to search for"
+  (( local_only )) && words=()
+  (( local_only || ${#words} > 1 )) || problem B1 "there is no list of personal details to search for"
   for w in $words; do
-    f=$(LC_ALL=C grep -rlia -F -- "$w" "$a") && problem B1 "a personal detail or the build folder is in ${f//$a\//}"
+    for f in ${(f)"$(LC_ALL=C grep -rlia -F -- "$w" "$a")"}; do
+      # The privacy policy's address is allowed, whole (D52)
+      [[ -z $(LC_ALL=C sed 's|https://nijalabs.com/privacy/secundoh||g' "$f" | LC_ALL=C grep -lia -F -- "$w") ]] ||
+        problem B1 "a personal detail or the build folder is in ${f#$a/}"
+    done
   done
 
   # B2: the scripts are those of the last commit
@@ -62,6 +71,28 @@ check_app() {
   return $bad
 }
 
+# B8: puts the built app in ~/Applications, never over an app that isn't SecundOh, nor one that is open. One that runs in the
+# background (D60) is replaced and started again, unless it is in the middle of a change.
+target=$HOME/Applications/SecundOh.app
+can_install() {
+  [[ ! -L $target ]] || die "$target is a link, so it wasn't replaced."
+  [[ ! -e $target ]] || [[ $(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$target/Contents/Info.plist" 2>/dev/null) == io.github.nijaba.secundoh ]] ||
+    die "$target is another app, so it wasn't replaced. Move or rename it first."
+  local -a running
+  running=(${(f)"$(/bin/ps -axww -o args=)"}) && (( ${#running} )) || die "couldn't check whether SecundOh is open."
+  running=(${${(M)running:#$target/Contents/MacOS/SecundOh*}:#*/SecundOh --background*} ${(M)running:#*$target/Contents/Resources/scripts/[a-z]*.sh*})
+  (( ! ${#running} )) || die "SecundOh is open. Quit it, then run this again."
+}
+
+install=0
+[[ ${1:-} == --install && $# == 1 ]] && { install=1; shift }
+(( install )) && can_install
+update=
+[[ ${1:-} == --for-update && $# == 2 && -d ${2:-} ]] && { update=${2:A}; shift 2 }
+# The app stays on this Mac
+local_only=0
+(( install )) || [[ -n $update ]] && local_only=1
+
 logs=$(mktemp -d "${TMPDIR:-/tmp}/secundoh-build.XXXXXX") || die "couldn't make a temporary folder."
 trap 'rm -rf -- "$logs"' EXIT
 
@@ -72,14 +103,17 @@ if [[ ${1:-} == --check && $# == 2 ]]; then
   print -r -- "All checks passed."
   exit 0
 fi
-(( $# == 0 )) || die "usage: app/build.zsh [--check APP]"
+(( $# == 0 )) || die "usage: app/build.zsh [--install | --for-update FOLDER | --check APP]"
 
 [[ -z $(git -C "$root" status --porcelain) ]] || die "there are uncommitted changes. Commit them first."
 
-print -r -- "Running the tests…"
-# Each kind of test at the same time as the others
+xcrun --find swift > /dev/null 2>&1 || die "it needs Xcode, free in the App Store. Open it once after installing it."
+
 typeset -A jobs_of
 integer last
+if (( ! local_only )); then
+print -r -- "Running the tests…"
+# Each kind of test at the same time as the others
 for kind in ${(fu)"$(grep -oE '^\| [A-Z][0-9]+ \|' "$root/docs/test-plan.md" | tr -d '| 0-9')"}; do
   zsh "$root/tests/run.zsh" $kind > "$logs/$kind" 2>&1 &
   last=$!; jobs_of[$kind]=$last
@@ -92,28 +126,29 @@ if (( ${#failed} )); then
   for kind in $failed; do cat "$logs/$kind" >&2; done
   die "tests failed: $failed."
 fi
+fi
 
-print -r -- "Building…"
+print -r -- "Building… (this can take a minute or two)"
 cd "$here" || exit 1
 # A Swift program holds the full path of its source folder, user name included: it is replaced
-flags=(-c release --product SecundOh -Xswiftc -gnone
+flags=(-c release -Xswiftc -gnone
        -Xswiftc -file-prefix-map -Xswiftc "$root=/secundoh" -Xcc "-ffile-prefix-map=$root=/secundoh")
 build_for() { xcrun swift build $flags --triple $1-apple-macosx14.0 --scratch-path "$here/.build/$1" ${@:2} }
 for arch in arm64 x86_64; do
-  build_for $arch > "$logs/$arch" 2>&1 &
+  build_for $arch --product SecundOh > "$logs/$arch" 2>&1 &
   last=$!; jobs_of[$arch]=$last
 done
 built=()
 for arch in arm64 x86_64; do
   wait $jobs_of[$arch] || { cat "$logs/$arch" >&2; die "the build for $arch failed." }
-  built+=("$(build_for $arch --show-bin-path)/SecundOh")
+  built+=("$(build_for $arch --show-bin-path)")
 done
 
 new=$logs/SecundOh.app
 version=$(<"$root/VERSION")
+bin=$new/Contents/MacOS/SecundOh
 mkdir -p "$new/Contents/MacOS" "$new/Contents/Resources/scripts" || exit 1
-xcrun lipo -create $built -output "$new/Contents/MacOS/SecundOh" && xcrun strip -Sx "$new/Contents/MacOS/SecundOh" 2>/dev/null ||
-  die "couldn't join the two builds."
+xcrun lipo -create ${^built}/SecundOh -output "$bin" && xcrun strip -Sx "$bin" 2>/dev/null || die "couldn't join the two builds."
 git -C "$root" archive HEAD -- $scripts | tar -x -C "$new/Contents/Resources/scripts" || die "couldn't copy the scripts."
 icons=$logs/AppIcon.iconset
 mkdir "$icons" && /usr/bin/osascript -l JavaScript "$here/icon.js" "$logs/icon.png" > /dev/null || die "couldn't draw the icon."
@@ -137,7 +172,13 @@ cat > "$new/Contents/Info.plist" <<END
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$version</string>
+  <key>CFBundleURLTypes</key><array><dict>
+    <key>CFBundleURLName</key><string>Claude link</string>
+    <key>CFBundleURLSchemes</key><array><string>claude</string></array>
+  </dict></array>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSUIElement</key><true/>
+  <key>SCLBackground</key><true/>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>Unofficial: not made or supported by Anthropic.</string>
 </dict>
@@ -150,3 +191,17 @@ check_app "$new" || die "the app failed its checks, and wasn't kept."
 rm -rf -- "$app"
 mv "$new" "$app" || die "couldn't move it to app/.build."
 print -r -- "Made $app (version $version, for this Mac only)."
+
+if [[ -n $update ]]; then
+  /usr/bin/ditto --norsrc --noextattr "$app" "$update/SecundOh.app" || die "couldn't put it in $update."
+fi
+
+if (( install )); then
+  can_install    # again, as it may have been opened meanwhile
+  mkdir -p "$HOME/Applications" && /usr/bin/ditto --norsrc --noextattr "$app" "$logs/SecundOh.app" && rm -rf -- "$target" &&
+    mv "$logs/SecundOh.app" "$target" || die "couldn't put it in $HOME/Applications. The built app is in $app."
+  print -r -- "Installed $target."
+  # The one in the background, if there is one, becomes this one
+  /bin/launchctl kickstart -k "gui/$UID/local.second-claude-launcher.secundoh-background" 2>/dev/null
+  /usr/bin/open "$target" || die "couldn't open it. Open it from $HOME/Applications."
+fi
