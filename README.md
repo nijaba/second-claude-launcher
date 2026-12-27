@@ -47,11 +47,21 @@ For a third account or more, do the same again with another name.
 
 ## Sign in the first time
 
-1. Quit every other Claude, so that the sign-in link can't open there.
-2. In SecundOh, click **Open** next to the new Claude, and sign in with the account you want there.
-3. Check the email address in its account menu, then open your other Claudes again.
+SecundOh guides you: the steps stay at the top of its window until the new Claude has the right account, and tick
+themselves as you go.
 
-From then on, use them all at the same time.
+<img src="docs/images/sign-in.png" width="560" alt="The steps to finish setting up Claude Work. The first two, quitting the other Claudes and opening this one, are ticked. The current one is to sign in. The last is to check the account.">
+
+1. **Quit your other Claudes**, so that the sign-in can't end up there. SecundOh says which ones are still open. With the
+   [link router](docs/advanced.md#link-router), you can usually leave them open.
+2. **Open the new one**, with the button.
+3. **Sign in with the account you want there.** Your browser suggests the one that is signed in to claude.ai, so switch
+   there first if it's another. SecundOh notices when you're signed in.
+4. **Check the email address** in its account menu, and say whether it's the right one.
+
+**Not Now** hides the steps. To get them back, click **Finish setting it up** in the list.
+
+From then on, use all your Claudes at the same time.
 
 ## Every day
 
@@ -86,8 +96,10 @@ app/build.zsh --install
 The last line updates every second Claude that says **Needs an update**, and keeps its data and settings. If one is
 running, quit and reopen it afterwards.
 
-Claude itself updates as usual. After a Claude update, quit each second Claude and open it again from its own icon or
-from SecundOh. *(Not tested.)*
+**When Claude itself updates**, one update covers all your Claudes. Any that was open keeps running the old version, and
+SecundOh's list says **Claude was updated: quit and reopen it**. Reopen it from its own icon or from SecundOh, not with a
+Relaunch button inside Claude: that could make it lose its icon and its separate Code settings. *(Not tried yet with a
+real Claude update.)*
 
 ## If something goes wrong
 

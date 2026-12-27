@@ -96,12 +96,17 @@ is typed (D40). After a removal that kept the data, the same can be done with De
 background item notice, that Claude's connectors then sign in through the browser, and not to use it if the organization
 turned off Claude's links. If another app has the links, it names that app and the switch is off.
 
-**First sign-in**, shown after a copy is made and from the Help menu:
+**First sign-in** (D53), at the top of the first screen for a copy that was never signed in, until the user says that it
+has the right account:
 
-1. Quit the other Claude, or turn on the router.
-2. Open the new copy and sign in with the other account.
-3. Check the email in its account menu.
-4. Drag the copy from the list to the Dock to keep it there.
+1. Quit the other Claudes: names those that run. Left out when the link router makes it unnecessary, with what to choose
+   or avoid instead.
+2. Open the new copy.
+3. Sign in. Detected from the shape of a folder's name; a button says it otherwise.
+4. Check the email address in its account menu, with what to do if it's another account.
+
+Then a card offers to open the main Claude, and to show the copy's app in Finder for the Dock. Not Now hides the steps,
+and the list keeps a link to them. While they are shown, the state is read every 2 seconds, without the disk space.
 
 **About.** Version, licence, "not made or supported by Anthropic", a link to the repository, and Check for Updates.
 
