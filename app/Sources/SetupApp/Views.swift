@@ -191,7 +191,7 @@ private struct CopyRow: View {
       Spacer()
       Button("Open", action: open).accessibilityLabel("Open Claude \(copy.name)")
       Button("Edit…", action: edit).disabled(!canChange || !copy.canEdit).accessibilityLabel("Edit Claude \(copy.name)")
-        .help(copy.canEdit ? "Change its badge, color and terminal command" : "Made by a newer SecundOh: update this one first")
+        .help(copy.canEdit ? "Change its icon, badge and terminal command" : "Made by a newer SecundOh: update this one first")
       Button("Remove…", action: remove).disabled(!canChange).accessibilityLabel("Remove Claude \(copy.name)")
     }
     .padding(.vertical, 6)
@@ -281,35 +281,116 @@ private struct RemoveView: View {
 /// The icon as lib/icon.js draws it, for a quick look: same places and sizes, on a square of 1024
 private struct IconPreview: View {
   let badge, color: String
+  let base: BaseIcon
+  @State private var image: NSImage?
 
   var body: some View {
-    Image(nsImage: NSWorkspace.shared.icon(forFile: "/Applications/Claude.app")).resizable().frame(width: 72, height: 72)
-      .overlay(alignment: .topLeading) {
+    ZStack {
+      if case .picture = base {
         ZStack {
-          Circle().fill(.white).frame(width: 456 * scale, height: 456 * scale)
-          Circle().fill(Color(hex: color) ?? .gray).frame(width: 408 * scale, height: 408 * scale)
-          Text(badge.prefix(3)).font(.system(size: [0, 260, 224, 164][min(badge.count, 3)] * scale, weight: .bold))
-            .foregroundStyle(.white)
+          Color.white
+          if let image { Image(nsImage: image).resizable().scaledToFill() }
         }
-        .position(x: 752 * scale, y: (1024 - 272) * scale)
+        .frame(width: 824 * scale, height: 824 * scale)
+        .clipShape(RoundedRectangle(cornerRadius: 185 * scale))
+      } else if let image {
+        Image(nsImage: image).resizable()
       }
-      .frame(width: 72, height: 72)
-      .accessibilityLabel("Icon preview")
+    }
+    .frame(width: 72, height: 72)
+    .overlay(alignment: .topLeading) {
+      ZStack {
+        Circle().fill(.white).frame(width: 400 * scale, height: 400 * scale)
+        Circle().fill(Color(hex: color) ?? .gray).frame(width: 358 * scale, height: 358 * scale)
+        Text(badge.prefix(3)).font(.system(size: [0, 228, 196, 144][min(badge.count, 3)] * scale, weight: .bold))
+          .lineLimit(1).minimumScaleFactor(0.4).foregroundStyle(.white).frame(width: 310 * scale)
+      }
+      .position(x: 696 * scale, y: (1024 - 328) * scale)
+    }
+    .task(id: base) { image = base.image }
+    .accessibilityElement()
+    .accessibilityLabel("Icon preview")
   }
 
   private let scale: CGFloat = 72 / 1024
 }
 
-/// Badge and color, as the add and edit forms show them
+private let claudeApp = "/Applications/Claude.app"
+
+extension BaseIcon {
+  /// nil if it can't be read
+  var image: NSImage? {
+    switch self {
+    case .claude: return NSWorkspace.shared.icon(forFile: claudeApp)
+    case .orange:
+      guard let bundle = Bundle(path: claudeApp), let name = bundle.infoDictionary?["CFBundleIconFile"] as? String,
+            let resources = bundle.resourcePath else { return nil }
+      return NSImage(contentsOfFile: "\(resources)/\(name)\(name.hasSuffix(".icns") ? "" : ".icns")")
+    case .picture(let path): return NSImage(contentsOfFile: path)
+    }
+  }
+}
+
+/// Base icon, badge and color, as the add and edit forms show them
 private struct LookFields: View {
+  @Binding var base: BaseIcon
+  /// What it was when the form opened: its picture comes back without choosing it again
+  var before = BaseIcon.claude
   @Binding var badge: String
   @Binding var color: String
 
+  private enum Kind { case claude, orange, picture }
+  private var kind: Kind {
+    switch base {
+    case .claude: .claude
+    case .orange: .orange
+    case .picture: .picture
+    }
+  }
+
   var body: some View {
+    Picker("Icon", selection: Binding(get: { kind }, set: choose)) {
+      Text("Claude's current icon").tag(Kind.claude)
+      Text("Claude's orange icon").tag(Kind.orange)
+      Text("My own picture").tag(Kind.picture)
+    }
+    if case .picture(let path) = base {
+      LabeledContent("Picture") {
+        HStack {
+          Text(base == before ? "The one it has" : (path as NSString).lastPathComponent).lineLimit(1).truncationMode(.middle)
+          Button("Choose…", action: choosePicture).accessibilityLabel("Choose another picture")
+        }
+      }
+    }
     TextField("Badge", text: $badge, prompt: Text("1 to 3 letters or digits"))
-    ColorPicker("Color", selection: Binding(get: { Color(hex: color) ?? .gray }, set: { color = $0.hex ?? color }),
+    ColorPicker("Badge color", selection: Binding(get: { Color(hex: color) ?? .gray }, set: { color = $0.hex ?? color }),
                 supportsOpacity: false)
   }
+
+  private func choose(_ kind: Kind) {
+    switch kind {
+    case .claude: base = .claude
+    case .orange: base = .orange
+    case .picture:
+      if case .picture = before { base = before } else {
+        // Once the menu has closed
+        Task { @MainActor in choosePicture() }
+      }
+    }
+  }
+
+  private func choosePicture() {
+    let panel = NSOpenPanel()
+    panel.allowedContentTypes = [.image]
+    panel.message = "Choose a picture. Its middle square becomes the icon, and SecundOh keeps a copy."
+    panel.prompt = "Choose"
+    if panel.runModal() == .OK, let url = panel.url { base = .picture(url.path) }
+  }
+}
+
+/// The height that the forms need for the picture's row
+private func pictureRow(_ base: BaseIcon, shown: Bool) -> CGFloat {
+  if shown, case .picture = base { 38 } else { 0 }
 }
 
 private struct AddView: View {
@@ -323,11 +404,11 @@ private struct AddView: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      if options.icon { IconPreview(badge: badge, color: color).padding(.top, 16) }
+      if options.icon { IconPreview(badge: badge, color: color, base: options.base).padding(.top, 16) }
       Form {
         Section {
           TextField("Name", text: $name, prompt: Text("Work"))
-          if options.icon { LookFields(badge: $badge, color: $color) }
+          if options.icon { LookFields(base: $options.base, badge: $badge, color: $color) }
           Text(model.isTaken(name) ? "You already have a Claude \(name). To change it, close this and click Edit."
             : "The name is 1 to 30 letters and digits, and can't be changed later.")
             .font(.footnote).foregroundStyle(model.isTaken(name) ? .primary : .secondary)
@@ -352,7 +433,7 @@ private struct AddView: View {
       }
       .formStyle(.grouped)
     }
-    .frame(width: 440, height: showsMore ? 450 : 350)
+    .frame(width: 440, height: (showsMore ? 488 : 388) + pictureRow(options.base, shown: options.icon))
     .toolbar {
       ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
       ToolbarItem(placement: .confirmationAction) {
@@ -397,17 +478,17 @@ private struct EditView: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      if new.icon { IconPreview(badge: new.badge, color: new.color).padding(.top, 16) }
+      if new.icon { IconPreview(badge: new.badge, color: new.color, base: new.base).padding(.top, 16) }
       Form {
         LabeledContent("Name", value: "Claude \(copy.name)")
         Toggle("Icon with a badge", isOn: $new.icon)
-        if new.icon { LookFields(badge: $new.badge, color: $new.color) }
+        if new.icon { LookFields(base: $new.base, before: copy.base, badge: $new.badge, color: $new.color) }
         Toggle("Terminal command, claude-\(copy.name.lowercased())", isOn: $new.command)
         Text(note).font(.footnote).foregroundStyle(.secondary)
       }
       .formStyle(.grouped)
     }
-    .frame(width: 420, height: 374)
+    .frame(width: 420, height: 412 + pictureRow(new.base, shown: new.icon))
     .toolbar {
       ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
       ToolbarItem(placement: .confirmationAction) {

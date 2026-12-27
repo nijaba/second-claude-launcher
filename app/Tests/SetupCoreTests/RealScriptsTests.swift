@@ -12,10 +12,10 @@ import Testing
   make.arguments = ["-fc", "T=$1; source $2/tests/helpers.zsh; setup_env", "_", box.folder.path, repository.path]
   try make.run()
   make.waitUntilExit()
-  // The stand-in osascript draws nothing: this one draws the icon with the real one, and leaves the rest as it was
+  // The stand-in osascript draws nothing: this one draws the icon and reads the picture with the real one, and leaves the rest as it was
   let osascript = box.folder.appending(path: "tools/osascript")
   let standIn = try String(contentsOf: osascript, encoding: .utf8)
-  try standIn.replacingOccurrences(of: "dir=${0:A:h}\n", with: "dir=${0:A:h}\n[[ \" $* \" == *\"/icon.js \"* ]] && exec /usr/bin/osascript \"$@\"\n")
+  try standIn.replacingOccurrences(of: "dir=${0:A:h}\n", with: "dir=${0:A:h}\n[[ \" $* \" == *\"/\"(icon|picture)\".js \"* ]] && exec /usr/bin/osascript \"$@\"\n")
     .write(to: osascript, atomically: false, encoding: .utf8)
 
   // Only tests can add to the environment: the app has no way to
@@ -117,4 +117,30 @@ import Testing
   try box.write("mine", to: "home/.claude-instances/studio/notes.txt")
   await m.perform(.add(name: "Studio", badge: "S", color: "#112233"))
   #expect(m.report?.question?.folder == box.home.path + "/.claude-instances/studio")
+}
+
+@MainActor @Test func A35_a_picture_with_the_real_scripts() async throws {
+  let box = try Sandbox()
+  let m = try modelWithRealScripts(box)
+  await m.refresh()
+  // A small red PNG
+  let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="
+  let picture = box.home.appending(path: "my picture.png")
+  try #require(Data(base64Encoded: png)).write(to: picture)
+  await m.perform(.add(name: "Work", badge: "W", color: "#112233", options: AddOptions(base: .picture(picture.path))))
+  #expect(m.report?.succeeded == true, "\(m.report?.message ?? "")")
+  try FileManager.default.removeItem(at: picture)
+
+  var copy = try #require(m.status?.copies.first)
+  let kept = "home/Applications/Claude Work.app/Contents/Resources/Base.png"
+  #expect(copy.base == .picture(copy.app + "/Contents/Resources/Base.png") && box.exists(kept))
+  var new = CopySettings(of: copy)
+  new.badge = "Z"
+  await m.perform(.edit(copy, new))
+  #expect(m.report?.succeeded == true && box.exists(kept), "\(m.report?.message ?? "")")
+  copy = try #require(m.status?.copies.first)
+  #expect(CopySettings(of: copy) == new)
+  new.base = .claude
+  await m.perform(.edit(copy, new))
+  #expect(m.status?.copies.first?.base == .claude && !box.exists(kept))
 }

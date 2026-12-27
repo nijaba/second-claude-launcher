@@ -52,6 +52,8 @@ The tests above also cover the actions added then.
 | A31 | The guide stays, also after the app is reopened, until the user says that it's the right account. Not Now hides it until then. A copy made again after its data was deleted is guided again | D53 |
 | A32 | While the guide is shown, the state is read often, without measuring the disk space, which stays as it was | D53 |
 | A33 | A Claude that must be reopened says so; the app doesn't quit it | D54, D41 |
+| A34 | Add and Edit send the base icon only when it differs: Claude's current one, the orange one, or a picture, whose path arrives unchanged. A picture that is kept isn't sent again | D55 |
+| A35 | With the real scripts, a copy made with a picture keeps it through an edit, and another base can be chosen | D55 |
 
 ## The build
 

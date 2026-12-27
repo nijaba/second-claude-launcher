@@ -46,7 +46,7 @@ test_S1_status_has_every_field() {
   expect read_status
   expect_eq "$(json claude.version)" 9.8.7
   expect_eq "$(json copies)" 2
-  expect_eq "$(json_keys copies.0)" "app badge color command data dataExists icon name reopen running signedIn update version"
+  expect_eq "$(json_keys copies.0)" "app badge base color command data dataExists icon name reopen running signedIn update version"
   # in the order of ~/Applications
   expect_eq "$(json copies.0.name) $(json copies.1.name)" "Play Work"
   expect_eq "$(json copies.0.data)" "$HOME/My Data/play"
@@ -599,4 +599,27 @@ test_R19_the_downloaded_flag_is_not_passed_on() {
   expect test -e "$(ROUTER_APP)/Contents/Resources/router.js"
   local found=$(xattr -r "$HOME" 2>/dev/null | grep com.apple.quarantine)
   expect_eq "$found" ""
+}
+
+test_S19_the_base_icon_in_status_and_preview() {
+  : > "$TOOLS/osa.real"
+  give_claude_an_icon 0000FF
+  make_picture "$HOME/p.png" FF0000 FF0000
+  install_app --base orange Alpha >/dev/null 2>&1
+  install_app --picture "$HOME/p.png" Beta >/dev/null 2>&1
+  install_app Gamma >/dev/null 2>&1
+  /usr/bin/plutil -remove SCLBase "$(app_of Gamma)/Contents/Info.plist"
+  expect read_status
+  expect_eq "$(json copies.0.base) $(json copies.1.base) $(json copies.2.base)" "orange picture claude"
+
+  mkdir -p "$T/out"
+  expect preview --base orange "$T/out/a.png" >/dev/null 2>&1
+  expect preview --picture "$HOME/p.png" "$T/out/b.png" >/dev/null 2>&1
+  local seen=(${=$(pixels "$T/out/a.png" 300,300)})
+  expect looks_like $seen[1] 0000FF
+  seen=(${=$(pixels "$T/out/b.png" 300,300)})
+  expect looks_like $seen[1] FF0000
+  expect_code 2 "--base" preview --base teal "$T/out/c.png"
+  expect_code 1 "picture" preview --picture "$HOME/none.png" "$T/out/c.png"
+  expect_not test -e "$T/out/c.png"
 }

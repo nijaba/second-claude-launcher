@@ -368,3 +368,33 @@ import Testing
 @Test func A28_the_privacy_policy_is_a_fixed_address() {
   #expect(Links.privacy.absoluteString == "https://nijalabs.com/privacy/secundoh")
 }
+
+@Test func A34_the_base_icon_is_sent_only_when_it_differs() throws {
+  func add(_ base: BaseIcon) -> [String] {
+    Action.add(name: "Work", badge: "W", color: "#112233", options: AddOptions(base: base)).call.arguments
+  }
+  let usual = ["--no-path-check", "--badge", "W", "--color", "#112233"]
+  #expect(add(.claude) == usual + ["--", "Work"])
+  #expect(add(.orange) == usual + ["--base", "orange", "--", "Work"])
+  #expect(add(.picture("/Users/x/my $(id).png")) == usual + ["--picture", "/Users/x/my $(id).png", "--", "Work"])
+
+  func copy(_ base: String) throws -> Status.Copy {
+    let json = Sample.copy().replacingOccurrences(of: "\"icon\":true", with: "\"icon\":true,\"base\":\"\(base)\"")
+    return try Status(json: Data(Sample.status(copies: [json]).utf8)).copies[0]
+  }
+  func edit(_ copy: Status.Copy, _ base: BaseIcon) -> [String] {
+    var new = CopySettings(of: copy)
+    new.base = base
+    return Action.edit(copy, new).call.arguments
+  }
+  let orange = try copy("orange"), picture = try copy("picture")
+  #expect(edit(orange, .orange) == ["--no-path-check", "--", "Work"])
+  #expect(edit(orange, .claude) == ["--no-path-check", "--base", "claude", "--", "Work"])
+  #expect(edit(orange, .picture("/p.png")) == ["--no-path-check", "--picture", "/p.png", "--", "Work"])
+  let kept = BaseIcon.picture(picture.app + "/Contents/Resources/Base.png")
+  #expect(CopySettings(of: picture).base == kept)
+  #expect(edit(picture, kept) == ["--no-path-check", "--", "Work"])
+  // an answer that doesn't say
+  let before = try Status(json: Data(Sample.status(copies: [Sample.copy()]).utf8)).copies[0]
+  #expect(CopySettings(of: before).base == .claude)
+}

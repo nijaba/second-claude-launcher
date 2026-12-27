@@ -51,6 +51,7 @@ lib/common.zsh   shared by the scripts: tool paths, name rules, plist reads
 lib/find.zsh     finds the running copy for a data folder; also copied into the launcher
 lib/forward.js   brings the Claude with a given process ID forward; launcher.zsh has its own, as it must stand alone
 lib/icon.js      draws the badged icon (JavaScript for Automation)
+lib/picture.js   makes the copy of the user's picture that the app keeps
 lib/router.applescript, route.applescript   the router's applet, and its choice of a copy
 lib/sessions.applescript                    whether a copy has a session, by file name only
 lib/router.js, copies.zsh                   what the router asks macOS; its list of running copies

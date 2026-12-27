@@ -109,3 +109,41 @@ expect_eq() { [[ $1 == $2 ]] || fail_test "expected '$2', got '$1'" }
 contains() { grep -qF -- "$2" "$1" 2>/dev/null }
 # in_terminal <answer> <command...>: runs it in a pseudo-terminal and types the answer at its "Type ...: " prompt
 in_terminal() { SCL_ANSWER=$1 /usr/bin/expect -f "$ROOT/tests/answer.exp" -- "${@:2}" </dev/null }
+
+# make_picture <file> <left color> <right color> [width height]: a picture whose left and right halves differ
+make_picture() {
+  /usr/bin/osascript -l JavaScript - "$@" <<'EOJ' >/dev/null
+ObjC.import("AppKit")
+function run([file, left, right, w = "300", h = "300"]) {
+  const W = Number(w), H = Number(h)
+  const map = $.NSBitmapImageRep.alloc.initWithBitmapDataPlanesPixelsWidePixelsHighBitsPerSampleSamplesPerPixelHasAlphaIsPlanarColorSpaceNameBytesPerRowBitsPerPixel(
+    null, W, H, 8, 4, true, false, $.NSDeviceRGBColorSpace, 0, 0)
+  $.NSGraphicsContext.setCurrentContext($.NSGraphicsContext.graphicsContextWithBitmapImageRep(map))
+  const part = (c, i) => parseInt(c.slice(i, i + 2), 16) / 255
+  for (const [c, x] of [[left, 0], [right, W / 2]]) {
+    $.NSColor.colorWithDeviceRedGreenBlueAlpha(part(c, 0), part(c, 2), part(c, 4), 1).setFill
+    $.NSRectFill($.NSMakeRect(x, 0, W / 2, H))
+  }
+  map.representationUsingTypeProperties(4, $.NSDictionary.dictionary).writeToFileAtomically(file, true)
+}
+EOJ
+}
+pixels() { /usr/bin/osascript -l JavaScript "$ROOT/tests/pixels.js" "$@" }
+# looks_like <color> <color>: the same but for what a color profile changes
+looks_like() {
+  [[ "$1 $2" =~ '^[0-9A-F]{6} [0-9A-F]{6}$' ]] || return 1
+  local i a b
+  for i in 1 3 5; do a=$(( 16#${1[i,i+1]} )) b=$(( 16#${2[i,i+1]} )); (( a - b <= 40 && b - a <= 40 )) || return 1; done
+}
+# Gives the stand-in Claude.app an icon file, as the real one has
+give_claude_an_icon() {
+  local c=$TOOLS/Claude.app/Contents
+  mkdir -p "$c/Resources" "$T/c.iconset"
+  make_picture "$T/c.iconset/icon_512x512@2x.png" "$1" "$1" 1024 1024
+  /usr/bin/iconutil -c icns "$T/c.iconset" -o "$c/Resources/some.icns"
+  [[ -f $c/Info.plist ]] || /usr/bin/plutil -create xml1 "$c/Info.plist"
+  /usr/bin/plutil -replace CFBundleIconFile -string some.icns "$c/Info.plist"
+}
+icon_file() { print -r -- "$(app_of "$1")/Contents/Resources/AppIcon.icns" }
+base_file() { print -r -- "$(app_of "$1")/Contents/Resources/Base.png" }
+snapshot_of() { (cd "$1" && find . -exec stat -f '%N %z %i %m' {} + | sort) }

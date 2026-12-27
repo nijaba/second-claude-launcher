@@ -84,6 +84,7 @@ Work on one phase at a time; tick items as they pass.
 - [x] The main Claude in the list (A24)
 - [x] More options when adding a copy: icon, terminal command and data folder, with a question if it has files (A11, A27)
 - [x] The guided first sign-in (A29 to A32), and the reminder after a Claude update (A33)
+- [x] Three base icons, and the badge inside the icon's shape (I25 to I27, S19, A34, A35)
 - [ ] Real-Mac check: a real first sign-in with the guide
 - [ ] Real-Mac check: the reminder after a real Claude update
 - [ ] The A tests, the build checks, then H9 to H14

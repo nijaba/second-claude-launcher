@@ -128,6 +128,12 @@ scl_check_look() {
   [[ $2 =~ '^#[0-9A-Fa-f]{6}$' ]] || die_with $E_USAGE "The color must look like #009E94: $2"
 }
 
+# The icon under the badge (design D55): scl_check_base <base> <picture>
+scl_check_base() {
+  [[ $1 == (claude|orange|picture) ]] || die_with $E_USAGE "--base must be claude or orange: $1. For a picture of yours, use --picture."
+  [[ $1 != picture || -f $2 ]] || die "The picture isn't there, or isn't a file: $2"
+}
+
 # --- Versions (design D37) ----------------------------------------------------------------------------------------------
 scl_version() {
   local v

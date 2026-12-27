@@ -70,6 +70,8 @@ It is unofficial: not made or supported by Anthropic.
 | D52 | SecundOh has a privacy policy on the publisher's website, linked in the footer and the README. It says that nothing is collected or sent. A change to what SecundOh reads, keeps or sends updates it first. | Owner, 2026-12-27 |
 | D53 | The main screen guides the first sign-in of a copy until it's done. `status.sh` tells whether a copy was ever signed in: Claude makes a folder named after the account's ID in `claude-code-sessions` and `local-agent-mode-sessions`. It looks only for a folder with such a name: it opens nothing, and never gives the ID. Seen on two accounts, and absent from a copy never signed in, on Claude 20.3155.1. | Owner, 2026-12-27; bends D41 for this only |
 | D54 | A Claude that still runs the program file from before a Claude update is told to be quit and reopened. `status.sh` compares the file that the process runs (`lsof`) with the one in `Claude.app`: dates can't tell, as an update can be unpacked before it is put in place. | Owner, 2026-12-27 |
+| D55 | The badge goes on one of three base icons: Claude's current one, as macOS shows it at install (the default); the one in the file that `Claude.app` names as its icon, white on orange today; or a picture of the user's. The picture is cropped to the icon's shape, and a copy without its details (place, camera) is kept in the app, so an update needs no original. | Owner, 2026-12-27; extends D4 |
+| D56 | The badge stays inside the icon's shape, a square of 824 on 1024 with round corners. macOS shrinks an icon that goes over it and puts it in a frame: seen on macOS 27.3 with the badge that stuck out until 0.5.0. | Owner, 2026-12-27, after comparing the icons |
 
 ## Commands
 
@@ -95,6 +97,7 @@ It is unofficial: not made or supported by Anthropic.
   Info.plist           bundle ID, name, icon, and the recorded settings (below)
   MacOS/claude-<slug>  the launcher: its settings, lib/find.zsh, then launcher.zsh
   Resources/AppIcon.icns   unless the icon is turned off
+  Resources/Base.png       a copy of the user's picture, if the icon is made from one (D55)
 
 ~/.claude-instances/<slug>/      the instance folder (or --data DIR)
   .second-claude-launcher        the marker, holding "slug=<slug>" (D10)
@@ -105,7 +108,8 @@ It is unofficial: not made or supported by Anthropic.
 ```
 
 Recorded in `Info.plist`: `SecondClaudeLauncher` (true), `SCLName`, `SCLSlug`, `SCLDataDir` (the instance folder),
-`SCLBadge`, `SCLColor`, `SCLIcon` and `SCLCommand` (true or false).
+`SCLBadge`, `SCLColor`, `SCLBase` (`claude`, `orange` or `picture`; none means `claude`), `SCLIcon` and `SCLCommand`
+(true or false).
 
 ### Install options
 
@@ -113,6 +117,8 @@ Recorded in `Info.plist`: `SecondClaudeLauncher` (true), `SCLName`, `SCLSlug`, `
 | --- | --- | --- |
 | `--badge TEXT` | `C2`, or the recorded one | Badge text, 1 to 3 ASCII letters or digits |
 | `--color HEX` | `#009E94` (teal, windOh's default), or the recorded one | Badge color, `#RRGGBB` |
+| `--base claude\|orange` | `claude`, or the recorded one | The icon under the badge (D55) |
+| `--picture FILE` | the recorded one | A picture under the badge instead (D55). Of `--base` and `--picture`, the last one counts |
 | `--data DIR` | `~/.claude-instances/<slug>`, or the recorded one | The instance folder (D11) |
 | `--no-icon` / `--icon` | icon on, or the recorded choice | Make no icon (the generic app icon shows), or make one again |
 | `--no-command` / `--command` | command on, or the recorded choice | Make no terminal command and remove ours, or make it again (D30) |
@@ -171,7 +177,7 @@ writes the marker, since it made it.
   If an old app exists, it is renamed aside into that temporary folder, then the new app is renamed into place; if
   that fails, the old app is renamed back. `mv` is only given destinations that don't exist, so it can't move one
   app inside the other. The temporary folder is removed at the end, whatever happened.
-- Icon: drawn with JavaScript for Automation (AppKit) at 1024 px from the installed Claude's icon, turned into
+- Icon: drawn with JavaScript for Automation (AppKit) at 1024 px from the base icon (D55), turned into
   `.icns` with `sips` and `iconutil`. Then the app is registered with `lsregister`. The Dock is restarted only when an
   existing app's icon file changed (D21: compared byte for byte with the old one), and install says so first;
   `--no-dock-restart` skips it.
@@ -261,7 +267,7 @@ It changes nothing. The JSON is made with `plutil`, so that any character in a p
 | `format` | 1; raised if a field changes meaning or goes away |
 | `version` | the scripts' version |
 | `claude` | the main Claude: `installed` (true or false) and `version` of `/Applications/Claude.app`, `app`, `data` and `running` (D47) |
-| `copies` | for each app made by install: `name`, `app`, `data`, `dataExists`, `badge`, `color`, `icon`, `command`, `version`, `update`, `running` |
+| `copies` | for each app made by install: `name`, `app`, `data`, `dataExists`, `badge`, `color`, `base`, `icon`, `command`, `version`, `update`, `running` |
 | `router` | `installed`, `running`, `links` (`router`, `claude`, `none`, `other` or `unknown`), `linksApp`, `signIn`, `version`, `update`, `signInChoices` |
 
 - `running` for a copy is `yes`, `no` or `unknown`. `unknown` means `ps` failed; it is never shown as "not running" (D13).
@@ -328,7 +334,7 @@ folders.
 
 ### Icon preview
 
-`preview.sh --badge TEXT --color HEX FILE` draws the icon with the same `lib/icon.js` as install, so the preview can't
+`preview.sh --badge TEXT --color HEX [--base …] [--picture …] FILE` draws the icon with the same `lib/icon.js` as install, so the preview can't
 differ from the result. It checks the badge and color as install does, and refuses to replace a file that exists.
 Drawing one took 0.35 seconds in a test.
 

@@ -41,22 +41,42 @@ public enum Action: Equatable, Sendable {
   }
 }
 
-/// "More options" of a new copy (D51). What is left as usual isn't passed.
+/// What the badge is drawn on (D55)
+public enum BaseIcon: Equatable, Sendable {
+  /// Claude's icon as macOS shows it now
+  case claude
+  /// The one in Claude's own file, white on orange
+  case orange
+  /// The path of a picture
+  case picture(String)
+
+  var arguments: [String] {
+    switch self {
+    case .claude: ["--base", "claude"]
+    case .orange: ["--base", "orange"]
+    case .picture(let path): ["--picture", path]
+    }
+  }
+}
+
+/// "More options" of a new copy (D51), and its base icon. What is left as usual isn't passed.
 public struct AddOptions: Equatable, Sendable {
   public var icon, command: Bool
+  public var base: BaseIcon
   /// nil for the usual one, which install.sh picks from the name
   public var folder: String?
   /// The folder with files in it that the user agreed to use. Set only by a FolderQuestion.
   fileprivate(set) var acceptedFolder: String?
 
-  public init(icon: Bool = true, command: Bool = true, folder: String? = nil) {
+  public init(icon: Bool = true, base: BaseIcon = .claude, command: Bool = true, folder: String? = nil) {
     self.icon = icon
+    self.base = base
     self.command = command
     self.folder = folder
   }
 
   var arguments: [String] {
-    var arguments: [String] = []
+    var arguments: [String] = base == .claude ? [] : base.arguments
     if !icon { arguments.append("--no-icon") }
     if !command { arguments.append("--no-command") }
     if let folder { arguments += ["--data", folder] }
@@ -86,17 +106,19 @@ public struct FolderQuestion: Equatable, Sendable {
 /// What can be changed once a copy is made. Its name can't: it names the app and its folder.
 public struct CopySettings: Equatable, Sendable {
   public var badge, color: String
+  public var base: BaseIcon
   public var icon, command: Bool
 
-  public init(badge: String, color: String, icon: Bool, command: Bool) {
+  public init(badge: String, color: String, base: BaseIcon = .claude, icon: Bool, command: Bool) {
     self.badge = badge
     self.color = color
+    self.base = base
     self.icon = icon
     self.command = command
   }
 
   public init(of copy: Status.Copy) {
-    self.init(badge: copy.badge, color: copy.color, icon: copy.icon, command: copy.command)
+    self.init(badge: copy.badge, color: copy.color, base: copy.base, icon: copy.icon, command: copy.command)
   }
 
   // install.sh keeps what isn't given (D14)
@@ -104,6 +126,7 @@ public struct CopySettings: Equatable, Sendable {
     var options: [String] = []
     if badge != old.badge { options += ["--badge", badge] }
     if color != old.color { options += ["--color", color] }
+    if base != old.base { options += base.arguments }
     if icon != old.icon { options.append(icon ? "--icon" : "--no-icon") }
     if command != old.command { options.append(command ? "--command" : "--no-command") }
     return options

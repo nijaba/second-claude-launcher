@@ -26,12 +26,28 @@ public struct Status: Decodable, Equatable, Sendable {
     public var mustReopen: Bool { reopen == true }
     public let badge, color: String
     public let icon, command: Bool
+    private let baseName: BaseName?
+    /// What its badge is on (D55). Its picture is the copy that the app keeps.
+    public var base: BaseIcon {
+      switch baseName ?? .claude {
+      case .claude: .claude
+      case .orange: .orange
+      case .picture: .picture(app + "/Contents/Resources/Base.png")
+      }
+    }
     public let version: String
     public let update: Update
     public let running: Running
     /// Whether it ever was (D53)
     public let signedIn: SignedIn?
     public var id: String { app }
+
+    private enum BaseName: String, Decodable { case claude, orange, picture }
+    private enum CodingKeys: String, CodingKey {
+      case name, app, data, dataExists, dataBytes, reopen, badge, color, icon, command, version, update, running, signedIn
+      case baseName = "base"
+    }
+
     /// Not when a newer SecundOh made it: installing again would put an older version over it
     public var canEdit: Bool { update != .newer }
 

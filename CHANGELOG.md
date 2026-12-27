@@ -7,6 +7,8 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 ### Added
 - The SecundOh app lists your Claudes, and adds, opens, edits and removes the second ones. There is no download yet:
   `app/build.zsh --install` builds it on your Mac, with Xcode. When adding one, you can choose its data folder.
+- The badge can go on Claude's current icon, on its orange one, or on a picture of yours: in the app's forms, or with
+  `--base` and `--picture` in `install.sh` and `preview.sh`.
 - The app guides the first sign-in of a new Claude, step by step, until you say that it has the right account.
 - The app and `status.sh` say when a Claude must be quit and reopened after a Claude update, and `status.sh` whether a
   copy was ever signed in.
@@ -22,6 +24,11 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 - The project is now called SecundOh, after a few hours as Secundau, and its repository is `nijaba/secundoh`. Commands,
   files and installed apps keep their names. GitHub sends the earlier addresses to the new one, so an existing clone
   keeps working.
+
+### Fixed
+- macOS showed a second Claude's icon small, inside a dark frame, because the badge went over the icon's edge. The badge
+  is now inside it. Update your second Claudes with `update.sh`, or change anything with **Edit…**.
+- Wide badge text, such as WWW, went over its disc.
 
 ## 0.5.0 (2026-12-27)
 

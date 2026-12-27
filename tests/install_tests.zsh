@@ -427,3 +427,95 @@ test_I21_the_command_says_what_is_missing() {
   expect_not test -e "$(INSTANCES)/work"
   expect_not test -e "$TOOLS/code.log"
 }
+
+test_I25_the_base_icon_can_be_chosen() {
+  : > "$TOOLS/osa.real"
+  give_claude_an_icon 0000FF
+  # wide, with a green edge that the crop to a square leaves out
+  make_picture "$HOME/my picture.png" FF0000 FFFF00 600 300
+  install_app Usual >/dev/null 2>&1
+  expect_eq "$(plist_get Usual SCLBase)" claude
+  expect_not test -e "$(base_file Usual)"
+
+  install_app --base orange Orange >/dev/null 2>&1
+  expect_eq "$(plist_get Orange SCLBase)" orange
+  local seen=(${=$(pixels "$(icon_file Orange)" 300,300)})
+  expect looks_like $seen[1] 0000FF
+
+  install_app --picture "$HOME/my picture.png" Mine >/dev/null 2>&1
+  expect_eq "$(plist_get Mine SCLBase)" picture
+  seen=(${=$(pixels "$(icon_file Mine)" 200,400 800,300)})
+  expect looks_like $seen[1] FF0000
+  expect looks_like $seen[2] FFFF00
+  expect_eq $seen[3] inside
+
+  # the last one counts; a path may be relative
+  install_app --picture "$HOME/my picture.png" --base orange Last >/dev/null 2>&1
+  expect_eq "$(plist_get Last SCLBase)" orange
+  ( cd "$HOME" && install_app --base orange --picture "my picture.png" Last2 >/dev/null 2>&1 )
+  expect_eq "$(plist_get Last2 SCLBase)" picture
+
+  print -r -- "not a picture" > "$HOME/notes.png"
+  local before=$(snapshot_of "$(app_of Mine)")
+  expect_code 2 "--base" install_app --base teal Mine
+  expect_code 2 "--base" install_app --base
+  expect_code 2 "--picture" install_app --picture
+  expect_code 1 "nothing.png" install_app --picture "$HOME/nothing.png" Mine
+  expect_code 1 "picture" install_app --picture "$HOME/notes.png" Mine
+  expect_code 1 "picture" install_app --picture "$HOME" Mine
+  expect_eq "$(snapshot_of "$(app_of Mine)")" "$before"
+}
+
+test_I26_the_base_icon_is_kept() {
+  : > "$TOOLS/osa.real"
+  give_claude_an_icon 0000FF
+  make_picture "$HOME/plain.png" FF0000 FF0000
+  /usr/bin/sips -s format jpeg -s description "taken at home" "$HOME/plain.png" --out "$HOME/pic.jpg" >/dev/null
+  expect contains "$HOME/pic.jpg" "taken at home"
+  install_app --picture "$HOME/pic.jpg" Work >/dev/null 2>&1
+  expect_not contains "$(base_file Work)" "taken at home"
+  expect_not contains "$(base_file Work)" pic.jpg
+  rm -f -- "$HOME/pic.jpg"
+  local kept=$(/usr/bin/cksum < "$(base_file Work)")
+
+  # nothing changed, so the Dock isn't restarted
+  : > "$TOOLS/tools.log"
+  update >/dev/null 2>&1
+  expect_not contains "$TOOLS/tools.log" killall
+  install_app --badge X Work >/dev/null 2>&1
+  install_app --no-icon Work >/dev/null 2>&1
+  install_app --icon Work >/dev/null 2>&1
+  expect_eq "$(plist_get Work SCLBase)" picture
+  expect_eq "$(/usr/bin/cksum < "$(base_file Work)")" "$kept"
+  local seen=(${=$(pixels "$(icon_file Work)" 300,300)})
+  expect looks_like $seen[1] FF0000
+
+  # the copy is gone: says so, and changes nothing
+  mv "$(base_file Work)" "$T/base.png"
+  expect_code 1 "--picture" install_app Work
+  mv "$T/base.png" "$(base_file Work)"
+
+  install_app --base orange Work >/dev/null 2>&1
+  expect_not test -e "$(base_file Work)"
+  install_app Work >/dev/null 2>&1
+  expect_eq "$(plist_get Work SCLBase)" orange
+
+  # made before there was a choice
+  /usr/bin/plutil -remove SCLBase "$(app_of Work)/Contents/Info.plist"
+  install_app Work >/dev/null 2>&1
+  expect_eq "$(plist_get Work SCLBase)" claude
+}
+
+test_I27_nothing_is_drawn_outside_the_shape() {
+  : > "$TOOLS/osa.real"
+  make_picture "$HOME/p.png" FF0000 FF0000
+  local b seen
+  for b in 1 C2 WWW; do
+    install_app --picture "$HOME/p.png" --color '#0000FF' --badge $b Work >/dev/null 2>&1
+    # the badge is there, in its color, and left of it the picture
+    seen=(${=$(pixels "$(icon_file Work)" 696,560 300,300)})
+    expect looks_like $seen[1] 0000FF
+    expect looks_like $seen[2] FF0000
+    expect_eq "$b $seen[3]" "$b inside"
+  done
+}

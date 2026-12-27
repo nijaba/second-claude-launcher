@@ -77,7 +77,7 @@ version (D49) and disk space (D46).
 - Claude Usage opens Claude's usage page in the default browser (D46). It says that the page is for the account the browser
   is signed in to, which may not be that of a copy.
 
-**Add or edit.** Name, badge, color and a live preview. Under "More options": icon, terminal command and data folder.
+**Add or edit.** Name, base icon (D55), badge, badge color and a live preview. Under "More options": icon, terminal command and data folder.
 
 - A name can't be changed later, as it names the app and its folder. The form says so.
 - The name, badge and color are checked while typing, for quick help only. The script decides.

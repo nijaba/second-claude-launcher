@@ -8,7 +8,8 @@ usual Claude stays as it is.
 
 <img src="docs/images/copies.png" width="560" alt="SecundOh's window. The main Claude is listed first, with an Open button. Below it, Claude Work and Claude Studio each have Open, Edit and Remove buttons.">
 
-*Made-up copies, with placeholder icons. On your Mac, a second Claude has Claude's icon with your badge on it.*
+*Made-up copies, with placeholder icons. On your Mac, a second Claude has Claude's icon, or a picture of yours, with your
+badge on it.*
 
 ## Install SecundOh
 
@@ -33,11 +34,13 @@ Don't want Xcode? The [command line](docs/advanced.md) does everything the app d
 
 ## Add a second Claude
 
-<img src="docs/images/add.png" width="400" alt="The form to add a second Claude: a preview of its icon, its name, badge and color, and More options.">
+<img src="docs/images/add.png" width="400" alt="The form to add a second Claude: a preview of its icon, its name, icon, badge and badge color, and More options.">
 
 1. Click **Add a Second Claude…**
 2. Type a name, such as `Work`. It can't be changed later.
-3. Choose the badge and color that tell its icon apart, then click **Add**.
+3. Choose what tells its icon apart, then click **Add**:
+   - **Icon:** Claude's current icon, its orange one, or a picture of yours, cropped to a square.
+   - **Badge** and **Badge color:** the round mark on top of it.
 
 Under **More options**, you can turn off the badged icon or the
 [terminal command](docs/advanced.md#terminal-command), and choose where its data goes. If that folder already has files,
@@ -69,8 +72,8 @@ From then on, use all your Claudes at the same time.
   Claude is an app in `~/Applications`.
 - **To keep one in the Dock**, press Cmd+Shift+G in Finder, enter `~/Applications`, and drag `Claude Work` to the Dock.
   Don't use Options > Keep in Dock on its running icon: that may keep your main Claude instead.
-- **Edit…** changes the badge, the color, and whether it has a [terminal command](docs/advanced.md#terminal-command).
-  Its data and sign-in aren't touched.
+- **Edit…** changes the icon, the badge, and whether it has a [terminal command](docs/advanced.md#terminal-command).
+  Its data and sign-in aren't touched. The icon doesn't change by itself between light and dark mode.
 - **Claude Usage** opens Claude's usage page in your browser, for the account signed in there. That may not be the
   account you want to check.
 

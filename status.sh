@@ -126,6 +126,9 @@ for a in $copies; do
   plist+=("$(str "$(scl_plist_get "$a" SCLName)" name)" "$(str "$a" app)" "$(str "$data" data)"
           "$(flag dataExists test -d "$data")"
           "$(str "$(scl_plist_get "$a" SCLBadge)" badge)" "$(str "$(scl_plist_get "$a" SCLColor)" color)")
+  base=$(scl_plist_get "$a" SCLBase)
+  [[ $base == (orange|picture) ]] || base=claude    # also when made before that choice existed
+  plist+=$(str $base base)
   # Not recorded means on: made before that choice existed
   for k in icon command; do
     choice=$(scl_plist_get "$a" SCL${(C)k})

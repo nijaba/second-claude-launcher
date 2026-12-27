@@ -49,6 +49,8 @@ For `install.sh`. When you run it again, options you leave out keep their earlie
 | --- | --- | --- |
 | `--badge TEXT` | `C2` | Badge text, 1 to 3 letters or digits |
 | `--color #RRGGBB` | `#009E94` | Badge color. Put it in quotes: `'#7A3E9D'` |
+| `--base claude`, `--base orange` | `claude` | The icon under the badge: Claude's as macOS shows it now, or the one in Claude's own file, white on orange |
+| `--picture FILE` | | A picture of yours under the badge instead, cropped to a square. The app keeps a copy |
 | `--data FOLDER` | `~/.claude-instances/<name>` | Its data folder, inside your home folder. If it already has files, you confirm, and uninstall then never deletes it |
 | `--no-icon`, `--icon` | with icon | Use the generic app icon, or the badged one again |
 | `--no-command`, `--command` | with command | Make no terminal command, or make it again |

@@ -19,6 +19,9 @@ Run it again to update the app; its data is never touched. Name: 1 to 30 letters
 Options (on a reinstall, those left out keep their earlier value):
   --badge TEXT       badge text on the icon, 1 to 3 letters or digits (default C2)
   --color #RRGGBB    badge color (default #009E94)
+  --base claude      put the badge on Claude's icon as macOS shows it now (default)
+  --base orange      put it on the icon in Claude.app's own file, white on orange
+  --picture FILE     put it on a picture of yours, cropped to a square; the app keeps a copy
   --data FOLDER      its folder, inside your home folder (default ~/.claude-instances/<name in lowercase>)
   --no-icon          make no icon (the app shows the generic app icon); --icon makes one again
   --no-command       make no terminal command (claude-<name in lowercase>); --command makes it again
@@ -31,15 +34,19 @@ For programs that run this without a terminal:
 EOF
 }
 
-badge= color= data= icon= command= dock_restart=1 accept= path_check=1
+badge= color= base= picture= data= icon= command= dock_restart=1 accept= path_check=1
 names=()
 while (( $# )); do
   case $1 in
-    --badge|--color|--data|--accept-files-in)
+    --badge|--color|--base|--picture|--data|--accept-files-in)
       (( $# >= 2 )) || die_with $E_USAGE "$1 needs a value (see --help)."
       case $1 in
         --badge) badge=$2 ;;
         --color) color=$2 ;;
+        # The last of these two counts
+        --base) [[ $2 != picture ]] || die_with $E_USAGE "--base must be claude or orange. For a picture of yours, use --picture."
+          base=$2 picture= ;;
+        --picture) base=picture picture=${2:a} ;;
         --data) data=$2 ;;
         --accept-files-in) accept=$2 ;;
       esac
@@ -71,7 +78,7 @@ app="$apps/Claude $name.app"
 label="Claude $name"
 
 # --- Its own app, or none (design: "Only its own apps") ---------------------------------------------------------
-existing=0 rec_data= rec_badge= rec_color= rec_icon= rec_command=
+existing=0 rec_data= rec_badge= rec_color= rec_base= rec_icon= rec_command=
 if [[ -e $app || -L $app ]]; then
   scl_is_ours "$app" ||
     die_with $E_NOT_OURS "$app exists and wasn't made by this installer, so it was left alone. Rename it or pick another name."
@@ -82,6 +89,7 @@ if [[ -e $app || -L $app ]]; then
   rec_data=$(scl_plist_get "$app" SCLDataDir)
   rec_badge=$(scl_plist_get "$app" SCLBadge)
   rec_color=$(scl_plist_get "$app" SCLColor)
+  rec_base=$(scl_plist_get "$app" SCLBase)
   rec_icon=$(scl_plist_get "$app" SCLIcon)
   rec_command=$(scl_plist_get "$app" SCLCommand)
 fi
@@ -101,6 +109,12 @@ color=${color:-${rec_color:-$SCL_COLOR}}
 icon=${icon:-${rec_icon:-true}}
 command=${command:-${rec_command:-true}}
 scl_check_look "$badge" "$color"
+base=${base:-${rec_base:-claude}}
+if [[ $base == picture && -z $picture ]]; then
+  picture=$app/Contents/Resources/Base.png
+  [[ -f $picture ]] || die "The picture for its icon is missing from $app. Give it again with --picture FILE, or use --base claude."
+fi
+scl_check_base "$base" "$picture"
 
 if [[ -n $data ]]; then
   real_data=$(scl_resolve_data "$data") || die "$real_data"
@@ -196,15 +210,28 @@ cat > "$new/Contents/Info.plist" <<EOF || die "Could not write the app's Info.pl
 	<key>SCLDataDir</key><string>$(scl_xml "$real_data")</string>
 	<key>SCLBadge</key><string>$badge</string>
 	<key>SCLColor</key><string>$color</string>
+	<key>SCLBase</key><string>$base</string>
 	<key>SCLIcon</key>$(bool $icon)
 	<key>SCLCommand</key>$(bool $command)
 </dict>
 </plist>
 EOF
 
+# The app keeps the picture even without an icon, for when the icon is turned on again
+kept=
+if [[ $base == picture ]]; then
+  kept=$new/Contents/Resources/Base.png
+  if [[ $picture == $app/Contents/Resources/Base.png ]]; then
+    /bin/cp -- "$picture" "$kept" || die "Could not copy the picture for its icon."
+  else
+    "$OSASCRIPT" -l JavaScript "$HERE/lib/picture.js" "$picture" "$kept" >/dev/null 2>&1 && [[ -s $kept ]] ||
+      die "macOS can't read this as a picture: $picture"
+  fi
+fi
+
 if [[ $icon == true ]]; then
   png=$stage/icon.png set=$stage/AppIcon.iconset
-  "$OSASCRIPT" -l JavaScript "$HERE/lib/icon.js" "$CLAUDE_APP" "$png" "$badge" "$color" >/dev/null ||
+  "$OSASCRIPT" -l JavaScript "$HERE/lib/icon.js" "$CLAUDE_APP" "$png" "$badge" "$color" "$base" "$kept" >/dev/null ||
     die "Could not draw the icon. Try again, or use --no-icon."
   [[ -s $png ]] || die "Could not draw the icon (no picture came out). Try again, or use --no-icon."
   /bin/mkdir -p -- "$set"
