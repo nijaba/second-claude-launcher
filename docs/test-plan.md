@@ -90,3 +90,9 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | U9 | `--typed-name` stands for typing the name: only the exact name counts, anything else removes nothing (code 2); a running copy and a folder that isn't provably ours are still kept; it only goes with `--delete-data` | D40, D5, D10 |
 | R19 | Scripts with the quarantine flag make a copy and a router whose files don't have it | D32 |
 | P1 | No personal details in tracked files or commit authors, but for the privacy policy's address | D52 |
+| S22 | `status.sh` says whether the borders are on, drawn, and whether windOh marks Claudes too, which it doesn't if its file is missing, damaged or says no | D59 |
+| W1 | `borders.sh on` writes a LaunchAgent for the helper inside the installed SecundOh and starts it; again, it uses the SecundOh found now; `status` says so | D59 |
+| W2 | `borders.sh off` stops it and leaves nothing behind; it succeeds if they were off, or if SecundOh is gone | D59 |
+| W3 | Without SecundOh in an Applications folder, `on` ends with 16; a LaunchAgent that isn't ours is left alone (13); if starting or stopping fails, it says so and isn't left half done | D59, D22 |
+| W4 | `lib/marks.zsh` gives the running second Claudes, with name and color: not the main one, helpers, stopped ones or a longer folder name; it fails if `ps` does | D59, D13 |
+| W5 | With windOh marking Claudes, `on` says there will be two borders, and windOh's file is unchanged | D59 |

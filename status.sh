@@ -178,7 +178,18 @@ plist+=("<key>router</key><dict>" "$(bool $installed installed)" "$(bool $runnin
         "$(str "$links_app" linksApp)" "$(str "$signin" signIn)" "$(str "$v" version)" "$(str "$update" update)"
         "<key>signInChoices</key><array>")
 for a in $choices; do plist+="<string>$(scl_xml "$a")</string>"; done
-plist+="</array></dict></dict></plist>"
+plist+="</array></dict>"
+
+# --- The colored borders --------------------------------------------------------------------------------------------------
+plist+=("<key>borders</key><dict>" "$(flag on scl_borders_on)" "$(flag running scl_borders_running)"
+        "$(flag windOh scl_windoh_marks)" "</dict></dict></plist>")
+if ! scl_borders_on; then
+  borders="off (optional)"
+elif scl_borders_running; then
+  borders=on
+else
+  borders="on, but nothing draws them now"
+fi
 
 text+=""
 if [[ $installed == true ]]; then
@@ -188,6 +199,7 @@ else
   text+="Link router: not installed (optional)"
 fi
 text+="  claude:// links go to: $words"
+text+=("" "Colored borders: $borders")
 
 # --- The answer -------------------------------------------------------------------------------------------------------------
 if (( as_json )); then

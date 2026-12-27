@@ -54,6 +54,11 @@ The tests above also cover the actions added then.
 | A33 | A Claude that must be reopened says so; the app doesn't quit it | D54, D41 |
 | A34 | Add and Edit send the base icon only when it differs: Claude's current one, the orange one, or a picture, whose path arrives unchanged. A picture that is kept isn't sent again | D55 |
 | A35 | With the real scripts, a copy made with a picture keeps it through an edit, and another base can be chosen | D55 |
+| A38 | The helper reads the list of marks; a line it can't read is left out | D59 |
+| A39 | Only normal, visible windows of a marked Claude get a border, not small or transparent ones; a border is raised only when it isn't just above its window | D59 |
+| A40 | A border is aimed ahead of a window that moves steadily, and is exactly on one that stopped, jumped or was resized | D59 |
+| A41 | The helper knows its program file was replaced, or is gone, and isn't fooled by a file missing for a moment | D59 |
+| A42 | The switch runs `borders.sh` and shows the state that is read afterwards, or why it failed; with windOh marking Claudes the app asks first | D59 |
 
 ## The build
 

@@ -72,6 +72,11 @@ public struct Status: Decodable, Equatable, Sendable {
     public let signInChoices: [String]
   }
 
+  /// The colored borders (D59)
+  public struct Borders: Decodable, Equatable, Sendable {
+    public let on, running, windOh: Bool
+  }
+
   public enum Running: String, Decodable, Sendable {
     case yes, no, unknown
 
@@ -93,6 +98,8 @@ public struct Status: Decodable, Equatable, Sendable {
   public private(set) var claude: Claude
   public private(set) var copies: [Copy]
   public let router: Router
+  /// nil if the scripts say nothing of them
+  public let borders: Borders?
 
   /// Whether a listed copy has that name, whatever its case: macOS and the scripts ignore it
   public func isTaken(_ name: String) -> Bool { copies.contains { $0.name.lowercased() == name.lowercased() } }

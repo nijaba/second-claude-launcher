@@ -43,6 +43,7 @@ uninstall.sh     removes it; --delete-data also removes its data after confirmat
 router.sh        installs, removes or checks the optional router for claude:// links
 status.sh        says what is installed, as text or JSON; changes nothing
 open-main.sh     opens the main Claude, or brings it forward, and never a copy instead
+borders.sh       turns the colored borders on or off; the helper in app/ draws them
 update.sh        updates every copy, and the router if installed
 preview.sh       draws an icon preview
 VERSION          the version install and router.sh record; the same as the newest in CHANGELOG.md
@@ -54,8 +55,10 @@ lib/icon.js      draws the badged icon (JavaScript for Automation)
 lib/picture.js   makes the copy of the user's picture that the app keeps
 lib/router.applescript, route.applescript   the router's applet, and its choice of a copy
 lib/sessions.applescript                    whether a copy has a session, by file name only
+lib/marks.zsh    the running second Claudes, for the borders' helper
 lib/router.js, copies.zsh                   what the router asks macOS; its list of running copies
-app/             the setup app: SetupCore runs the scripts and decides, SetupApp is the window
+app/             the setup app: SetupCore runs the scripts and decides, SetupApp is the window; BordersCore and Borders are
+                 the helper that draws the colored borders
 tests/           run.zsh, stand-ins for Claude, ps, osascript, lsregister, killall, launchctl and mv; answer.exp types answers
 ```
 

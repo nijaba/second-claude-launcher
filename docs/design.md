@@ -72,6 +72,7 @@ It is unofficial: not made or supported by Anthropic.
 | D54 | A Claude that still runs the program file from before a Claude update is told to be quit and reopened. `status.sh` compares the file that the process runs (`lsof`) with the one in `Claude.app`: dates can't tell, as an update can be unpacked before it is put in place. | Owner, 2026-12-27 |
 | D55 | The badge goes on one of three base icons: Claude's current one, as macOS shows it at install (the default); the one in the file that `Claude.app` names as its icon, white on orange today; or a picture of the user's. The picture is cropped to the icon's shape, and a copy without its details (place, camera) is kept in the app, so an update needs no original. | Owner, 2026-12-27; extends D4 |
 | D56 | The badge stays inside the icon's shape, a square of 824 on 1024 with round corners. macOS shrinks an icon that goes over it and puts it in a frame: seen on macOS 27.3 with the badge that stuck out until 0.5.0. | Owner, 2026-12-27, after comparing the icons |
+| D59 | SecundOh can draw a colored border and a label over the windows of each second Claude itself, off until turned on. windOh is no longer needed for that. See "Colored borders". | Owner, 2026-12-27, after trying a prototype |
 
 ## Commands
 
@@ -269,6 +270,7 @@ It changes nothing. The JSON is made with `plutil`, so that any character in a p
 | `claude` | the main Claude: `installed` (true or false) and `version` of `/Applications/Claude.app`, `app`, `data` and `running` (D47) |
 | `copies` | for each app made by install: `name`, `app`, `data`, `dataExists`, `badge`, `color`, `base`, `icon`, `command`, `version`, `update`, `running` |
 | `router` | `installed`, `running`, `links` (`router`, `claude`, `none`, `other` or `unknown`), `linksApp`, `signIn`, `version`, `update`, `signInChoices` |
+| `borders` | `on`, `running` and `windOh`, each true or false (D59) |
 
 - `running` for a copy is `yes`, `no` or `unknown`. `unknown` means `ps` failed; it is never shown as "not running" (D13).
 - `version` is empty for a copy or router made before D37. `update` is `available`, `none` or `newer` (below), so that
@@ -304,6 +306,7 @@ Same for every script. The text on stderr doesn't change, so it still explains e
 | 13 | Something of that name wasn't made by these scripts |
 | 14 | Couldn't check what is running |
 | 15 | An app other than Claude has the `claude://` links |
+| 16 | SecundOh.app isn't in an Applications folder, and is needed |
 
 ### Version (D37)
 
@@ -491,7 +494,38 @@ real link handler or LaunchAgents.
 - A Claude update can change its links or how it claims them.
 - If an organization turned off Claude's links, don't install the router: it would send them anyway.
 
+## Colored borders (D59)
+
+A small helper app, `SecundOh.app/Contents/Helpers/SecundOhBorders.app`, draws a border and a label over each window of
+a running second Claude, with the name and badge color recorded in its app. The main Claude has none.
+
+| Command | What it does |
+| --- | --- |
+| `borders.sh on` | Writes a LaunchAgent, `local.second-claude-launcher.borders`, and starts the helper, now and at each login. Again: the same, with the SecundOh found now |
+| `borders.sh off` | Stops it and removes the LaunchAgent; succeeds if they were off |
+| `borders.sh status` | Says whether they are on and drawn |
+
+- **The app is needed**, in `~/Applications` or `/Applications`: without it, `on` ends with code 16 and changes nothing.
+  A LaunchAgent of that name which doesn't start this helper is left alone (13).
+- **What it reads:** which second Claudes run (`lib/marks.zsh`, with the same match as everywhere, on the whole
+  `--user-data-dir`), and from macOS the place, size, order and process of the windows on screen. No title, content or
+  key is read, nothing is kept or sent, and no macOS permission is needed. It listens for mouse clicks only as a hint
+  that a window may be about to move: where the click was isn't looked at.
+- **Following a window:** each border is a window that ignores clicks, put just above the one it marks, so that whatever
+  covers a Claude covers its border too. macOS shows a move at the next refresh, so while a window moves steadily the
+  border is aimed 8 ms ahead. It looks 10 times a second, and fast only while a window moves or the mouse is pressed.
+- **When it looks for Claudes:** when an app opens or quits, when `~/Applications` changes (add, edit, remove), and
+  once a minute. If `ps` fails, it keeps what it knew (D13).
+- **Updating SecundOh:** the helper sees that its program file is another one and ends with an error, so that launchd
+  starts the new one. If the file is gone it ends normally: the LaunchAgent stays, harmless, until `borders.sh off`.
+- **windOh:** its own marking is on if `extras.ClaudeTint.enabled` is true in `~/.config/hammerspoon2/windOh.json`. Only
+  that value is read, and the file is never changed. `on` then says that there will be two borders; the app asks first.
+
+`status.sh` gives `borders`: `on` (the LaunchAgent is there), `running` and `windOh` (it marks Claudes too).
+
 ## windOh (D16)
+
+Optional since D59, and the way to mark windows without the app.
 
 windOh 0.19.1's Second Claude extra reads each Claude's command line with `ps` and marks it if it contains the text in
 "Its data folder" (`bundled/ClaudeTint.js`). For an app made here, set:

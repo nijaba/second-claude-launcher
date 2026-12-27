@@ -67,16 +67,19 @@ print -r -- "p$pid"
 grep -qx -- "$pid" "$dir/old" 2>/dev/null && print i1 || print "i$(/usr/bin/stat -f %i "$dir/Claude.app/Contents/MacOS/Claude")"
 print i2
 EOF4
-  # launchctl: the file agent is there while the router's LaunchAgent is loaded; launchctl.fail makes loading fail
+  # launchctl: the file agent is there while the router's LaunchAgent is loaded, agent.borders for that of the borders;
+  # launchctl.fail makes loading fail
   cat > "$TOOLS/launchctl" <<'EOF3'
 #!/bin/zsh
 dir=${0:A:h}
 [[ $1 == print ]] || print -r -- "launchctl $*" >> "$dir/tools.log"
+agent=agent
+[[ $* == *.borders* ]] && agent=agent.borders
 case $1 in
-  bootstrap) [[ -f $dir/launchctl.fail ]] && exit 5; : > "$dir/agent" ;;
-  bootout) [[ -f $dir/agent ]] || exit 3; [[ -f $dir/bootout.fail ]] && exit 5; rm -f "$dir/agent" ;;
-  kickstart) [[ -f $dir/agent ]] || exit 113; : > "$dir/agent" ;;
-  print) [[ -f $dir/agent ]] || exit 113; print "	state = ${$(cat "$dir/agent"):-running}" ;;
+  bootstrap) [[ -f $dir/launchctl.fail ]] && exit 5; : > "$dir/$agent" ;;
+  bootout) [[ -f $dir/$agent ]] || exit 3; [[ -f $dir/bootout.fail ]] && exit 5; rm -f "${dir:?}/${agent:?}" ;;
+  kickstart) [[ -f $dir/$agent ]] || exit 113; : > "$dir/$agent" ;;
+  print) [[ -f $dir/$agent ]] || exit 113; print "	state = ${$(cat "$dir/$agent"):-running}" ;;
 esac
 exit 0
 EOF3

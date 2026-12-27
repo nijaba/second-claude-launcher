@@ -24,6 +24,8 @@ struct CopiesView: View {
   @State private var editing: Status.Copy?
   @State private var removing: Removal?
   @State private var openProblem: String?
+  @State private var bordersProblem: String?
+  @State private var askingBorders = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
@@ -37,6 +39,7 @@ struct CopiesView: View {
         removing = Removal(name: $0.name, folder: $0.folder, installed: false)
       } }
       HStack {
+        bordersSwitch
         Spacer()
         if model.busy { ProgressView().controlSize(.small).accessibilityLabel("Working") }
         Button("Claude Usage") { NSWorkspace.shared.open(Links.usage) }
@@ -81,7 +84,31 @@ struct CopiesView: View {
       Text("\(question.folder) already has files. Claude \(question.accepted.name) would keep its data there, next to them. "
         + "SecundOh never deletes that folder, even if you remove Claude \(question.accepted.name) and its data.")
     }
+    .alert("windOh marks your second Claudes too", isPresented: $askingBorders) {
+      Button("Turn On Anyway") { setBorders(true) }
+      Button("Cancel", role: .cancel) {}.keyboardShortcut(.defaultAction)
+    } message: {
+      Text("You would see two borders. To use SecundOh's, first turn off Second Claude in windOh's settings. SecundOh doesn't change windOh.")
+    }
+    .alert("Couldn't change the borders", isPresented: .isSet($bordersProblem)) {} message: { Text(bordersProblem ?? "") }
     .alert("Couldn't open it", isPresented: .isSet($openProblem)) {} message: { Text(openProblem ?? "") }
+  }
+
+  @ViewBuilder private var bordersSwitch: some View {
+    if let borders = model.status?.borders {
+      Toggle("Colored borders", isOn: Binding(get: { borders.on }, set: { on in
+        if on, model.bordersNeedQuestion { askingBorders = true } else { setBorders(on) }
+      }))
+      .toggleStyle(.switch).controlSize(.small).disabled(!model.canChange)
+      .help("Draws a border and a label over each second Claude's windows, in its badge color, also when SecundOh is closed")
+      if borders.on, !borders.running, !model.busy {
+        Button("Not drawn: Start") { setBorders(true) }.buttonStyle(.link).font(.callout)
+      }
+    }
+  }
+
+  private func setBorders(_ on: Bool) {
+    Task { bordersProblem = await model.setBorders(on) }
   }
 
   private var isGuiding: Bool { model.guide.current != nil }

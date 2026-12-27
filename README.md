@@ -66,6 +66,16 @@ themselves as you go.
 
 From then on, use all your Claudes at the same time.
 
+## Tell their windows apart
+
+Turn on **Colored borders** at the bottom of SecundOh's window. Each second Claude's windows then get a border in its
+badge color and a label with its name. Clicks go through both, and your main Claude stays as it is.
+
+- The borders stay when you close SecundOh, and come back when you log in. macOS may say that a background item was
+  added. They need no permission.
+- When a window stops or turns suddenly, its border can be off for a moment.
+- **Turn them off before you delete SecundOh.** Otherwise a login item that does nothing stays behind.
+
 ## Every day
 
 - **Open** starts a Claude, or brings it forward if it's already running. You don't need SecundOh for this: each second
@@ -118,6 +128,8 @@ real Claude update.)*
 
 ## Good to know
 
+- **The borders only look at windows from outside:** where they are and which Claude they belong to, never what is in
+  them.
 - **Your data stays on your Mac.** Each second Claude has its own folder in `~/.claude-instances`. SecundOh never opens
   Claude's sign-in files or chats, never changes the Claude app itself, and collects nothing: see the
   [privacy policy](https://nijalabs.com/privacy/secundoh).
@@ -126,7 +138,8 @@ real Claude update.)*
 
 ## More
 
-- [Advanced settings](docs/advanced.md): the command line, terminal command, link router, windOh and use from programs
+- [Advanced settings](docs/advanced.md): the command line, terminal command, link router, borders, windOh and use from
+  programs
 - [Changes in each version](CHANGELOG.md), [how it works](docs/design.md), [contributing](CONTRIBUTING.md) and
   [security](SECURITY.md)
 

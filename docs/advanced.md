@@ -6,7 +6,8 @@ Everything here is optional and uses Terminal. For normal use, see the [README](
 - [Options](#options): a data folder of your choice, no icon, no terminal command
 - [Terminal command](#terminal-command): Claude Code with each account
 - [Link router](#link-router): send `claude://` links to the right Claude
-- [windOh](#windoh): a colored border around the second Claude's windows
+- [Colored borders](#colored-borders) from the command line
+- [windOh](#windoh): a window manager with shortcuts to each Claude
 - [For programs](#for-programs): JSON and exit codes
 
 Unofficial: not made or supported by Anthropic.
@@ -129,10 +130,24 @@ To check it, or remove it and give the links back to Claude:
 - Don't install it if your organization turned off Claude's links: it would send them anyway.
 - A Claude update could change its links and break this.
 
+## Colored borders
+
+The switch in SecundOh's window does this too. SecundOh must be in an Applications folder, as a small helper inside it
+draws the borders.
+
+| To do this | Run this |
+| --- | --- |
+| Turn them on, now and at each login | `./borders.sh on` |
+| Turn them off, and remove the login item | `./borders.sh off` |
+| Check them | `./borders.sh status` |
+
+If you use the command line without the app, windOh can mark the windows instead.
+
 ## windOh
 
-[windOh](https://github.com/nijaba/windOh) is an optional window manager that can mark a second Claude's windows with a
-colored border and a label. In its Extras, turn on Second Claude and set:
+[windOh](https://github.com/nijaba/windOh) is an optional window manager. It can also mark a second Claude's windows,
+and has shortcuts to go to each Claude. If you use its marks, leave SecundOh's borders off, or you will see two. In its
+Extras, turn on Second Claude and set:
 
 - **Its data folder:** `.claude-instances/work/`, with the final slash, so that `work2` doesn't match.
 - **Label:** a name, such as `Work`.

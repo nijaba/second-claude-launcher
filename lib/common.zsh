@@ -6,7 +6,7 @@ CLAUDE_BUNDLE_ID=com.anthropic.claudefordesktop
 SCL_LETTERS=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789
 
 # Exit codes that programs can rely on (design D36). Anything else that goes wrong is 1.
-E_USAGE=2 E_RUNNING=10 E_FILES=11 E_NO_CLAUDE=12 E_NOT_OURS=13 E_CANT_CHECK=14 E_LINKS_TAKEN=15
+E_USAGE=2 E_RUNNING=10 E_FILES=11 E_NO_CLAUDE=12 E_NOT_OURS=13 E_CANT_CHECK=14 E_LINKS_TAKEN=15 E_NO_APP=16
 
 die() { print -u2 -r -- "$*"; exit 1 }
 die_with() { local code=$1; shift; print -u2 -r -- "$*"; exit $code }    # die_with <exit code> <message>
@@ -26,6 +26,7 @@ scl_tools() {
   OPEN=/usr/bin/open
   LSOF=/usr/sbin/lsof
   CLAUDE_APP=/Applications/Claude.app
+  SHARED_APPS=/Applications
   if [[ -n ${SCL_TEST_TOOLS:-} ]]; then
     print -u2 -r -- "WARNING: SCL_TEST_TOOLS is set: using stand-in tools from $SCL_TEST_TOOLS. This is for tests only."
     PS=$SCL_TEST_TOOLS/ps
@@ -37,6 +38,7 @@ scl_tools() {
     OPEN=$SCL_TEST_TOOLS/open
     LSOF=$SCL_TEST_TOOLS/lsof
     CLAUDE_APP=$SCL_TEST_TOOLS/Claude.app
+    SHARED_APPS=$SCL_TEST_TOOLS/Applications
   fi
   CLAUDE=$CLAUDE_APP/Contents/MacOS/Claude
 }
@@ -173,6 +175,20 @@ scl_router_app() { print -r -- "$REAL_HOME/Applications/$ROUTER_LABEL.app" }
 scl_is_router() { [[ ! -L $1 && $(scl_plist_get "$1" SCLRouter) == true ]] }
 scl_router_running() { [[ "$("$LAUNCHCTL" print "gui/$UID/$ROUTER_ID" 2>/dev/null)" == *"state = running"* ]] }
 scl_links_go_to() { "$OSASCRIPT" -l JavaScript "$HERE/lib/router.js" get }    # a bundle ID, or nothing
+
+# --- The colored borders, for borders.sh and status (design D59) ----------------------------------------------------------
+BORDERS_ID=$SCL_BUNDLE_PREFIX.borders
+scl_borders_agent() { print -r -- "$REAL_HOME/Library/LaunchAgents/$BORDERS_ID.plist" }
+# Whether that login item is there and is ours
+scl_borders_on() {
+  local agent=$(scl_borders_agent)
+  [[ ! -L $agent && $(/usr/bin/plutil -extract ProgramArguments.0 raw -o - "$agent" 2>/dev/null) == */SecundOhBorders ]]
+}
+scl_borders_running() { [[ "$("$LAUNCHCTL" print "gui/$UID/$BORDERS_ID" 2>/dev/null)" == *"state = running"* ]] }
+# Whether windOh marks second Claudes too. Only that value of its settings is read.
+scl_windoh_marks() {
+  [[ $(/usr/bin/plutil -extract extras.ClaudeTint.enabled raw -o - "$REAL_HOME/.config/hammerspoon2/windOh.json" 2>/dev/null) == true ]]
+}
 
 # --- Names for router.sh sign-in (design D31) ---------------------------------------------------------------------------
 # scl_signin_known <the router's app>: prints the name of every copy known now, one per line. Fails if ps does.

@@ -7,6 +7,8 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 ### Added
 - The SecundOh app lists your Claudes, and adds, opens, edits and removes the second ones. There is no download yet:
   `app/build.zsh --install` builds it on your Mac, with Xcode. When adding one, you can choose its data folder.
+- Colored borders: SecundOh can draw a border and a label over each second Claude's windows, in its badge color. They are
+  off until you turn them on in the app, or with `borders.sh`. windOh isn't needed for that any more.
 - The badge can go on Claude's current icon, on its orange one, or on a picture of yours: in the app's forms, or with
   `--base` and `--picture` in `install.sh` and `preview.sh`.
 - The app guides the first sign-in of a new Claude, step by step, until you say that it has the right account.

@@ -108,6 +108,11 @@ has the right account:
 Then a card offers to open the main Claude, and to show the copy's app in Finder for the Dock. Not Now hides the steps,
 and the list keeps a link to them. While they are shown, the state is read every 2 seconds, without the disk space.
 
+**Colored borders** (D59). A switch at the bottom of the first screen runs `borders.sh on` or `off`. If windOh marks second
+Claudes too, the app asks before turning them on, as there would be two borders, and Cancel is the default. If they are
+on but nothing draws them, a link starts them. The helper that draws them is a second program in the app, with its own
+bundle: in SecundOh's own, macOS could take it for an open SecundOh.
+
 **About.** Version, licence, "not made or supported by Anthropic", a link to the repository, and Check for Updates.
 
 Everything works with the keyboard and VoiceOver, in light and dark mode, and no state is shown by color alone. English

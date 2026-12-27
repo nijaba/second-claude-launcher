@@ -85,6 +85,10 @@ Work on one phase at a time; tick items as they pass.
 - [x] More options when adding a copy: icon, terminal command and data folder, with a question if it has files (A11, A27)
 - [x] The guided first sign-in (A29 to A32), and the reminder after a Claude update (A33)
 - [x] Three base icons, and the badge inside the icon's shape (I25 to I27, S19, A34, A35)
+- [x] Colored borders drawn by SecundOh (W1 to W5, S22, A38 to A42), tried on a test window: moving, resizing,
+  minimizing, hiding, full screen
+- [ ] Real-Mac check: the borders on a real second Claude, a swipe between Spaces, a second display, log out and in,
+  an update of SecundOh while they are on, then off with nothing left behind
 - [ ] Real-Mac check: a real first sign-in with the guide
 - [ ] Real-Mac check: the reminder after a real Claude update
 - [ ] The A tests, the build checks, then H9 to H14
