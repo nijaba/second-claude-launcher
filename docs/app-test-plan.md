@@ -65,10 +65,11 @@ Claude is quit by us.
 
 **Phase 9, unsigned**
 
-- [ ] H1: Make, update and remove `Trial` from the app; write down every macOS prompt, word for word
+- [x] H1: Make, update and remove `Trial` from the app; write down every macOS prompt, word for word. No prompt at all
+  (macOS 27.3, built on the same Mac)
 - [ ] H2: `Trial` has its own Dock icon with the running dot, and a second click brings its window forward
 - [ ] H3: Copies and the router made earlier with the scripts are listed with the right settings, and are unchanged
-- [ ] H4: The main Claude and the other copies keep running, untouched
+- [x] H4: The main Claude and the other copies keep running, untouched
 
 **Phase 10, signed, on a Mac or user account that never had the project**
 
