@@ -48,4 +48,5 @@ Work on one phase at a time; tick items as they pass.
 - [x] Tests R17 and R18 land first and fail for the right reason
 - [x] `router.sh`, `lib/route.applescript` and the applet, until all tests pass
 - [x] README and CHANGELOG
-- [x] Real-Mac check: a connector sign-in with `last`, and one with a named copy while another was used last
+- [x] Real-Mac check: a connector sign-in with `last`
+- [ ] Real-Mac check: a connector sign-in with a named copy, while another was used last
