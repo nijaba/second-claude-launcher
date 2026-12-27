@@ -1,8 +1,8 @@
 # SecundOh
 
 Several Claude accounts on one Mac, side by side. SecundOh is a small Mac app that makes as many extra Claudes as you
-need, such as `Claude Work` and `Claude Studio`. Each has its own account, its own data and its own Dock icon. Your usual
-Claude stays as it is.
+need, such as `Claude Work` and `Claude Studio`. Each has its own account, its own data and its own Dock icon. Your
+usual Claude stays as it is.
 
 **Unofficial:** not made or supported by Anthropic.
 
