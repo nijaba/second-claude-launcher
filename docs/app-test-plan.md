@@ -1,4 +1,4 @@
-# Test plan: the setup app
+# Test plan: Secundau, the setup app
 
 Approved by the owner on 2026-12-27. Goes with `app-design.md`. The scripts' tests are in `test-plan.md`. The A rows stay
 here, and `app/test.zsh` will check them against the Swift tests as `tests/run.zsh` does for the scripts.

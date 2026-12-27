@@ -1,4 +1,4 @@
-# Design: second-claude-launcher
+# Design: Secundau (formerly second-claude-launcher)
 
 Design approved by the owner on 2026-12-26, with the changes of that day's reviews (D8 to D21).
 
@@ -60,6 +60,7 @@ It is unofficial: not made or supported by Anthropic.
 | D42 | It uses the network only when the user clicks "Check for updates". No tracking, no crash reports, no automatic update. | Owner, 2026-12-27 |
 | D43 | The organization's name and Apple team ID are never in the repository. They are in the signature of the published app, where anyone can read them. | Owner, 2026-12-27 |
 | D44 | The app is signed on the owner's Mac. The signing key is never given to GitHub or any other service. | Owner, 2026-12-27 |
+| D45 | The project is called Secundau in everything people read, and its GitHub repository `secundau`. The IDs that installed copies depend on keep the earlier name: the `local.second-claude-launcher` bundle IDs, the `.second-claude-launcher` marker, the terminal command's second line and the `SCL` keys. The apps it makes keep their names, `Claude <Name>` and `Claude Link Router`. | Owner, 2026-12-27; the IDs kept so that updates still recognize what they made |
 
 ## Commands
 
