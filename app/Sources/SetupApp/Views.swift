@@ -140,7 +140,7 @@ struct CopiesView: View {
     } header: {
       Text("Also when this window is closed")
     } footer: {
-      Text("While one of these is on, SecundOh starts at login and keeps running, hidden.")
+      Text("While one of these is on, SecundOh starts at login and keeps running, hidden.").font(.callout).fontWeight(.regular)
     }
   }
 

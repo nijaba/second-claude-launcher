@@ -92,9 +92,10 @@ the user to quit it. A box, off at first, also deletes its data: the chats,
 sign-in and settings. It names the folder, says that this can't be undone, and the button stays off until the copy's name
 is typed (D40). After a removal that kept the data, the same can be done with Delete Its Data.
 
-**Links.** Router on or off, and who gets sign-in links (D31). Before turning it on, it says that macOS may show a
-background item notice, that Claude's connectors then sign in through the browser, and not to use it if the organization
-turned off Claude's links. If another app has the links, it names that app and the switch is off.
+**Links** (D22, D60), a switch on the first screen, with who gets sign-in links (D31) under it. Before turning it on, it says
+that Claude's connectors then sign in through the browser, and not to use it if the organization turned off Claude's
+links. If another app has the links, it names that app and the switch is off. If the router app of earlier versions is
+there, a button moves it into SecundOh.
 
 **First sign-in** (D53), at the top of the first screen for a copy that was never signed in, until the user says that it
 has the right account:
@@ -108,13 +109,13 @@ has the right account:
 Then a card offers to open the main Claude, and to show the copy's app in Finder for the Dock. Not Now hides the steps,
 and the list keeps a link to them. While they are shown, the state is read every 2 seconds, without the disk space.
 
-**Colored borders** (D59). A switch at the bottom of the first screen runs `borders.sh on` or `off`. If windOh marks second
-Claudes too, the app asks before turning them on, as there would be two borders, and Cancel is the default. If they are
-on but nothing draws them, a link starts them. The helper that draws them is a second program in the app, with its own
-bundle: in SecundOh's own, macOS could take it for an open SecundOh.
+**Colored borders** (D59), a switch. If windOh marks second Claudes too, the app asks before turning them on, as there would
+be two borders, and Cancel is the default.
 
-**Reminder** (D57). A box on the first screen, off at first. Turning it on asks macOS to allow notifications, and does
-nothing more if that is refused.
+**Notifications** (D57), a switch. Turning it on asks macOS to allow them, and does nothing more if that is refused.
+
+These three are together under "Also when this window is closed", which says that SecundOh then starts at login and keeps
+running, hidden. One that is on while SecundOh's hidden part doesn't run has a link that starts it.
 
 **About.** Version, licence, "not made or supported by Anthropic", a link to the repository, and Check for Updates.
 
@@ -153,7 +154,7 @@ to GitHub: publishing stays a separate step that the owner approves.
 ## Privacy
 
 - The app keeps no log. Of its own, it keeps its window's position, which copies' setup is finished (D53) and the last
-  reminder given (D57).
+  notifications given (D57). What runs hidden is kept in the login item (D60).
 - Notarization sends the app to Apple. It holds nothing about the user or the owner beyond the signature.
 - Everyone who downloads the app can read the organization's name.
 - Claude's icon is never in the app, the `.dmg` or the repository. The app shows the installed one, read on that Mac. No

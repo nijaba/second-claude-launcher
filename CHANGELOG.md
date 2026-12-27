@@ -7,8 +7,12 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 ### Added
 - The SecundOh app lists your Claudes, and adds, opens, edits and removes the second ones. There is no download yet:
   `app/build.zsh --install` builds it on your Mac, with Xcode. When adding one, you can choose its data folder.
-- Colored borders: SecundOh can draw a border and a label over each second Claude's windows, in its badge color. They are
-  off until you turn them on in the app, or with `borders.sh`. windOh isn't needed for that any more.
+- SecundOh can run hidden, with one login item, for three things that are off until you turn them on in its window:
+  - Colored borders: a border and a label over each second Claude's windows, in its badge color. windOh isn't needed for that
+    any more.
+  - Links: the link router is now part of SecundOh.
+  - Notifications: when a Claude must be reopened after an update, a second Claude needs an update, or another app took the
+    links.
 - The badge can go on Claude's current icon, on its orange one, or on a picture of yours: in the app's forms, or with
   `--base` and `--picture` in `install.sh` and `preview.sh`.
 - The app guides the first sign-in of a new Claude, step by step, until you say that it has the right account.
@@ -16,12 +20,13 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
   copy was ever signed in.
 - `status.sh` also says whether the main Claude is running, and `status.sh --sizes` how much disk space each one's data
   takes.
-- A reminder after a Claude update, off until you turn it on: a notification names the Claudes to quit and reopen.
 - Edit in the app can change the data folder of a Claude that is quit. Its old data stays where it is.
 - `open-main.sh` opens the main Claude, or brings it forward, even while copies run.
 - `uninstall.sh --delete-data --typed-name NAME`, for a program that asks the user to type the name itself.
 
 ### Changed
+- The link router needs the SecundOh app. `./router.sh install` or `./update.sh` replaces `Claude Link Router` and keeps its
+  setting. Without SecundOh.app, the earlier one is left as it is, and keeps working.
 - The README is rewritten around the app. The command line, terminal command, link router and windOh are in
   `docs/advanced.md`.
 - `status.sh` says "made by SecundOh 0.5.0", so that it can't be taken for Claude's version.

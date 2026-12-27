@@ -6,10 +6,10 @@ usual Claude stays as it is.
 
 **Unofficial:** not made or supported by Anthropic.
 
-<img src="docs/images/copies.png" width="560" alt="SecundOh's window. The main Claude is listed first, with an Open button. Below it, Claude Work and Claude Studio each have Open, Edit and Remove buttons.">
+<img src="docs/images/copies.png" width="560" alt="SecundOh's window. The main Claude is listed first, with an Open button. Below it, Claude Work and Claude Studio each have Open, Edit and Remove buttons. At the bottom, three switches: colored borders, links and notifications.">
 
-*Made-up copies, with placeholder icons. On your Mac, a second Claude has Claude's icon, or a picture of yours, with your
-badge on it.*
+*Made-up copies, with placeholder icons. On your Mac, a second Claude has Claude's icon, or a picture of yours, with
+your badge on it.*
 
 ## Install SecundOh
 
@@ -30,7 +30,8 @@ app/build.zsh --install
 SecundOh opens when it's ready. It's in the Applications folder inside your home folder, `~/Applications`. Keep the
 `secundoh` folder, as updates need it.
 
-Don't want Xcode? The [command line](docs/advanced.md) does everything the app does, without it.
+Don't want Xcode? The [command line](docs/advanced.md) makes and manages second Claudes without it. Only the three
+switches below need the app.
 
 ## Add a second Claude
 
@@ -56,7 +57,7 @@ themselves as you go.
 <img src="docs/images/sign-in.png" width="560" alt="The steps to finish setting up Claude Work. The first two, quitting the other Claudes and opening this one, are ticked. The current one is to sign in. The last is to check the account.">
 
 1. **Quit your other Claudes**, so that the sign-in can't end up there. SecundOh says which ones are still open. With
-   the [link router](docs/advanced.md#link-router), you can usually leave them open.
+   links [sent to the right Claude](#let-secundoh-help-in-the-background), you can usually leave them open.
 2. **Open the new one**, with the button.
 3. **Sign in with the account you want there.** Your browser suggests the one that is signed in to claude.ai, so switch
    there first if it's another. SecundOh notices when you're signed in.
@@ -66,15 +67,21 @@ themselves as you go.
 
 From then on, use all your Claudes at the same time.
 
-## Tell their windows apart
+## Let SecundOh help in the background
 
-Turn on **Colored borders** at the bottom of SecundOh's window. Each second Claude's windows then get a border in its
-badge color and a label with its name. Clicks go through both, and your main Claude stays as it is.
+Three switches at the bottom of the window, all off at first:
 
-- The borders stay when you close SecundOh, and come back when you log in. macOS may say that a background item was
-  added. They need no permission.
-- When a window stops or turns suddenly, its border can be off for a moment.
-- **Turn them off before you delete SecundOh.** Otherwise a login item that does nothing stays behind.
+- **Colored borders** tell the windows apart: each second Claude's get a border in its badge color and a label with its
+  name. Clicks go through both. Your main Claude stays as it is.
+- **Send links to the right Claude.** Some links open in the Claude app, such as those that finish a sign-in. To macOS
+  all your Claudes are the same app, so they can open in the wrong one. SecundOh sends them on, and asks you which
+  Claude a sign-in link is for. [What it can and can't tell](docs/advanced.md#link-router).
+- **Notifications** say when a Claude must be reopened after an update, when a second Claude needs an update, or when
+  another app took Claude's links. macOS asks you to allow them.
+
+While one of them is on, SecundOh starts when you log in and keeps running, hidden, without a Dock icon. macOS may say
+that a background item was added. Closing the window or quitting SecundOh only hides it: to stop it, turn all three
+off.
 
 ## Every day
 
@@ -99,7 +106,7 @@ Your main Claude can't be edited or removed from SecundOh.
 
 ## Update
 
-Quit SecundOh. In Terminal, go to the `secundoh` folder and run:
+If SecundOh's window is open, quit SecundOh. In Terminal, go to the `secundoh` folder and run:
 
 ```bash
 git pull
@@ -115,14 +122,19 @@ SecundOh's list says **Claude was updated: quit and reopen it**. Reopen it from 
 a Relaunch button inside Claude: that could make it lose its icon and its separate Code settings. *(Not tried yet with a
 real Claude update.)*
 
-Turn on **Remind me after Claude updates**, and a notification says which ones to reopen, about a minute after an update.
-macOS asks you to allow SecundOh's notifications, and may say that a background item was added. Nothing keeps running:
-macOS starts SecundOh for one check when Claude changes. Turn it off before you delete SecundOh.
+With **Notifications** on, SecundOh tells you which ones to reopen, about a minute after the update.
+
+## Remove SecundOh
+
+**Turn the three switches off first**, so that Claude gets its links back and no login item stays behind. Then quit
+SecundOh and drag it from `~/Applications` to the Trash. Your second Claudes go on working without it.
 
 ## If something goes wrong
 
-- **A link opened in the wrong Claude.** To macOS, they are all the same app. The optional
-  [link router](docs/advanced.md#link-router) sends links to the one you used last.
+- **A link opened in the wrong Claude.** Turn on **Send links to the right Claude**. If it was on: except for links to a
+  session, SecundOh sends them to the Claude you used last.
+- **The borders are a little off** for a moment when a window stops or turns suddenly. That's a limit of drawing them
+  from outside.
 - **"Quit Claude Work yourself, then try again."** SecundOh never quits a Claude for you, and doesn't remove one that is
   running.
 - **"Use a folder that already has files?"** SecundOh found files that it didn't put there. If you don't know

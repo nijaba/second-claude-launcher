@@ -40,26 +40,26 @@ zsh app/build.zsh          # builds and checks app/.build/SecundOh.app from the 
 ```
 install.sh       makes or updates ~/Applications/Claude <Name>.app
 uninstall.sh     removes it; --delete-data also removes its data after confirmation
-router.sh        installs, removes or checks the optional router for claude:// links
+router.sh        turns SecundOh's router for claude:// links on or off, checks it, and sets who gets sign-in links
 status.sh        says what is installed, as text or JSON; changes nothing
 open-main.sh     opens the main Claude, or brings it forward, and never a copy instead
-borders.sh       turns the colored borders on or off; the helper in app/ draws them
-reminder.sh      turns the reminder after a Claude update on or off
-update.sh        updates every copy, and the router if installed
+borders.sh       turns the colored borders on or off
+reminder.sh      turns SecundOh's notifications on or off
+update.sh        updates every copy, and moves the router app of earlier versions into SecundOh
 preview.sh       draws an icon preview
-VERSION          the version install and router.sh record; the same as the newest in CHANGELOG.md
+VERSION          the version install records; the same as the newest in CHANGELOG.md
 launcher.zsh     body of the app's program (install adds its settings and lib/find.zsh)
 lib/common.zsh   shared by the scripts: tool paths, name rules, plist reads
 lib/find.zsh     finds the running copy for a data folder; also copied into the launcher
 lib/forward.js   brings the Claude with a given process ID forward; launcher.zsh has its own, as it must stand alone
 lib/icon.js      draws the badged icon (JavaScript for Automation)
 lib/picture.js   makes the copy of the user's picture that the app keeps
-lib/router.applescript, route.applescript   the router's applet, and its choice of a copy
-lib/sessions.applescript                    whether a copy has a session, by file name only
-lib/marks.zsh    the running second Claudes, for the borders' helper
-lib/router.js, copies.zsh                   what the router asks macOS; its list of running copies
-app/             the setup app: SetupCore runs the scripts and decides, SetupApp is the window; BordersCore and Borders are
-                 the helper that draws the colored borders
+lib/background.zsh   SecundOh's one login item, which also holds what is on; for the three scripts above and status.sh
+lib/old-router.zsh   recognizes the router app of earlier versions
+lib/marks.zsh    the running second Claudes, for the borders
+lib/router.js, copies.zsh   which app has claude://; the running copies, for the router
+app/             SecundOh: SetupCore runs the scripts, decides, and chooses who gets a link; BordersCore, which
+                 windows get a border; SetupApp is the window, and what runs hidden (LinkDesk, BordersDrawer, NoticeDesk)
 tests/           run.zsh, stand-ins for Claude, ps, osascript, lsregister, killall, launchctl and mv; answer.exp types answers
 ```
 

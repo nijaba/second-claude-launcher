@@ -6,7 +6,7 @@ Everything here is optional and uses Terminal. For normal use, see the [README](
 - [Options](#options): a data folder of your choice, no icon, no terminal command
 - [Terminal command](#terminal-command): Claude Code with each account
 - [Link router](#link-router): send `claude://` links to the right Claude
-- [Colored borders](#colored-borders) from the command line
+- [Borders and notifications](#borders-and-notifications) from the command line
 - [windOh](#windoh): a window manager with shortcuts to each Claude
 - [For programs](#for-programs): JSON and exit codes
 
@@ -15,7 +15,7 @@ Unofficial: not made or supported by Anthropic.
 ## Command line
 
 The app runs these scripts, so you can mix both. They need nothing but macOS, Claude in `/Applications`, and git to get
-them:
+them. The link router, borders and notifications also need the app, as SecundOh does that work itself, hidden.
 
 ```bash
 git clone https://github.com/nijaba/secundoh.git
@@ -27,10 +27,9 @@ cd secundoh
 | Add a second Claude, or update it | `./install.sh Work` |
 | List them, with their disk space | `./status.sh --sizes` |
 | Open your main Claude, never a second one instead | `./open-main.sh` |
-| Update them all, and the link router (after `git pull`) | `./update.sh` |
+| Update them all (after `git pull`) | `./update.sh` |
 | Remove one and keep its data | `./uninstall.sh Work` |
 | Remove one and delete its data | `./uninstall.sh --delete-data Work` |
-| Remind you after Claude updates, or stop | `./reminder.sh on ~/Applications/SecundOh.app`, `./reminder.sh off` |
 | Draw an icon to a file, to try it | `./preview.sh --badge W --color '#7A3E9D' ~/Desktop/icon.png` |
 
 Each has `--help`. Good to know:
@@ -79,12 +78,15 @@ claude-work
 
 ## Link router
 
-To macOS, all your Claudes are the same app, so a `claude://` link can open in the wrong one. `Claude Link Router` is a
-small app that sends each link to one of them. It's off unless you install it:
+To macOS, all your Claudes are the same app, so a `claude://` link can open in the wrong one. SecundOh can send each
+link to one of them. Turn on **Send links to the right Claude** in its window, or run:
 
 ```bash
 ./router.sh install
 ```
+
+Until version 0.5.0, a separate app did this, `Claude Link Router`. The same command, `./update.sh` or **Move Into
+SecundOh** in the window replaces it and keeps your setting.
 
 | Link | Where it goes |
 | --- | --- |
@@ -94,7 +96,7 @@ small app that sends each link to one of them. It's off unless you install it:
 | A link to a Claude Code session | The running Claude that has that session. If none has it, it asks |
 | Any other, with several running | The one you used last |
 
-To stop it asking about sign-in links:
+To stop it asking about sign-in links, choose in the window, or run:
 
 ```bash
 ./router.sh sign-in last
@@ -104,7 +106,7 @@ Use `last` for the one you used last, a name such as `Work` for always that one,
 be asked again. With `last`, don't switch to the other Claude in the middle of a sign-in. If the one you named isn't
 running, it asks, or tells you to open it if none is.
 
-To check it, or remove it and give the links back to Claude:
+To check it, or turn it off and give the links back to Claude:
 
 ```bash
 ./router.sh status
@@ -116,31 +118,33 @@ To check it, or remove it and give the links back to Claude:
 
 **How it behaves**
 
-- It has no window or Dock icon, and starts at login: macOS may say that a background item was added.
 - It never logs or shows a link, as links can hold sign-in codes. For sessions, it looks at the names of Claude's
   session files, and never opens them.
-- Claude takes the links back each time it starts, so the router checks every 2 seconds. It never takes them from an app
+- Claude takes the links back each time it starts, so SecundOh checks every 2 seconds. It never takes them from an app
   other than Claude.
-- Opening a second Claude from its icon also starts the router, if it's installed.
+- Opening a second Claude from its icon also starts SecundOh, hidden, if it had stopped.
 
 **Limits**
 
 - Except for sessions, it can't tell which account a link is for.
 - Connectors sign in through the browser rather than inside Claude. One was tried, and worked.
 - Signing in to the second Claude with the main one open was tried once, and worked. Other sign-in methods may differ.
-- Don't install it if your organization turned off Claude's links: it would send them anyway.
+- Don't turn it on if your organization turned off Claude's links: it would send them anyway.
 - A Claude update could change its links and break this.
 
-## Colored borders
+## Borders and notifications
 
-The switch in SecundOh's window does this too. SecundOh must be in an Applications folder, as a small helper inside it
-draws the borders.
+The switches in SecundOh's window do this too. SecundOh must be in an Applications folder.
 
-| To do this | Run this |
+| To | Run |
 | --- | --- |
-| Turn them on, now and at each login | `./borders.sh on` |
-| Turn them off, and remove the login item | `./borders.sh off` |
-| Check them | `./borders.sh status` |
+| Turn the colored borders on or off, or check them | `./borders.sh on`, `./borders.sh off`, `./borders.sh status` |
+| Turn the notifications on or off | `./reminder.sh on`, `./reminder.sh off` |
+
+Allow the notifications first: the switch in the window asks macOS for that, the command can't.
+
+The borders, notifications and link router share one login item, in
+`~/Library/LaunchAgents/local.second-claude-launcher.secundoh-background.plist`. It goes when all three are off.
 
 If you use the command line without the app, windOh can mark the windows instead.
 
