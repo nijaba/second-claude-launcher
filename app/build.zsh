@@ -76,12 +76,13 @@ logs=$(mktemp -d "${TMPDIR:-/tmp}/secundau-build.XXXXXX") || die "couldn't make 
 trap 'rm -rf -- "$logs"' EXIT
 # Each kind of test at the same time as the others
 typeset -A jobs_of
+integer last
 for kind in ${(fu)"$(grep -oE '^\| [A-Z][0-9]+ \|' "$root/docs/test-plan.md" | tr -d '| 0-9')"}; do
   zsh "$root/tests/run.zsh" $kind > "$logs/$kind" 2>&1 &
-  jobs_of[$kind]=$!
+  last=$!; jobs_of[$kind]=$last
 done
 zsh "$here/test.zsh" > "$logs/app" 2>&1 &
-jobs_of[app]=$!
+last=$!; jobs_of[app]=$last
 failed=()
 for kind in ${(k)jobs_of}; do wait $jobs_of[$kind] || failed+=$kind; done
 if (( ${#failed} )); then
