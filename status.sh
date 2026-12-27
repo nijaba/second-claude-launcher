@@ -47,7 +47,7 @@ version_words() {
   esac
 }
 
-text=("second-claude-launcher $version (unofficial: not made or supported by Anthropic)")
+text=("Secundau $version (unofficial: not made or supported by Anthropic)")
 plist=('<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>format</key><integer>1</integer>'
        "$(str "$version" version)")
 

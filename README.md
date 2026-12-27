@@ -1,10 +1,13 @@
-# second-claude-launcher
+# Secundau
 
-Makes a small Mac app, such as `Claude Work`, that runs a second copy of the Claude desktop app with its own
-account, its own data and its own Dock icon. Your usual Claude keeps running as it is, and `Claude.app` is never
-copied or changed.
+A second Claude on your Mac, for your other account. Secundau makes a small Mac app, such as `Claude Work`, that runs a
+second copy of the Claude desktop app with its own account, its own data and its own Dock icon. Your usual Claude keeps
+running as it is, and `Claude.app` is never copied or changed.
 
 **Unofficial:** not made or supported by Anthropic.
+
+The name comes from the Latin for "second". The repository, and some files it makes, keep the earlier name,
+`second-claude-launcher`.
 
 ## Requirements
 

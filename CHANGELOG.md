@@ -4,6 +4,9 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 
 ## Unreleased
 
+### Changed
+- The project is now called Secundau. Commands, files and installed apps keep their names, so there is nothing to do.
+
 ## 0.5.0 (2026-12-27)
 
 ### Added
