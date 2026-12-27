@@ -27,29 +27,26 @@ EOF
 }
 
 case ${1:-} in
-  install|uninstall|status) (( $# == 1 )) || { usage >&2; exit 1 } ;;
-  sign-in) (( $# == 2 )) && [[ -n $2 ]] || { usage >&2; exit 1 } ;;
-  '') usage >&2; exit 1 ;;
+  install|uninstall|status) (( $# == 1 )) || { usage >&2; exit $E_USAGE } ;;
+  sign-in) (( $# == 2 )) && [[ -n $2 ]] || { usage >&2; exit $E_USAGE } ;;
+  '') usage >&2; exit $E_USAGE ;;
   -h|--help) usage; exit 0 ;;
-  *) die "Unknown command: $1 (see --help)." ;;
+  *) die_with $E_USAGE "Unknown command: $1 (see --help)." ;;
 esac
 
 scl_tools
 scl_real_home
-LABEL="Claude Link Router"
-ROUTER_ID=$SCL_BUNDLE_PREFIX.link-router
+LABEL=$ROUTER_LABEL
 apps=$REAL_HOME/Applications
-app="$apps/$LABEL.app"
+app=$(scl_router_app)
 program="$app/Contents/MacOS/applet"
 agents=$REAL_HOME/Library/LaunchAgents
 agent=$agents/$ROUTER_ID.plist
 domain=gui/$UID
 main_data="$REAL_HOME/Library/Application Support/Claude"
 
-links_go_to() { "$OSASCRIPT" -l JavaScript "$HERE/lib/router.js" get }
 give_links_to() { "$OSASCRIPT" -l JavaScript "$HERE/lib/router.js" set "$1" >/dev/null }
 loaded() { "$LAUNCHCTL" print "$domain/$ROUTER_ID" >/dev/null 2>&1 }
-running() { [[ "$("$LAUNCHCTL" print "$domain/$ROUTER_ID" 2>/dev/null)" == *"state = running"* ]] }
 
 # Stops the router and waits until launchd has let go of it. Fails if it is still there.
 stop_router() {
@@ -68,13 +65,13 @@ start_router() { "$LAUNCHCTL" bootstrap "$domain" "$agent" }
 app_there=0 agent_there=0
 if [[ -e $app || -L $app ]]; then
   app_there=1
-  [[ ! -L $app && $(scl_plist_get "$app" SCLRouter) == true ]] ||
-    die "$app wasn't made by router.sh, so it was left alone."
+  scl_is_router "$app" ||
+    die_with $E_NOT_OURS "$app wasn't made by router.sh, so it was left alone."
 fi
 if [[ -e $agent || -L $agent ]]; then
   agent_there=1
   [[ ! -L $agent && $(/usr/libexec/PlistBuddy -c 'Print :ProgramArguments:0' "$agent" 2>/dev/null) == "$program" ]] ||
-    die "$agent wasn't made by router.sh, so it was left alone."
+    die_with $E_NOT_OURS "$agent wasn't made by router.sh, so it was left alone."
 fi
 
 # --- The sign-in setting (D31): the recorded one, or ask --------------------------------------------------------------
@@ -94,12 +91,12 @@ if [[ $1 == status ]]; then
   if (( ! app_there )); then
     print -r -- "$LABEL isn't installed."
     (( agent_there )) && print -r -- "Its login item is still there: run ./router.sh uninstall to remove it."
-  elif running; then
+  elif scl_router_running; then
     print -r -- "$LABEL is running."
   else
     print -r -- "$LABEL is installed but isn't running. Run ./router.sh install to start it."
   fi
-  has=$(links_go_to) || die "Couldn't check which app has the claude:// links."
+  has=$(scl_links_go_to) || die "Couldn't check which app has the claude:// links."
   case $has in
     $ROUTER_ID) print -r -- "A claude:// link goes to the router." ;;
     $CLAUDE_BUNDLE_ID) print -r -- "A claude:// link goes to Claude." ;;
@@ -115,8 +112,8 @@ if [[ $1 == uninstall ]]; then
   (( app_there || agent_there )) || die "$LABEL isn't installed."
   # Stopped first, or it would take the links back
   stop_router || die "Couldn't stop $LABEL, so nothing was removed. Try again."
-  if [[ $(links_go_to) == $ROUTER_ID ]]; then
-    give_links_to $CLAUDE_BUNDLE_ID && [[ $(links_go_to) == $CLAUDE_BUNDLE_ID ]] ||
+  if [[ $(scl_links_go_to) == $ROUTER_ID ]]; then
+    give_links_to $CLAUDE_BUNDLE_ID && [[ $(scl_links_go_to) == $CLAUDE_BUNDLE_ID ]] ||
       print -u2 -r -- "Note: couldn't give the claude:// links back. Claude takes them itself when you next open it."
   fi
   /bin/rm -f -- "$agent" || die "Could not remove $agent."
@@ -134,25 +131,22 @@ if [[ $1 == sign-in ]]; then
   if [[ ${(L)2} == (ask|last) ]]; then
     signin=${(L)2}
   else
-    list=$(/bin/zsh -f "$app/Contents/Resources/copies.zsh") ||
-      die "Couldn't check which copies of Claude are running. Nothing was changed."
-    typeset -aU known=(Claude)
-    for a in ${(f)"$(scl_our_apps)"}; do known+=${a:t:r}; done
-    for a in ${(f)list}; do known+=${a#*$'\t'}; done
-    # Ignoring case, as the router does when it compares
-    fits=()
-    for a in $known; do [[ ${(L)a} == ${(L)2} || ${(L)a} == "claude ${(L)2}" ]] && fits+=$a; done
-    (( ${#fits} )) || die "No copy of Claude is called \"$2\". Known now: ${(j:, :)known}. A copy install.sh didn't make must be running."
-    (( ${#fits} == 1 )) || die "\"$2\" fits more than one copy: ${(j:, :)fits}. Nothing was changed."
+    known=$(scl_signin_known "$app") ||
+      die_with $E_CANT_CHECK "Couldn't check which copies of Claude are running. Nothing was changed."
+    known=(${(f)known})
+    fits=(${(f)"$(scl_signin_fits "$2" $known)"})
+    (( ${#fits} )) || die_with $E_USAGE "No copy of Claude is called \"$2\". Known now: ${(j:, :)known}. A copy install.sh didn't make must be running."
+    (( ${#fits} == 1 )) || die_with $E_USAGE "\"$2\" fits more than one copy: ${(j:, :)fits}. Nothing was changed."
     signin=$fits[1]
   fi
 fi
 
 # --- install: checks ------------------------------------------------------------------------------------------------
-[[ -x $CLAUDE ]] || die "Claude.app was not found in /Applications. Install Claude first, then run this again."
-has=$(links_go_to) || die "Couldn't check which app has the claude:// links. Nothing was changed."
+need_claude
+version=$(scl_version) || exit 1
+has=$(scl_links_go_to) || die "Couldn't check which app has the claude:// links. Nothing was changed."
 [[ $has == $CLAUDE_BUNDLE_ID || $has == $ROUTER_ID || -z $has ]] ||
-  die "Another app, $has, has the claude:// links, so nothing was changed. To use the router, give them back to Claude first."
+  die_with $E_LINKS_TAKEN "Another app, $has, has the claude:// links, so nothing was changed. To use the router, give them back to Claude first."
 
 # --- Build it next to the target (D12) -----------------------------------------------------------------------------
 /bin/mkdir -p -- "$apps" "$agents" || die "Could not create $apps and $agents."
@@ -180,19 +174,21 @@ as_text() { local s=${1//\\/\\\\}; print -r -- "\"${s//\"/\\\"}\"" }    # as an 
 said=$(/usr/bin/osacompile -s -o "$new" "$stage/router.applescript" 2>&1) ||
   die "Could not build the router; nothing was changed. $said"
 
+# cat, not cp, which would keep a "downloaded" flag (quarantine)
 {
   print -r -- '#!/bin/zsh'
   print -r -- "PS=${(q-)PS}"
   print -r -- "APPS=${(q-)apps}"
   print -r -- "MAIN_DATA=${(q-)main_data}"
   cat -- "$HERE/lib/copies.zsh"
-} > "$new/Contents/Resources/copies.zsh" && /bin/cp -- "$HERE/lib/router.js" "$new/Contents/Resources/router.js" ||
+} > "$new/Contents/Resources/copies.zsh" && cat -- "$HERE/lib/router.js" > "$new/Contents/Resources/router.js" ||
   die "Could not build the app."
 
 info="$new/Contents/Info.plist"
 /usr/bin/plutil -replace CFBundleIdentifier -string "$ROUTER_ID" "$info" &&
   /usr/bin/plutil -replace CFBundleName -string "$LABEL" "$info" &&
   /usr/bin/plutil -replace SCLRouter -bool true "$info" &&
+  /usr/bin/plutil -replace SCLVersion -string "$version" "$info" &&
   /usr/bin/plutil -replace SCLSignIn -string "$signin" "$info" &&
   /usr/bin/plutil -replace LSUIElement -bool true "$info" &&
   /usr/bin/plutil -replace CFBundleURLTypes -json \
@@ -243,7 +239,7 @@ if ! start_router; then
   die "Couldn't start $LABEL, so Claude keeps the claude:// links. Run ./router.sh install again, or uninstall."
 fi
 give_links_to $ROUTER_ID
-[[ $(links_go_to) == $ROUTER_ID ]] ||
+[[ $(scl_links_go_to) == $ROUTER_ID ]] ||
   die "$LABEL is running, but macOS didn't give it the claude:// links. It keeps trying: check with ./router.sh status."
 
 (( app_there )) && print -r -- "Updated $app." || print -r -- "Made $app."

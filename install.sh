@@ -24,19 +24,24 @@ Options (on a reinstall, those left out keep their earlier value):
   --no-command       make no terminal command (claude-<name in lowercase>); --command makes it again
   --no-dock-restart  don't restart the Dock when an existing app's icon changes
   -h, --help         this help
+
+For programs that run this without a terminal:
+  --accept-files-in FOLDER  use the data folder although it already has files; FOLDER must name that same folder
+  --no-path-check           say nothing of your PATH, which a program may not know
 EOF
 }
 
-badge= color= data= icon= command= dock_restart=1
+badge= color= data= icon= command= dock_restart=1 accept= path_check=1
 names=()
 while (( $# )); do
   case $1 in
-    --badge|--color|--data)
-      (( $# >= 2 )) || die "$1 needs a value (see --help)."
+    --badge|--color|--data|--accept-files-in)
+      (( $# >= 2 )) || die_with $E_USAGE "$1 needs a value (see --help)."
       case $1 in
         --badge) badge=$2 ;;
         --color) color=$2 ;;
         --data) data=$2 ;;
+        --accept-files-in) accept=$2 ;;
       esac
       shift 2 ;;
     --no-icon) icon=false; shift ;;
@@ -44,20 +49,22 @@ while (( $# )); do
     --no-command) command=false; shift ;;
     --command) command=true; shift ;;
     --no-dock-restart) dock_restart=0; shift ;;
+    --no-path-check) path_check=0; shift ;;
     -h|--help) usage; exit 0 ;;
     --) shift; names+=("$@"); break ;;
-    -*) die "Unknown option: $1 (see --help)." ;;
+    -*) die_with $E_USAGE "Unknown option: $1 (see --help)." ;;
     *) names+=("$1"); shift ;;
   esac
 done
-(( ${#names} == 1 )) || die "Give one name, such as: ./install.sh Work (see --help)."
+(( ${#names} == 1 )) || die_with $E_USAGE "Give one name, such as: ./install.sh Work (see --help)."
 name=$names[1]
-why=$(scl_check_name "$name") || die "$why"
+why=$(scl_check_name "$name") || die_with $E_USAGE "$why"
 slug=${(L)name}
 
 scl_tools
 scl_real_home
-[[ -x $CLAUDE ]] || die "Claude.app was not found in /Applications. Install Claude first, then run this again."
+need_claude
+version=$(scl_version) || exit 1
 
 apps=$REAL_HOME/Applications
 app="$apps/Claude $name.app"
@@ -66,7 +73,8 @@ label="Claude $name"
 # --- Its own app, or none (design: "Only its own apps") ---------------------------------------------------------
 existing=0 rec_data= rec_badge= rec_color= rec_icon= rec_command=
 if [[ -e $app || -L $app ]]; then
-  scl_is_ours "$app" || die "$app exists and wasn't made by this installer, so it was left alone. Rename it or pick another name."
+  scl_is_ours "$app" ||
+    die_with $E_NOT_OURS "$app exists and wasn't made by this installer, so it was left alone. Rename it or pick another name."
   rec_name=$(scl_plist_get "$app" SCLName)
   [[ $rec_name == $name ]] ||
     die "Claude $rec_name already uses that name, ignoring case. Use the name $rec_name to update it, or pick another."
@@ -88,12 +96,11 @@ for a in ${(f)"$(scl_our_apps)"}; do
 done
 
 # --- Settings: given, recorded, or the default (D14) -------------------------------------------------------------
-badge=${badge:-${rec_badge:-C2}}
-color=${color:-${rec_color:-#009E94}}
+badge=${badge:-${rec_badge:-$SCL_BADGE}}
+color=${color:-${rec_color:-$SCL_COLOR}}
 icon=${icon:-${rec_icon:-true}}
 command=${command:-${rec_command:-true}}
-[[ ${#badge} -le 3 && $badge != *[^$SCL_LETTERS]* ]] || die "The badge must be 1 to 3 letters or digits: $badge"
-[[ $color =~ '^#[0-9A-Fa-f]{6}$' ]] || die "The color must look like #009E94: $color"
+scl_check_look "$badge" "$color"
 
 if [[ -n $data ]]; then
   real_data=$(scl_resolve_data "$data") || die "$real_data"
@@ -125,9 +132,11 @@ elif [[ -z "$(/bin/ls -A -- "$real_data")" ]]; then
   mark=1
 elif [[ -n $rec_data ]] && scl_same "$real_data" "$rec_data"; then
   unmarked_note=0    # already in use by this app, as the user confirmed then
+elif [[ -n $accept ]] && accepted=$(scl_resolve_data "$accept") && scl_same "$accepted" "$real_data"; then
+  unmarked_note=1    # confirmed by naming that very folder again (D39)
 else
   [[ -t 0 && -t 1 ]] ||
-    die "$real_data already has files in it. To use it anyway, run this in Terminal and confirm."
+    die_with $E_FILES "$real_data already has files in it. To use it anyway, run this in Terminal and confirm."
   print -r -- "$real_data already has files in it. $label would use it as it is."
   print -r -- "uninstall.sh --delete-data will never remove that folder."
   print -rn -- "Type yes to use it: "
@@ -181,6 +190,7 @@ cat > "$new/Contents/Info.plist" <<EOF || die "Could not write the app's Info.pl
 	<key>LSMinimumSystemVersion</key><string>13.0</string>
 	<key>NSHighResolutionCapable</key><true/>
 	<key>SecondClaudeLauncher</key><true/>
+	<key>SCLVersion</key><string>$version</string>
 	<key>SCLName</key><string>$name</string>
 	<key>SCLSlug</key><string>$slug</string>
 	<key>SCLDataDir</key><string>$(scl_xml "$real_data")</string>
@@ -248,7 +258,7 @@ if [[ $command == false ]]; then
   fi
 else
   bin=${command_file:h} on_path=0 elsewhere=
-  for p in $path; do
+  (( path_check )) && for p in $path; do
     scl_same "$p" "$bin" && { on_path=1; continue }
     [[ -z $elsewhere && -f $p/claude-$slug && -x $p/claude-$slug ]] && elsewhere=$p/claude-$slug
   done
@@ -259,7 +269,12 @@ else
   elif scl_command_text "$name" "$slug" "$real_data" > "$stage/command" && /bin/chmod 755 "$stage/command" &&
        /bin/mkdir -p -- "$bin" && /bin/mv -f -- "$stage/command" "$command_file"; then
     command_note="In Terminal, claude-$slug runs Claude Code with this account. Sign in there once."
-    (( on_path )) || command_note+=$'\n'"To use it, add this line to ~/.zshrc, then open a new Terminal window:"$'\n'"  export PATH=\"\$HOME/.local/bin:\$PATH\""
+    if (( ! path_check )); then
+      command_note+=$'\n'"If Terminal doesn't find it, add this line to ~/.zshrc, then open a new Terminal window:"
+    elif (( ! on_path )); then
+      command_note+=$'\n'"To use it, add this line to ~/.zshrc, then open a new Terminal window:"
+    fi
+    (( path_check && on_path )) || command_note+=$'\n'"  export PATH=\"\$HOME/.local/bin:\$PATH\""
   else
     command_note="Could not make its terminal command, $command_file. The app works without it."
   fi

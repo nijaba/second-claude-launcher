@@ -51,3 +51,33 @@ Work on one phase at a time; tick items as they pass.
 - [x] Real-Mac check: a connector sign-in with `last`
 - [x] Real-Mac check: a sign-in link without a code reaches the named copy while the other was used last, both ways, and
   the copy used last with `last`, both ways
+
+## Phase 8: scripts for the setup app, useful without it (0.5.0)
+- [x] Owner approves the design and test plan (D32 to D44)
+- [x] Tests S1 to S13, I22 to I24, U8 and R19 land first and fail for the right reason
+- [x] Exit codes, recorded version, `--accept-files-in`, `--no-path-check`, no quarantine flag
+- [x] `status.sh`, `update.sh`, `preview.sh`
+- [x] README and CHANGELOG
+- [x] Real-Mac check: `status.sh` and `preview.sh`
+- [x] Real-Mac check: `update.sh` on a Mac with only the link router: updated and restarted, setting and links kept, other
+  apps and running copies untouched. Updating a copy there is only covered by the tests
+- [x] Release 0.5.0 (asked first)
+
+## Phase 9: unsigned trial of the setup app
+- [ ] A bare window that lists, makes and removes a copy; tests first
+- [ ] Checks H1 to H4 of `app-test-plan.md`
+- [ ] The owner decides whether to go on
+
+## Phase 10: signed trial (about $99 a year)
+- [ ] Trademark check of the working title, Secundau, and Anthropic's brand rules read, before anything is paid or signed
+- [ ] Open questions Q1 to Q4 of `app-design.md` answered
+- [ ] The owner checks Apple's current rules for organizations. As remembered, not checked: a registered legal entity, a
+  D-U-N-S number (can take days or longer, so worth asking for early), authority to sign, a website and email address on
+  its own domain
+- [ ] Checks H5 to H8, on a Mac or user account that never had the project
+
+## Phase 11: every screen
+- [ ] The A tests, the build checks, then H9 to H14
+
+## Phase 12: publish (each step asked first)
+- [ ] README, blog post, release

@@ -4,6 +4,24 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 
 ## Unreleased
 
+## 0.5.0 (2026-12-27)
+
+### Added
+- `status.sh` lists your copies and the link router: their version, whether they run, and whether an update is available.
+  `--json` gives the same for programs.
+- `update.sh` updates every copy, and the link router if installed. It keeps their settings and data, and restarts the
+  Dock at most once.
+- `preview.sh` draws an icon to a file, to try a badge and color before installing.
+- Copies and the link router record the version that made them.
+- `install.sh`, for programs: `--accept-files-in` confirms a data folder that already has files, by naming it again, and
+  `--no-path-check` says nothing of the `PATH`.
+
+### Changed
+- Every script ends with a distinct exit code for each common problem, listed in the design. It was always 1.
+
+### Fixed
+- The link router no longer passes on macOS's "downloaded" flag from the scripts to one of its files.
+
 ## 0.4.0 (2026-12-27)
 
 ### Added

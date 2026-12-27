@@ -1,11 +1,19 @@
-# Shared by install.sh, uninstall.sh and router.sh. Only zsh and tools that ship with macOS.
+# Shared by the .sh scripts, which set HERE, their folder, first. Only zsh and tools that ship with macOS.
 
 SCL_MARKER=.second-claude-launcher
 SCL_BUNDLE_PREFIX=local.second-claude-launcher
 CLAUDE_BUNDLE_ID=com.anthropic.claudefordesktop
 SCL_LETTERS=abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789
 
+# Exit codes that programs can rely on (design D36). Anything else that goes wrong is 1.
+E_USAGE=2 E_RUNNING=10 E_FILES=11 E_NO_CLAUDE=12 E_NOT_OURS=13 E_CANT_CHECK=14 E_LINKS_TAKEN=15
+
 die() { print -u2 -r -- "$*"; exit 1 }
+die_with() { local code=$1; shift; print -u2 -r -- "$*"; exit $code }    # die_with <exit code> <message>
+need_claude() {
+  [[ -x $CLAUDE ]] ||
+    die_with $E_NO_CLAUDE "Claude.app was not found in /Applications. Install Claude first, then run this again."
+}
 
 # Sets the tool paths. SCL_TEST_TOOLS, set only by the tests, swaps every one for a stand-in (design D15).
 scl_tools() {
@@ -64,7 +72,34 @@ scl_real_home() {
   [[ $REAL_HOME != / ]] || die "Your home folder can't be /."
 }
 
-scl_plist_get() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Contents/Info.plist" 2>/dev/null }
+# The badge and color, for install and preview
+SCL_BADGE=C2 SCL_COLOR='#009E94'
+scl_check_look() {
+  [[ -n $1 && ${#1} -le 3 && $1 != *[^$SCL_LETTERS]* ]] || die_with $E_USAGE "The badge must be 1 to 3 letters or digits: $1"
+  [[ $2 =~ '^#[0-9A-Fa-f]{6}$' ]] || die_with $E_USAGE "The color must look like #009E94: $2"
+}
+
+# --- Versions (design D37) ----------------------------------------------------------------------------------------------
+scl_version() {
+  local v
+  v=$(<"$HERE/VERSION") 2>/dev/null && [[ $v == <->.<->.<-> ]] || die "The file VERSION is missing or damaged in $HERE."
+  print -r -- "$v"
+}
+
+# scl_compare_versions <a> <b>: prints older, same or newer, for a against b. No version, or not one, is older.
+scl_compare_versions() {
+  local -a a=(${(s:.:)1}) b=(${(s:.:)2})
+  local i
+  [[ $1 == <->.<->.<-> ]] || { print older; return }
+  for i in 1 2 3; do
+    (( 10#$a[i] < 10#$b[i] )) && { print older; return }
+    (( 10#$a[i] > 10#$b[i] )) && { print newer; return }
+  done
+  print same
+}
+
+# Without the file, PlistBuddy would print an error as if it were the value
+scl_plist_get() { [[ -f $1/Contents/Info.plist ]] && /usr/libexec/PlistBuddy -c "Print :$2" "$1/Contents/Info.plist" 2>/dev/null }
 scl_is_ours() { [[ ! -L $1 && $(scl_plist_get "$1" SecondClaudeLauncher) == true ]] }
 
 # Prints every app in ~/Applications made by install, one per line
@@ -73,6 +108,32 @@ scl_our_apps() {
   for a in "$REAL_HOME"/Applications/*.app(N); do
     scl_is_ours "$a" && print -r -- "$a"
   done
+  return 0
+}
+
+# --- The link router, for router.sh, status and update ------------------------------------------------------------------
+ROUTER_LABEL="Claude Link Router"
+ROUTER_ID=$SCL_BUNDLE_PREFIX.link-router
+scl_router_app() { print -r -- "$REAL_HOME/Applications/$ROUTER_LABEL.app" }
+scl_is_router() { [[ ! -L $1 && $(scl_plist_get "$1" SCLRouter) == true ]] }
+scl_router_running() { [[ "$("$LAUNCHCTL" print "gui/$UID/$ROUTER_ID" 2>/dev/null)" == *"state = running"* ]] }
+scl_links_go_to() { "$OSASCRIPT" -l JavaScript "$HERE/lib/router.js" get }    # a bundle ID, or nothing
+
+# --- Names for router.sh sign-in (design D31) ---------------------------------------------------------------------------
+# scl_signin_known <the router's app>: prints the name of every copy known now, one per line. Fails if ps does.
+scl_signin_known() {
+  local list a
+  list=$(/bin/zsh -f "$1/Contents/Resources/copies.zsh") || return 1
+  local -aU known=(Claude)
+  for a in ${(f)"$(scl_our_apps)"}; do known+=${a:t:r}; done
+  for a in ${(f)list}; do known+=${a#*$'\t'}; done
+  print -rl -- $known
+}
+
+# scl_signin_fits <name> <known name>...: prints those the name stands for, ignoring case, as the router compares
+scl_signin_fits() {
+  local a name=${(L)1}; shift
+  for a in "$@"; do [[ ${(L)a} == $name || ${(L)a} == "claude $name" ]] && print -r -- "$a"; done
   return 0
 }
 

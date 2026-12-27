@@ -1,0 +1,144 @@
+#!/bin/zsh
+# Says which copies of Claude and which link router are installed here, and how they are. It changes nothing, and reads
+# nothing inside a data folder. Unofficial: not made or supported by Anthropic. See docs/design.md, "For programs".
+emulate -R zsh
+setopt no_unset pipe_fail
+export LC_ALL=C
+
+HERE=${0:A:h}
+source "$HERE/lib/common.zsh"
+source "$HERE/lib/find.zsh"
+
+usage() {
+  cat <<'END'
+Usage: ./status.sh [--json]
+
+Lists the second Claudes made by install.sh and the link router: their version, whether they are running, and whether
+an update is available. --json gives the same for programs.
+END
+}
+
+as_json=0
+while (( $# )); do
+  case $1 in
+    --json) as_json=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) die_with $E_USAGE "Unknown option: $1 (see --help)." ;;
+  esac
+done
+
+scl_tools
+scl_real_home
+version=$(scl_version) || exit 1
+
+update_of() { case $(scl_compare_versions "$1" "$version") in older) print available ;; same) print none ;; newer) print newer ;; esac }
+
+# The answer is built as a property list, which plutil turns into JSON. While it is built, $text collects the text.
+bool() { [[ $1 == true ]] && print -r -- "<key>$2</key><true/>" || print -r -- "<key>$2</key><false/>" }
+str() { print -r -- "<key>$2</key><string>$(scl_xml "$1")</string>" }
+flag() { "${@:2}" && bool true $1 || bool false $1 }
+version_words() {
+  local v="version $1"
+  [[ -n $1 ]] || v="made before versions were recorded"
+  case $2 in
+    available) print -r -- "$v, an update is available" ;;
+    newer) print -r -- "$v, made by a newer version than this one" ;;
+    *) print -r -- "$v, up to date" ;;
+  esac
+}
+
+text=("second-claude-launcher $version (unofficial: not made or supported by Anthropic)")
+plist=('<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>format</key><integer>1</integer>'
+       "$(str "$version" version)")
+
+# --- Claude itself --------------------------------------------------------------------------------------------------------
+claude_version=
+if [[ -x $CLAUDE ]]; then
+  claude_version=$(scl_plist_get "$CLAUDE_APP" CFBundleShortVersionString)
+  text+="Claude.app: version ${claude_version:-unknown}"
+else
+  text+="Claude.app: not found in /Applications"
+fi
+plist+=("<key>claude</key><dict>" "$(flag installed test -x "$CLAUDE")" "$(str "$claude_version" version)" "</dict>")
+
+# --- The copies -----------------------------------------------------------------------------------------------------------
+plist+="<key>copies</key><array>"
+copies=(${(f)"$(scl_our_apps)"})
+(( ${#copies} )) || text+=("" "No second Claude made by install.sh is here. ./install.sh Work makes one.")
+for a in $copies; do
+  data=$(scl_plist_get "$a" SCLDataDir) v=$(scl_plist_get "$a" SCLVersion)
+  update=$(update_of "$v")
+  scl_find_running "$data/desktop" >/dev/null
+  case $? in
+    0) running=yes words="running" ;;
+    1) running=no words="not running" ;;
+    *) running=unknown words="couldn't check whether it is running" ;;
+  esac
+  plist+="<dict>"
+  plist+=("$(str "$(scl_plist_get "$a" SCLName)" name)" "$(str "$a" app)" "$(str "$data" data)"
+          "$(flag dataExists test -d "$data")"
+          "$(str "$(scl_plist_get "$a" SCLBadge)" badge)" "$(str "$(scl_plist_get "$a" SCLColor)" color)")
+  # Not recorded means on: made before that choice existed
+  for k in icon command; do
+    choice=$(scl_plist_get "$a" SCL${(C)k})
+    plist+=$(bool "${choice:-true}" $k)
+  done
+  plist+=("$(str "$v" version)" "$(str "$update" update)" "$(str "$running" running)" "</dict>")
+  text+=("" "${a:t:r}: $words" "  $(version_words "$v" $update)" "  Its data: $data")
+  [[ -d $data ]] || text[-1]+=" (missing: opening it makes a new, empty one)"
+done
+plist+="</array>"
+
+# --- The link router ------------------------------------------------------------------------------------------------------
+router=$(scl_router_app)
+installed=false running=false signin= v= update= choices=()
+if scl_is_router "$router"; then
+  installed=true
+  scl_router_running && running=true
+  signin=$(scl_plist_get "$router" SCLSignIn)
+  : ${signin:=ask}
+  v=$(scl_plist_get "$router" SCLVersion)
+  update=$(update_of "$v")
+  if known=$(scl_signin_known "$router" 2>/dev/null); then
+    known=(${(f)known})
+    # Those that router.sh sign-in takes: the name of one copy only, and not that of a setting
+    for a in $known; do
+      fits=(${(f)"$(scl_signin_fits "$a" $known)"})
+      [[ ${(L)a} != (ask|last) ]] && (( ${#fits} == 1 )) && choices+=$a
+    done
+  fi
+fi
+links_app=
+if has=$(scl_links_go_to 2>/dev/null); then
+  case $has in
+    $ROUTER_ID) links=router words="the router" ;;
+    $CLAUDE_BUNDLE_ID) links=claude words="Claude" ;;
+    '') links=none words="no app" ;;
+    *) links=other links_app=$has words="another app, $has" ;;
+  esac
+else
+  links=unknown words="couldn't check"
+fi
+plist+=("<key>router</key><dict>" "$(bool $installed installed)" "$(bool $running running)" "$(str $links links)"
+        "$(str "$links_app" linksApp)" "$(str "$signin" signIn)" "$(str "$v" version)" "$(str "$update" update)"
+        "<key>signInChoices</key><array>")
+for a in $choices; do plist+="<string>$(scl_xml "$a")</string>"; done
+plist+="</array></dict></dict></plist>"
+
+text+=""
+if [[ $installed == true ]]; then
+  [[ $running == true ]] && text+="Link router: running" || text+="Link router: installed, not running"
+  text+=("  $(version_words "$v" $update)" "  Sign-in links: $signin")
+else
+  text+="Link router: not installed (optional)"
+fi
+text+="  claude:// links go to: $words"
+
+# --- The answer -------------------------------------------------------------------------------------------------------------
+if (( as_json )); then
+  print -rl -- $plist | /usr/bin/plutil -convert json -o - - || die "Could not write the answer."
+  print
+else
+  print -rl -- "${(@)text}"
+fi
+exit 0

@@ -25,17 +25,17 @@ names=()
 while (( $# )); do
   case $1 in
     --delete-data) delete=1; shift ;;
-    --data) (( $# >= 2 )) || die "--data needs a value (see --help)."; data_opt=$2; shift 2 ;;
+    --data) (( $# >= 2 )) || die_with $E_USAGE "--data needs a value (see --help)."; data_opt=$2; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     --) shift; names+=("$@"); break ;;
-    -*) die "Unknown option: $1 (see --help)." ;;
+    -*) die_with $E_USAGE "Unknown option: $1 (see --help)." ;;
     *) names+=("$1"); shift ;;
   esac
 done
-(( ${#names} == 1 )) || die "Give one name, such as: ./uninstall.sh Work (see --help)."
-[[ -z $data_opt ]] || (( delete )) || die "--data only goes with --delete-data."
+(( ${#names} == 1 )) || die_with $E_USAGE "Give one name, such as: ./uninstall.sh Work (see --help)."
+[[ -z $data_opt ]] || (( delete )) || die_with $E_USAGE "--data only goes with --delete-data."
 name=$names[1]
-why=$(scl_check_name "$name") || die "$why"
+why=$(scl_check_name "$name") || die_with $E_USAGE "$why"
 slug=${(L)name}
 
 scl_tools
@@ -47,7 +47,7 @@ default_data=$REAL_HOME/.claude-instances/$slug
 # --- Which folder: the app's, or with the app gone, --data or the default (D20) ----------------------------------
 if [[ -e $app || -L $app ]]; then
   app_present=1
-  scl_is_ours "$app" || die "$app wasn't made by install.sh, so it was left alone."
+  scl_is_ours "$app" || die_with $E_NOT_OURS "$app wasn't made by install.sh, so it was left alone."
   rec_name=$(scl_plist_get "$app" SCLName)
   [[ $rec_name == $name ]] || die "It's installed as Claude $rec_name: use that name."
   data=$(scl_plist_get "$app" SCLDataDir)
@@ -69,8 +69,8 @@ fi
 # --- Never while a Claude uses it, nor if that can't be checked (D13, D20) ---------------------------------------
 scl_find_running "$data/desktop" >/dev/null
 case $? in
-  0) die "$label is running (a Claude uses $data). Quit it, then run this again. Nothing was removed." ;;
-  2) die "Couldn't check whether $label is running, so nothing was removed." ;;
+  0) die_with $E_RUNNING "$label is running (a Claude uses $data). Quit it, then run this again. Nothing was removed." ;;
+  2) die_with $E_CANT_CHECK "Couldn't check whether $label is running, so nothing was removed." ;;
 esac
 
 # --- Is the data provably ours? ------------------------------------------------------------------------------------

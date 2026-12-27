@@ -2,6 +2,8 @@
 
 Design approved by the owner on 2026-12-26, with the changes of that day's reviews (D8 to D21).
 
+Approved on 2026-12-27, not built yet: a setup app, in [app-design.md](app-design.md) (D32 to D44).
+
 ## What it is
 
 A small set of zsh scripts that makes a macOS app, `~/Applications/Claude <Name>.app`. Opening it runs a second
@@ -16,14 +18,14 @@ It is unofficial: not made or supported by Anthropic.
 | --- | --- | --- |
 | D1 | The app's program is a zsh script that `exec`s `/Applications/Claude.app/Contents/MacOS/Claude --user-data-dir=<desktop>`, with `CLAUDE_CONFIG_DIR=<code>`. The running Claude then belongs to the launcher's Dock icon. Idea credited to liyezhou/claude-desktop-two-accounts-mac (link only: no licence found there, so nothing is copied). | Owner, brief 2026-12-26 |
 | D2 | Before starting, the launcher looks for a running Claude with exactly that `--user-data-dir`. If there is one, it sends it a reopen event and brings it forward, and starts nothing. Claude doesn't stop two copies from sharing a data folder. | Owner, brief |
-| D3 | Only zsh and tools that ship with macOS. No Homebrew, no other runtime dependency. | Owner, 2026-12-26 (design approval) |
+| D3 | Only zsh and tools that ship with macOS. No Homebrew, no other runtime dependency. Narrowed by D33 for the setup app. | Owner, 2026-12-26 (design approval) |
 | D4 | The icon is made on the user's Mac at install time from the installed Claude's icon plus a badge. Claude's icon is never committed. | Owner, brief |
 | D5 | Install and uninstall never delete data. Only `uninstall.sh --delete-data`, after the user types the name, deletes an instance folder, and only one we can prove is ours (D10). | Owner, brief |
 | D6 | MIT licence, like windOh. | Owner, 2026-12-26 |
 | D7 | Commits use the GitHub no-reply address of the repo's handle; the handle is the one approved personal detail (links, LICENSE). | Owner, 2026-12-26 |
 | D8 | Layout: one instance folder, `~/.claude-instances/<slug>/`, holding `desktop/` and `code/`. A name can no longer land on another's Code folder. The owner's existing hand-made copy is not migrated. | Owner, 2026-12-26 |
 | D9 | Names are ASCII letters and digits only, 1 to 30. The slug is the name in lowercase. A name whose slug another name already uses, ignoring case, is refused. | Owner, 2026-12-26 |
-| D10 | The marker file goes only in an instance folder that install (or the launcher) created, or found empty, and records the slug. A folder that already has content may be used after the user confirms, but is never deletable by us. Deleting never follows a symbolic link. | Owner, 2026-12-26 |
+| D10 | The marker file goes only in an instance folder that install (or the launcher) created, or found empty, and records the slug. A folder that already has content may be used after the user confirms, but is never deletable by us. Deleting never follows a symbolic link. Amended by D39. | Owner, 2026-12-26 |
 | D11 | `--data` refuses the home folder, `~/.claude`, the main Claude's data folder, anything inside them or a parent of them, and a folder another launcher uses (the same, inside it, or containing it). | Owner, 2026-12-26 |
 | D12 | Updating builds the new app next to the target, moves the old app aside, moves the new one in, and moves the old one back if that fails. | Owner, 2026-12-26 |
 | D13 | If `ps` fails, uninstall refuses: it never assumes the copy is stopped. A reinstall while it runs tells the user to quit and reopen it. | Owner, 2026-12-26 |
@@ -45,6 +47,19 @@ It is unofficial: not made or supported by Anthropic.
 | D29 | After sending a link, the router sends that copy the "reopen" event a click on its Dock icon causes, then brings it forward. A link alone left it behind when its window was closed or in another Space. | Owner, 2026-12-26 |
 | D30 | Install also makes a terminal command, `claude-<slug>`, that runs the user's own Claude Code with the copy's `code/` folder. On by default, also for a copy made before this; `--no-command` turns it off and is remembered. | Owner, 2026-12-27 |
 | D31 | `router.sh sign-in` chooses who gets a sign-in link: `ask` (the default), `last` (the copy used last) or one named copy. It is recorded in the router's app. If that copy isn't running, it asks. | Owner, 2026-12-27 |
+| D32 | A Swift app, signed with an organization's Apple Developer account and notarized by Apple, shipped as a `.dmg`. Not on the Mac App Store: its sandbox would block the work. | Owner, 2026-12-27 |
+| D33 | D3 is narrowed. The scripts, and what users need, stay "zsh and tools that ship with macOS". Building the app needs Xcode. No third-party library or build tool. | Owner, 2026-12-27 |
+| D34 | The scripts hold every rule and do every change. The app only runs them, and never writes, moves or deletes a copy, its data or the router itself. | Owner, 2026-12-27 |
+| D35 | A new `status.sh` tells the state of everything made here, as text or as JSON. The app reads nothing else about copies. | Owner, 2026-12-27 |
+| D36 | Scripts end with a distinct exit code for each case the app must tell apart. The app shows the script's own message. | Owner, 2026-12-27 |
+| D37 | Each copy and the router record the version that made them. | Owner, 2026-12-27 |
+| D38 | A new `update.sh` updates every copy and the router, keeping their settings. | Owner, 2026-12-27 |
+| D39 | A folder that already has files can be confirmed outside a terminal, only by naming that exact folder again (amends D10). | Owner, 2026-12-27 |
+| D40 | The app never deletes data. It shows the command that does, to run in Terminal, where the name is typed (D5 unchanged). | Owner, 2026-12-27 |
+| D41 | The app never quits, reopens or signs in a copy of Claude, and never reads inside a data folder. | Owner, 2026-12-27 |
+| D42 | It uses the network only when the user clicks "Check for updates". No tracking, no crash reports, no automatic update. | Owner, 2026-12-27 |
+| D43 | The organization's name and Apple team ID are never in the repository. They are in the signature of the published app, where anyone can read them. | Owner, 2026-12-27 |
+| D44 | The app is signed on the owner's Mac. The signing key is never given to GitHub or any other service. | Owner, 2026-12-27 |
 
 ## Commands
 
@@ -91,6 +106,8 @@ Recorded in `Info.plist`: `SecondClaudeLauncher` (true), `SCLName`, `SCLSlug`, `
 | `--data DIR` | `~/.claude-instances/<slug>`, or the recorded one | The instance folder (D11) |
 | `--no-icon` / `--icon` | icon on, or the recorded choice | Make no icon (the generic app icon shows), or make one again |
 | `--no-command` / `--command` | command on, or the recorded choice | Make no terminal command and remove ours, or make it again (D30) |
+| `--accept-files-in DIR` | | For programs: confirms a data folder that has files (D39) |
+| `--no-path-check` | | For programs: says nothing of the `PATH` (below) |
 | `--no-dock-restart` | | Don't restart the Dock after changing an existing app's icon |
 | `-h`, `--help` | | Usage |
 
@@ -193,8 +210,8 @@ The tool paths (`/bin/ps`, `/usr/bin/osascript`, `/bin/mv`, `lsregister`, `/usr/
 are constants in `lib/common.zsh`, and install writes the ones the launcher needs into its settings. The installed
 launcher reads no environment overrides.
 
-Tests set `SCL_TEST_TOOLS=<dir>`: install, uninstall and `router.sh` then take every tool, and Claude.app, from that folder, and
-print `WARNING: SCL_TEST_TOOLS is set: using stand-in tools from <dir>. This is for tests only.` to stderr.
+Tests set `SCL_TEST_TOOLS=<dir>`: every `.sh` script then takes each tool, and Claude.app, from that folder, and
+prints `WARNING: SCL_TEST_TOOLS is set: using stand-in tools from <dir>. This is for tests only.` to stderr.
 
 ### Uninstall
 
@@ -213,6 +230,92 @@ its `desktop/` (or `ps` fails). Then it asks for the name as below.
   otherwise the app is removed, the folder kept, and it says why. Then only `desktop/`, `code/` and the marker are
   deleted (a link there is removed, never followed), and the folder itself if that leaves it empty. Anything else
   in it is kept and listed (D19).
+
+## For programs, and all copies at once (D35 to D39)
+
+For the setup app, and useful without it.
+
+### `status.sh` (D35)
+
+```
+./status.sh           a short text for people
+./status.sh --json    the same for programs
+```
+
+It changes nothing. The JSON is made with `plutil`, so that any character in a path is written correctly:
+
+| Field | Value |
+| --- | --- |
+| `format` | 1; raised if a field changes meaning or goes away |
+| `version` | the scripts' version |
+| `claude` | `installed` (true or false) and `version` of `/Applications/Claude.app` |
+| `copies` | for each app made by install: `name`, `app`, `data`, `dataExists`, `badge`, `color`, `icon`, `command`, `version`, `update`, `running` |
+| `router` | `installed`, `running`, `links` (`router`, `claude`, `none`, `other` or `unknown`), `linksApp`, `signIn`, `version`, `update`, `signInChoices` |
+
+- `running` for a copy is `yes`, `no` or `unknown`. `unknown` means `ps` failed; it is never shown as "not running" (D13).
+- `version` is empty for a copy or router made before D37. `update` is `available`, `none` or `newer` (below), so that
+  programs don't compare versions themselves.
+- `signInChoices` are the copies `router.sh sign-in` would accept now, besides `ask` and `last`. There are none without
+  the router, or if `ps` fails.
+- If one part can't be read, it says so for that part, still gives the rest, and ends with 0.
+- It reads `Info.plist` files, `ps` and whether the data folder exists, and nothing inside a data folder.
+
+### Exit codes (D36)
+
+Same for every script. The text on stderr doesn't change, so it still explains everything to a person.
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Done |
+| 1 | Any other failure |
+| 2 | Wrong command, option, name, badge or color |
+| 10 | That copy is running |
+| 11 | The data folder already has files and needs confirming |
+| 12 | `Claude.app` isn't in `/Applications` |
+| 13 | Something of that name wasn't made by these scripts |
+| 14 | Couldn't check what is running |
+| 15 | An app other than Claude has the `claude://` links |
+
+### Version (D37)
+
+`VERSION` holds the version, the same as the newest one in `CHANGELOG.md`. Install and `router.sh` record it as
+`SCLVersion` in the `Info.plist` they write.
+
+- No recorded version, or an older one: an update is available.
+- A newer one, made by a later release: nothing offers to update it, and `update.sh` leaves it alone and says so.
+
+### `update.sh` (D38)
+
+It runs `install.sh` for each copy, then `router.sh install` if the router is installed, all with their recorded settings.
+
+- It also redoes those that have this version already, so it repairs them too.
+- One that fails doesn't stop the others. It lists what was updated and what wasn't, and ends with 1 if any failed.
+- It never installs a router that isn't there.
+- The Dock is restarted at most once, at the end, and only if an icon changed (D21).
+- What the other scripts print is shown only when they fail.
+- Copies that are running are updated and listed as needing to be quit and reopened (D13).
+- In a git clone it doesn't run `git pull`: it updates to the scripts it is part of.
+
+### A folder with files in it (D39)
+
+`install.sh --accept-files-in FOLDER` stands for typing `yes`. It counts only if `FOLDER` is the same folder as the one
+being used (D18), so it can't confirm a folder the user wasn't shown. There is no general "yes to everything" option.
+Every other rule holds: the folder isn't marked, so it is never deletable by us, and D11 still refuses the main Claude's
+folders.
+
+### Icon preview
+
+`preview.sh --badge TEXT --color HEX FILE` draws the icon with the same `lib/icon.js` as install, so the preview can't
+differ from the result. It checks the badge and color as install does, and refuses to replace a file that exists.
+Drawing one took 0.35 seconds in a test.
+
+### Smaller changes needed because an app runs them
+
+- **The `PATH`.** An app doesn't have the user's Terminal `PATH`, so install would wrongly say that `~/.local/bin` isn't on
+  it, and couldn't see a command of the same name elsewhere. `install.sh --no-path-check` skips both and says instead:
+  "If Terminal doesn't find it, add this line." The app never runs the user's shell files to find out.
+- **The "downloaded" flag.** `cp` keeps macOS's quarantine flag, even with `-X` (checked on macOS 27.3). So `router.sh`
+  writes `router.js` with `cat`, as install does for the launcher.
 
 ## Link router (D22 to D26)
 

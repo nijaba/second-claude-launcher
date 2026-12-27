@@ -50,7 +50,11 @@ icon, it never starts a second copy on the same data.
 | `--no-command` / `--command` | command on | Make no terminal command, or make it again |
 | `--no-dock-restart` | | When an update changes the icon, don't restart the Dock to show it |
 
-Run `./install.sh --help` for details.
+Run `./install.sh --help` for details. To see an icon before you choose, draw it to a file:
+
+```bash
+./preview.sh --badge W --color '#7A3E9D' ~/Desktop/icon.png
+```
 
 ## Terminal command
 
@@ -117,7 +121,7 @@ you named isn't running, it asks, or tells you to open that copy if none is.
 Starting a copy from its own icon also starts the router if it is installed but not running. For a copy made before this
 was added, run `./install.sh <Name>` again.
 
-After `git pull`, run `./router.sh install` again to update it. `install.sh` and `uninstall.sh` don't touch it.
+`install.sh` and `uninstall.sh` don't touch it. To update it, see [Update and uninstall](#update-and-uninstall).
 
 ## windOh
 
@@ -142,8 +146,21 @@ didn't. Tested with a copy named Work: ⌃⌥⌘2 opened it when it wasn't runni
 
 ## Update and uninstall
 
-To update, run `git pull`, then `./install.sh Work` again. It keeps the data and your earlier options. If that copy is
-running, it tells you to quit it and reopen it.
+To update every copy, and the link router if you installed it:
+
+```bash
+git pull
+./update.sh
+```
+
+It keeps the data and your earlier options. If a copy is running, it tells you to quit it and reopen it. If an icon
+changed, it restarts the Dock once. To see what is installed, whether it runs and whether an update is available:
+
+```bash
+./status.sh
+```
+
+To remove a copy:
 
 ```bash
 ./uninstall.sh Work
@@ -159,6 +176,11 @@ deletes the data:
 You type the name to confirm. It deletes only `desktop/`, `code/` and its own marker file, then the folder if nothing
 else is in it. Close any `claude-work` session in Terminal first: it can't check for those. It never deletes a folder it didn't create (or find empty), or one a running Claude is using. If you
 installed with `--data`, add the same `--data FOLDER`.
+
+## For programs
+
+`./status.sh --json` gives the same as `./status.sh` as JSON, and every script ends with a distinct
+[exit code](docs/design.md#exit-codes-d36) for each common problem. A setup app that uses them is planned.
 
 ## Credit and licence
 
