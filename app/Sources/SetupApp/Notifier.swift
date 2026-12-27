@@ -15,6 +15,10 @@ enum Notifier {
     guard let result = try? await runner.run(ScriptCall("status.sh", ["--json"])), result.code == 0,
           let status = try? Status(json: Data(result.output.utf8)),
           let reminder = Reminder(status), Reminder.isNew(reminder.id) else { return }
+    // Not remembered then: it can still be given once they are allowed
+    guard await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .authorized else {
+      return print("SecundOh's notifications aren't allowed.")
+    }
     let content = UNMutableNotificationContent()
     content.title = reminder.title
     content.body = reminder.body
