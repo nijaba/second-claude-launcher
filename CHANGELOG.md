@@ -5,6 +5,7 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 ## Unreleased
 
 ### Added
+- `status.sh --sizes` also says how much disk space each copy's data takes.
 - `uninstall.sh --delete-data --typed-name NAME`, for a program that asks the user to type the name itself.
 
 ### Changed

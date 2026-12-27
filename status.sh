@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Says which copies of Claude and which link router are installed here, and how they are. It changes nothing, and reads
-# nothing inside a data folder. Unofficial: not made or supported by Anthropic. See docs/design.md, "For programs".
+# nothing inside a data folder: --sizes only lists the files' sizes. Unofficial: not made or supported by Anthropic. See docs/design.md, "For programs".
 emulate -R zsh
 setopt no_unset pipe_fail
 export LC_ALL=C
@@ -11,17 +11,18 @@ source "$HERE/lib/find.zsh"
 
 usage() {
   cat <<'END'
-Usage: ./status.sh [--json]
+Usage: ./status.sh [--json] [--sizes]
 
 Lists the second Claudes made by install.sh and the link router: their version, whether they are running, and whether
-an update is available. --json gives the same for programs.
+an update is available. --json gives the same for programs. --sizes adds the disk space each copy's data takes.
 END
 }
 
-as_json=0
+as_json=0 sizes=0
 while (( $# )); do
   case $1 in
     --json) as_json=1; shift ;;
+    --sizes) sizes=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) die_with $E_USAGE "Unknown option: $1 (see --help)." ;;
   esac
@@ -45,6 +46,21 @@ version_words() {
     newer) print -r -- "$v, made by a newer version than this one" ;;
     *) print -r -- "$v, up to date" ;;
   esac
+}
+
+# The bytes a folder takes on the disk, or a failure if any part can't be measured. Files that go away meanwhile, as a
+# running Claude's do, are no failure.
+size_of() {
+  local line kb=
+  # The errors come with the answer, whose line starts with a number
+  for line in ${(f)"$(/usr/bin/du -sk -- "$1" 2>&1)"}; do
+    case $line in
+      <->$'\t'*) kb=${line%%$'\t'*} ;;
+      *': No such file or directory') ;;
+      *) return 1 ;;
+    esac
+  done
+  [[ -n $kb ]] && print -r -- $(( kb * 1024 ))
 }
 
 text=("Secundau $version (unofficial: not made or supported by Anthropic)")
@@ -83,8 +99,17 @@ for a in $copies; do
     choice=$(scl_plist_get "$a" SCL${(C)k})
     plist+=$(bool "${choice:-true}" $k)
   done
+  bytes=
+  if (( sizes )) && [[ -d $data ]]; then
+    bytes=$(size_of "$data") && plist+="<key>dataBytes</key><integer>$bytes</integer>"
+  fi
   plist+=("$(str "$v" version)" "$(str "$update" update)" "$(str "$running" running)" "</dict>")
   text+=("" "${a:t:r}: $words" "  $(version_words "$v" $update)" "  Its data: $data")
+  # In thousands, as Finder counts
+  if [[ -n $bytes ]]; then
+    (( bytes >= 1000000000 )) && text[-1]+=$(printf ' (%.1f GB)' $(( bytes / 1e9 ))) ||
+      text[-1]+=$(printf ' (%.1f MB)' $(( bytes / 1e6 )))
+  fi
   [[ -d $data ]] || text[-1]+=" (missing: opening it makes a new, empty one)"
 done
 plist+="</array>"

@@ -67,12 +67,14 @@ It opens a copy by asking macOS to open that copy's app, as a click in Finder do
 
 ## Screens
 
-**Copies**, the first screen. A list with each copy's icon, name, state and version.
+**Copies**, the first screen. A list with each copy's icon, name, state, version and disk space (D46).
 
 - Buttons: Open, Edit, Update, Remove, and Update All when more than one thing can be updated.
 - No copy yet: a short explanation and one button, Add a Second Claude.
 - `Claude.app` missing: says so, and offers only Remove.
 - State unknown: says it couldn't check, not that the copy is stopped.
+- Claude Usage opens Claude's usage page in the default browser (D46). It says that the page is for the account the browser
+  is signed in to, which may not be that of a copy.
 
 **Add or edit.** Name, badge, color and a live preview. Under "More options": icon, terminal command and data folder.
 

@@ -10,6 +10,8 @@ public struct Status: Decodable, Equatable, Sendable {
   public struct Copy: Decodable, Equatable, Sendable, Identifiable {
     public let name, app, data: String
     public let dataExists: Bool
+    /// nil if it couldn't be measured
+    public let dataBytes: Int?
     public let badge, color: String
     public let icon, command: Bool
     public let version: String
@@ -18,6 +20,8 @@ public struct Status: Decodable, Equatable, Sendable {
     public var id: String { app }
     /// Not when a newer Secundau made it: installing again would put an older version over it
     public var canEdit: Bool { update != .newer }
+
+    public var sizeWords: String? { dataBytes.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } }
 
     public var stateWords: String {
       switch running {

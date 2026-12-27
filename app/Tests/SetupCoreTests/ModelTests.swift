@@ -246,3 +246,22 @@ import Testing
   #expect(!m.isTaken("Work2") && !m.isTaken(""))
   #expect(box.calls == ["status"])
 }
+
+@Test func A22_the_size_is_shown_or_unknown() throws {
+  func copy(_ json: String) throws -> Status.Copy { try Status(json: Data(Sample.status(copies: [json]).utf8)).copies[0] }
+  #expect(try copy(Sample.copy()).dataBytes == nil && copy(Sample.copy()).sizeWords == nil)
+  let sized = try copy(Sample.copy().replacingOccurrences(of: "\"dataExists\":true", with: "\"dataExists\":true,\"dataBytes\":11500000000"))
+  #expect(sized.dataBytes == 11_500_000_000)
+  #expect(sized.sizeWords?.contains("GB") == true && sized.sizeWords?.contains("11") == true)
+}
+
+@MainActor @Test func A22_the_sizes_are_asked_for() async throws {
+  let box = try Sandbox()
+  try box.script("status.sh", "print -r -- \"$*\" > '\(box.folder.path)/calls'")
+  await model(box).refresh()
+  #expect(box.calls == ["--json --sizes"])
+}
+
+@Test func A23_the_usage_page_is_a_fixed_address() {
+  #expect(Links.usage.absoluteString == "https://claude.ai/settings/usage")
+}

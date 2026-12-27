@@ -35,6 +35,8 @@ struct CopiesView: View {
         Text("Trial version. \(unofficial)").font(.footnote).foregroundStyle(.secondary)
         Spacer()
         if model.busy { ProgressView().controlSize(.small).accessibilityLabel("Working") }
+        Button("Claude Usage") { NSWorkspace.shared.open(Links.usage) }
+          .help("Opens Claude's usage page in your browser, for the account signed in there. That may not be a copy's account.")
         Button("Add a Second Claude…") { adding = true }
           .disabled(!model.canChange || model.status?.claude.installed != true)
           .keyboardShortcut("n")
@@ -106,6 +108,8 @@ private struct CopyRow: View {
       VStack(alignment: .leading) {
         Text("Claude \(copy.name)").font(.headline)
         Text("\(copy.stateWords) · \(copy.version.isEmpty ? "made by an earlier version" : "version \(copy.version)")")
+          .font(.callout).foregroundStyle(.secondary)
+        Text(copy.sizeWords.map { "\($0) on disk" } ?? "Disk space unknown")
           .font(.callout).foregroundStyle(.secondary)
       }
       Spacer()

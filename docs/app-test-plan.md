@@ -40,6 +40,8 @@ The tests above also cover the actions added then.
 | A16 | No request is made until Check for Updates is clicked, then one, with no name, version or setting in it; no connection, or an answer that can't be read, says so | D42 |
 | A18 | The checks while typing agree with the scripts on a shared list of good and bad names, badges and colors | D34, D9 |
 | A19 | With the real scripts, a temporary `HOME` and the stand-in tools: add, edit, update, set the router and remove a copy; its data is kept | D34, D5 |
+| A22 | Each copy's disk space is shown as `status.sh` gives it, and as unknown, never as zero, without it | D46 |
+| A23 | The usage button opens Claude's usage page, a fixed address with nothing about the user or the copy in it | D46 |
 
 ## The build
 

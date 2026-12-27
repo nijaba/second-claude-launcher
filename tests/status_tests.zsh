@@ -400,6 +400,32 @@ test_I24_no_path_check() {
   expect_eq "$(<"$(COMMAND work)")" mine
 }
 
+test_S14_sizes_are_given_when_asked() {
+  install_app --no-icon Work >/dev/null 2>&1
+  local d="$HOME/.claude-instances/work"
+  /usr/bin/head -c 3000000 /dev/urandom > "$d/desktop/big"
+  expect read_status
+  [[ "$(json_keys copies.0)" != *dataBytes* ]] || fail_test "the size was given unasked"
+  expect_not contains <(status 2>/dev/null) "MB"
+
+  sizes() { status --json --sizes > "$T/status.json" 2>/dev/null }
+  expect sizes
+  local n=$(json copies.0.dataBytes)
+  (( n >= 3000000 && n < 3300000 )) || fail_test "size: $n"
+  [[ "$(status --sizes 2>/dev/null)" == *"$d (3."<0-9>" MB)"* ]] || fail_test "not in the text: $(status --sizes 2>/dev/null)"
+
+  # only partly readable: a smaller number would be wrong
+  mkdir "$d/code/closed"; chmod 000 "$d/code/closed"
+  local ok=0; sizes || ok=1
+  [[ "$(json_keys copies.0)" != *dataBytes* ]] || ok=2
+  chmod 755 "$d/code/closed"
+  expect_eq $ok 0
+
+  rm -rf -- "$d"
+  expect sizes
+  [[ "$(json_keys copies.0)" != *dataBytes* ]] || fail_test "a missing folder has a size"
+}
+
 test_U8_no_option_replaces_the_typed_name() {
   install_app --no-icon Work >/dev/null 2>&1
   local d="$HOME/.claude-instances/work"

@@ -53,7 +53,7 @@ import Observation
     let mine = reads
     var found: Status?, problem: String?
     do {
-      let result = try await runner.run(ScriptCall("status.sh", ["--json"]))
+      let result = try await runner.run(ScriptCall("status.sh", ["--json", "--sizes"]))
       if result.code == 0 {
         found = try? Status(json: Data(result.output.utf8))
         if found == nil { problem = "Its answer couldn't be read." }
