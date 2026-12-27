@@ -93,7 +93,8 @@ Work on one phase at a time; tick items as they pass.
 - [x] One SecundOh, hidden, with one login item, for the borders, the link router and the notifications (D60: R1 to R20, W1 to
   W7, S20, A15, A37 to A56). Tried on a Mac: hiding, reopening, an update while it runs, everything off, moving the earlier
   router in, and a made-up sign-in link to a stand-in for Claude
-- [ ] Real-Mac check: a link brings its Claude forward, also from another Space; a real sign-in; a real notification
+- [x] Real-Mac check: a link brings its Claude forward (a stand-in, three times)
+- [ ] Real-Mac check: the same from another Space; a real sign-in; a real notification
 - [ ] Real-Mac check: a real first sign-in with the guide
 - [ ] Real-Mac check: the reminder after a real Claude update
 - [ ] The A tests, the build checks, then H9 to H14
