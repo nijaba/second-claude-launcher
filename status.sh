@@ -39,11 +39,11 @@ bool() { [[ $1 == true ]] && print -r -- "<key>$2</key><true/>" || print -r -- "
 str() { print -r -- "<key>$2</key><string>$(scl_xml "$1")</string>" }
 flag() { "${@:2}" && bool true $1 || bool false $1 }
 version_words() {
-  local v="version $1"
+  local v="made by SecundOh $1"
   [[ -n $1 ]] || v="made before versions were recorded"
   case $2 in
     available) print -r -- "$v, an update is available" ;;
-    newer) print -r -- "$v, made by a newer version than this one" ;;
+    newer) print -r -- "$v, which is newer than this one" ;;
     *) print -r -- "$v, up to date" ;;
   esac
 }

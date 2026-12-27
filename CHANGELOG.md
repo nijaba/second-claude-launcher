@@ -5,12 +5,17 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 ## Unreleased
 
 ### Added
+- The SecundOh app lists your Claudes, and adds, opens, edits and removes the second ones. There is no download yet:
+  `app/build.zsh --install` builds it on your Mac, with Xcode.
 - `status.sh` also says whether the main Claude is running, and `status.sh --sizes` how much disk space each one's data
   takes.
 - `open-main.sh` opens the main Claude, or brings it forward, even while copies run.
 - `uninstall.sh --delete-data --typed-name NAME`, for a program that asks the user to type the name itself.
 
 ### Changed
+- The README is rewritten around the app. The command line, terminal command, link router and windOh are in
+  `docs/advanced.md`.
+- `status.sh` says "made by SecundOh 0.5.0", so that it can't be taken for Claude's version.
 - The project is now called SecundOh, after a few hours as Secundau, and its repository is `nijaba/secundoh`. Commands,
   files and installed apps keep their names. GitHub sends the earlier addresses to the new one, so an existing clone
   keeps working.

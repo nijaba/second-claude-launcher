@@ -78,7 +78,7 @@ struct CopiesView: View {
               .foregroundStyle(.secondary).padding(.vertical, 6)
           }
           ForEach(status.copies) { copy in
-            CopyRow(copy: copy, canChange: model.canChange) { open(copy) } edit: { editing = copy } remove: {
+            CopyRow(copy: copy, version: status.claude.versionWords, canChange: model.canChange) { open(copy) } edit: { editing = copy } remove: {
               removing = Removal(name: copy.name, folder: copy.data, installed: true)
             }
           }
@@ -106,6 +106,7 @@ private struct Summary: View {
   let app, name, state: String
   let version: String
   let size: String?
+  var note: String?
 
   var body: some View {
     Image(nsImage: NSWorkspace.shared.icon(forFile: app)).resizable().frame(width: 40, height: 40).accessibilityHidden(true)
@@ -113,6 +114,7 @@ private struct Summary: View {
       Text(name).font(.headline)
       Text("\(state) · \(version)").font(.callout).foregroundStyle(.secondary)
       Text(size.map { "\($0) on disk" } ?? "Disk space unknown").font(.callout).foregroundStyle(.secondary)
+      if let note { Label(note, systemImage: "arrow.triangle.2.circlepath").font(.callout) }
     }
   }
 }
@@ -126,7 +128,7 @@ private struct MainRow: View {
   var body: some View {
     HStack(spacing: 12) {
       Summary(app: claude.app, name: "Claude", state: claude.running.words,
-              version: claude.version.isEmpty ? "unknown version" : "Claude \(claude.version)", size: claude.sizeWords)
+              version: claude.versionWords, size: claude.sizeWords)
       Spacer()
       Button("Open", action: open).disabled(!canOpen).accessibilityLabel("Open the main Claude")
     }
@@ -136,6 +138,7 @@ private struct MainRow: View {
 
 private struct CopyRow: View {
   let copy: Status.Copy
+  let version: String
   let canChange: Bool
   let open: () -> Void
   let edit: () -> Void
@@ -144,7 +147,7 @@ private struct CopyRow: View {
   var body: some View {
     HStack(spacing: 12) {
       Summary(app: copy.app, name: "Claude \(copy.name)", state: copy.stateWords,
-              version: copy.version.isEmpty ? "made by an earlier version" : "version \(copy.version)", size: copy.sizeWords)
+              version: version, size: copy.sizeWords, note: copy.updateWords)
       Spacer()
       Button("Open", action: open).accessibilityLabel("Open Claude \(copy.name)")
       Button("Edit…", action: edit).disabled(!canChange || !copy.canEdit).accessibilityLabel("Edit Claude \(copy.name)")

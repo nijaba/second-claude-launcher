@@ -1,8 +1,7 @@
 # Design: SecundOh, the setup app
 
-Approved by the owner on 2026-12-27. An unsigned trial is built, with part of the
-screens below; `build-plan.md` says which phases are done. The scripts it uses are described in `design.md`, and the
-phases are in `build-plan.md`. The open questions below are still open.
+Approved by the owner on 2026-12-27. An unsigned trial is built, with part of the screens below. The scripts it uses are
+described in `design.md`, and the phases, with what is done, are in `build-plan.md`. The open questions below are still open.
 
 ## What it is
 
@@ -14,7 +13,7 @@ their own. It is unofficial: not made or supported by Anthropic, and the app say
 
 ## Decisions
 
-D32 to D48, in [design.md](design.md).
+D32 to D49, in [design.md](design.md).
 
 ## Open questions for the owner
 
@@ -68,7 +67,8 @@ It opens a copy by asking macOS to open that copy's app, as a click in Finder do
 
 ## Screens
 
-**Copies**, the first screen. The main Claude first, with an Open button only (D47). Then a list with each copy's icon, name, state, version and disk space (D46).
+**Copies**, the first screen. The main Claude first, with an Open button only (D47). Then a list with each copy's icon, name, state, Claude's
+version (D49) and disk space (D46).
 
 - Buttons: Open, Edit, Update, Remove, and Update All when more than one thing can be updated.
 - No copy yet: a short explanation and one button, Add a Second Claude.

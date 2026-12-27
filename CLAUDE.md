@@ -7,6 +7,7 @@ Dock icon. For people with two Claude accounts on one Mac.
 - `docs/build-plan.md` lists the phases in order. Work on the current phase only, and tick boxes as items pass.
 - `docs/test-plan.md` lists every test ID.
 - `docs/app-design.md` and `docs/app-test-plan.md`: the setup app, approved; its unsigned trial is phase 9.
+- `README.md` is for people who use the app. The command line, link router and windOh are in `docs/advanced.md`.
 
 ## Firm constraints
 
@@ -29,6 +30,7 @@ Decided by the owner. Ask before trading one away.
 zsh tests/run.zsh          # all tests, plan-ID check, zsh -n on every script
 zsh tests/run.zsh L2       # tests whose ID starts with L2
 zsh app/test.zsh           # tests of the setup app (needs Xcode)
+zsh app/build.zsh --install   # what the README tells people to run: builds without tests, installs and opens it
 zsh app/build.zsh          # builds and checks app/.build/SecundOh.app from the last commit, for this Mac only
 ```
 

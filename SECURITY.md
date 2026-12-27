@@ -1,6 +1,13 @@
 # Security
 
-This project only writes a small app into `~/Applications` and two folders in your home folder. It never reads
-Claude's sign-in data. Both copies of Claude run as the same macOS user: this is not a sandbox.
+**What it writes:** SecundOh and each second Claude in `~/Applications`, their data in `~/.claude-instances` (or the
+folder you choose), and a command for each in `~/.local/bin`. The optional link router adds an app and a login item.
 
-To report a problem privately, use GitHub's "Report a vulnerability" on this repository's Security tab.
+**What it reads:** never Claude's sign-in data or chats. It measures the size of the data folders, and the link router
+looks at the names of session files, not inside them. It never logs or shows a `claude://` link, as links can hold
+sign-in codes.
+
+**What it isn't:** a sandbox. All your Claudes run as the same macOS user and can read each other's files.
+
+To report a problem privately, use "Report a vulnerability" on this repository's Security tab on GitHub. Don't put
+sign-in links or screenshots of your chats in a public issue.

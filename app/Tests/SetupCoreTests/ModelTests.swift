@@ -295,3 +295,14 @@ import Testing
   #expect(await m.openMain()?.contains("the reason") == true)
   #expect(!m.busy)
 }
+
+@Test func A25_every_claude_shows_claudes_version() throws {
+  let copies = [Sample.copy("Work"), Sample.copy("Old", update: "available", version: "0.4.0"),
+                Sample.copy("Older", update: "available", version: ""), Sample.copy("New", update: "newer", version: "9.0.0")]
+  let status = try Status(json: Data(Sample.status(copies: copies).utf8))
+  #expect(status.claude.versionWords == "Claude 1.2.3")
+  #expect(status.copies[0].updateWords == nil)
+  #expect(status.copies[1].updateWords == "Needs an update" && status.copies[2].updateWords == "Needs an update")
+  #expect(status.copies[3].updateWords == "Made by a newer SecundOh")
+  #expect(try Status(json: Data(Sample.status(claude: false).utf8)).claude.versionWords == "unknown version")
+}

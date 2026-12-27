@@ -5,6 +5,8 @@ public struct Status: Decodable, Equatable, Sendable {
   public struct Claude: Decodable, Equatable, Sendable {
     public let installed: Bool
     public let version, app, data: String
+    /// The same for every copy, as they all run this app (D49)
+    public var versionWords: String { version.isEmpty ? "unknown version" : "Claude \(version)" }
     public let running: Running
     /// nil if it couldn't be measured
     public let dataBytes: Int?
@@ -28,6 +30,15 @@ public struct Status: Decodable, Equatable, Sendable {
     public var sizeWords: String? { Status.sizeWords(dataBytes) }
 
     public var stateWords: String { running.words }
+
+    /// nil if there is nothing to say
+    public var updateWords: String? {
+      switch update {
+      case .none: nil
+      case .available: "Needs an update"
+      case .newer: "Made by a newer SecundOh"
+      }
+    }
   }
 
   public struct Router: Decodable, Equatable, Sendable {
