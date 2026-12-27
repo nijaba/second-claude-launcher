@@ -1,6 +1,7 @@
 # Design: SecundOh, the setup app
 
-Approved by the owner on 2026-12-27. The app isn't built yet. The scripts it uses are described in `design.md`, and the
+Approved by the owner on 2026-12-27. An unsigned trial is built, with part of the
+screens below; `build-plan.md` says which phases are done. The scripts it uses are described in `design.md`, and the
 phases are in `build-plan.md`. The open questions below are still open.
 
 ## What it is
@@ -13,7 +14,7 @@ their own. It is unofficial: not made or supported by Anthropic, and the app say
 
 ## Decisions
 
-D32 to D44, in [design.md](design.md).
+D32 to D48, in [design.md](design.md).
 
 ## Open questions for the owner
 

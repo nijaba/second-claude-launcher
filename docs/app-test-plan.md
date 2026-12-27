@@ -57,6 +57,7 @@ The tests above also cover the actions added then.
 | B5 | No library that doesn't come with macOS is linked or included | D33 |
 | B6 | Without `signing.local` it builds an app for this Mac only; its output never has the signing name or team ID | D43 |
 | B7 | Signed: `codesign --verify` and `spctl` accept the app and the `.dmg`, and Apple's answer is attached | D32 |
+| B8 | `--install` puts the app in `~/Applications` and opens it. It never replaces an app that isn't SecundOh, a link, or a SecundOh that is open. It runs no tests and skips B1, as the app stays on that Mac | D48 |
 
 P1 already searches the repository for personal details. Before phase 10, the organization's name and team ID are added to
 its private list, which git ignores.

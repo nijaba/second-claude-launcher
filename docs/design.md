@@ -2,7 +2,7 @@
 
 Design approved by the owner on 2026-12-26, with the changes of that day's reviews (D8 to D21).
 
-Approved on 2026-12-27, not built yet: a setup app, in [app-design.md](app-design.md) (D32 to D44).
+The setup app, approved on 2026-12-27 and built as an unsigned trial, is in [app-design.md](app-design.md) (D32 to D48).
 
 ## What it is
 
@@ -63,6 +63,7 @@ It is unofficial: not made or supported by Anthropic.
 | D45 | The project is called SecundOh (for a few hours, Secundau) in everything people read, and its GitHub repository `secundoh`. The IDs that installed copies depend on keep the earlier name: the `local.second-claude-launcher` bundle IDs, the `.second-claude-launcher` marker, the terminal command's second line and the `SCL` keys. The apps it makes keep their names, `Claude <Name>` and `Claude Link Router`. | Owner, 2026-12-27; the IDs kept so that updates still recognize what they made |
 | D46 | The app shows the disk space each copy's data takes, and a button opens Claude's usage page in the browser. It doesn't show plan limits: there is no documented way for another app to read them, and the project never touches sign-in tokens. | Owner, 2026-12-27 |
 | D47 | The main Claude is listed first, with its state, version and disk space, and can be opened. It can't be edited or removed: `Claude.app` is never changed, so it gets no badge or color. | Owner, 2026-12-27 |
+| D48 | Until there is a signed download, people build the app on their own Mac with one command, `app/build.zsh --install`, which needs Xcode. The README starts with the app; the scripts are in `docs/advanced.md`. | Owner, 2026-12-27: the app first, the command line as advanced. The build command is the way to make that possible today |
 
 ## Commands
 

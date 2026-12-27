@@ -1,6 +1,8 @@
 #!/bin/zsh
 # Builds app/.build/SecundOh.app from the last commit, and checks it (docs/app-test-plan.md, "The build"). Needs Xcode.
 #   app/build.zsh              tests, builds and checks
+#   app/build.zsh --install    builds and checks, then puts it in ~/Applications and opens it, for people who use it:
+#                              no tests, and no search for personal details, as the app stays on this Mac
 #   app/build.zsh --check APP  only checks an app that is already built
 # It is signed for this Mac only: signing for other Macs comes with phase 10.
 emulate -L zsh
@@ -29,7 +31,8 @@ check_app() {
 
   # B1: the word itself isn't printed, only where it was found
   words=(${(f)"$(personal_words)"} "$root")
-  (( ${#words} > 1 )) || problem B1 "there is no list of personal details to search for"
+  (( install )) && words=()
+  (( install || ${#words} > 1 )) || problem B1 "there is no list of personal details to search for"
   for w in $words; do
     f=$(LC_ALL=C grep -rlia -F -- "$w" "$a") && problem B1 "a personal detail or the build folder is in ${f//$a\//}"
   done
@@ -62,6 +65,20 @@ check_app() {
   return $bad
 }
 
+# B8: puts the built app in ~/Applications, never over an app that isn't SecundOh, nor one that is open
+target=$HOME/Applications/SecundOh.app
+can_install() {
+  [[ ! -L $target ]] || die "$target is a link, so it wasn't replaced."
+  [[ ! -e $target ]] || [[ $(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$target/Contents/Info.plist" 2>/dev/null) == io.github.nijaba.secundoh ]] ||
+    die "$target is another app, so it wasn't replaced. Move or rename it first."
+  /bin/ps -axww -o comm= | grep -qxF -- "$target/Contents/MacOS/SecundOh" && die "SecundOh is open. Quit it, then run this again."
+  return 0
+}
+
+install=0
+[[ ${1:-} == --install && $# == 1 ]] && { install=1; shift }
+(( install )) && can_install
+
 logs=$(mktemp -d "${TMPDIR:-/tmp}/secundoh-build.XXXXXX") || die "couldn't make a temporary folder."
 trap 'rm -rf -- "$logs"' EXIT
 
@@ -72,10 +89,13 @@ if [[ ${1:-} == --check && $# == 2 ]]; then
   print -r -- "All checks passed."
   exit 0
 fi
-(( $# == 0 )) || die "usage: app/build.zsh [--check APP]"
+(( $# == 0 )) || die "usage: app/build.zsh [--install | --check APP]"
 
 [[ -z $(git -C "$root" status --porcelain) ]] || die "there are uncommitted changes. Commit them first."
 
+xcrun --find swift > /dev/null 2>&1 || die "it needs Xcode, free in the App Store. Open it once after installing it."
+
+if (( ! install )); then
 print -r -- "Running the tests…"
 # Each kind of test at the same time as the others
 typeset -A jobs_of
@@ -92,8 +112,9 @@ if (( ${#failed} )); then
   for kind in $failed; do cat "$logs/$kind" >&2; done
   die "tests failed: $failed."
 fi
+fi
 
-print -r -- "Building…"
+print -r -- "Building… (this can take a minute or two)"
 cd "$here" || exit 1
 # A Swift program holds the full path of its source folder, user name included: it is replaced
 flags=(-c release --product SecundOh -Xswiftc -gnone
@@ -150,3 +171,11 @@ check_app "$new" || die "the app failed its checks, and wasn't kept."
 rm -rf -- "$app"
 mv "$new" "$app" || die "couldn't move it to app/.build."
 print -r -- "Made $app (version $version, for this Mac only)."
+
+if (( install )); then
+  can_install    # again, as it may have been opened meanwhile
+  mkdir -p "$HOME/Applications" && /usr/bin/ditto --norsrc --noextattr "$app" "$logs/SecundOh.app" && rm -rf -- "$target" &&
+    mv "$logs/SecundOh.app" "$target" || die "couldn't put it in $HOME/Applications. The built app is in $app."
+  print -r -- "Installed $target."
+  /usr/bin/open "$target" || die "couldn't open it. Open it from $HOME/Applications."
+fi
