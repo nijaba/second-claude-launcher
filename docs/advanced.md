@@ -16,7 +16,7 @@ Unofficial: not made or supported by Anthropic.
 
 The app runs these scripts, so you can mix both. They need macOS, Claude in `/Applications`, and git to get them: the
 first time, macOS offers to install it, with Apple's command line tools. Or download the ZIP from GitHub's **Code**
-button. The link router, borders and notifications also need the app, as SecundOh does that work itself, hidden.
+button. The link router, borders, shortcuts and notifications also need the app, as SecundOh does that work itself, hidden.
 
 ```bash
 git clone https://github.com/nijaba/secundoh.git

@@ -6,7 +6,7 @@ usual Claude stays as it is.
 
 **Unofficial:** not made or supported by Anthropic.
 
-<img src="docs/images/copies.png" width="560" alt="SecundOh's window. The main Claude is listed first, with an Open button. Below it, Claude Work and Claude Studio each have Open, Edit and Remove buttons. At the bottom, three switches: colored borders, links and notifications.">
+<img src="docs/images/copies.png" width="560" alt="SecundOh's window. The main Claude is listed first, with an Open button. Below it, Claude Work and Claude Studio each have Open, Edit and Remove buttons. At the bottom, switches for colored borders, links, shortcuts, notifications and a daily check for new versions.">
 
 *Made-up copies, with placeholder icons. On your Mac, a second Claude has Claude's icon, or a picture of yours, with
 your badge on it.*
@@ -30,7 +30,7 @@ app/build.zsh --install
 SecundOh opens when it's ready. It's in the Applications folder inside your home folder, `~/Applications`. Keep the
 `secundoh` folder, as updates need it.
 
-Don't want Xcode? The [command line](docs/advanced.md) makes and manages second Claudes without it. Only the three
+Don't want Xcode? The [command line](docs/advanced.md) makes and manages second Claudes without it. Only the four
 switches [in the background](#let-secundoh-help-in-the-background) need the app.
 
 ## Add a second Claude
@@ -133,7 +133,7 @@ With **Notifications** on, SecundOh tells you which ones to reopen, about a minu
 
 ## Remove SecundOh
 
-**Turn the three switches off first**, so that Claude gets its links back and no login item stays behind. Then quit
+**Turn the four switches off first**, so that Claude gets its links back and no login item stays behind. Then quit
 SecundOh and drag it from `~/Applications` to the Trash. Your second Claudes go on working without it.
 
 ## If something goes wrong
