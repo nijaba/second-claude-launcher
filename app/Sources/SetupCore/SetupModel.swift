@@ -24,11 +24,12 @@ import Observation
 
   /// Runs one change, then reads the state again. False if it couldn't start.
   @discardableResult public func perform(_ action: Action) async -> Bool {
-    guard canChange else { return false }
+    guard canChange, action.isConfirmed else { return false }
+    let folder = status?.copies.first { $0.name == action.name }?.data
     busy = true
     report = nil
     do {
-      report = Report(action, try await runner.run(action.call))
+      report = Report(action, try await runner.run(action.call), folder: folder)
     } catch {
       report = Report(action, couldNotRun: error)
     }

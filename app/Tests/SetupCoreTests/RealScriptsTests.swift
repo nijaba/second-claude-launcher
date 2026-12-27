@@ -38,6 +38,16 @@ import Testing
   #expect(m.report?.next == .fixInput && m.status?.copies.count == 1)
   await m.perform(.remove(name: "Work"))
   #expect(m.report?.succeeded == true && m.status?.copies.isEmpty == true)
-  #expect(m.report?.deleteCommand == "\(repository.path)/uninstall.sh --delete-data Work")
   #expect(box.read("home/.claude-instances/work/desktop/keep.txt") == "my chats")
+
+  // Its data, once the app is gone; then an app and its data together
+  let kept = try #require(m.report?.keptData)
+  #expect(kept.folder == box.home.appending(path: ".claude-instances/work").path)
+  await m.perform(.remove(name: "Work", delete: DeleteData(folder: kept.folder, typed: "Work")))
+  #expect(m.report?.succeeded == true && !box.exists("home/.claude-instances/work"), "\(m.report?.message ?? "")")
+  await m.perform(.add(name: "Play", badge: "P", color: "#112233"))
+  #expect(m.status?.copies.count == 1 && box.exists("home/.claude-instances/play"))
+  let play = try #require(m.status?.copies.first)
+  await m.perform(.remove(name: "Play", delete: DeleteData(folder: play.data, typed: "Play")))
+  #expect(m.report?.succeeded == true && m.status?.copies.isEmpty == true && !box.exists("home/.claude-instances/play"))
 }

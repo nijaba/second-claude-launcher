@@ -77,6 +77,7 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | I22 | `--accept-files-in` naming the folder in use makes the copy without a terminal, and the folder stays unmarked; naming another folder, or none, is refused with 11 | D39 |
 | I23 | `--accept-files-in` overrides nothing else: the folders of D11, another copy's folder and a symbolic link are still refused | D39, D11 |
 | I24 | `--no-path-check`: the command is made, the message says "if Terminal doesn't find it", and a file that isn't ours is still left alone | D30 |
-| U8 | `uninstall.sh --delete-data` still refuses without a terminal, whatever other options are given | D40, D5 |
+| U8 | `uninstall.sh --delete-data` still refuses without a terminal, whatever other options than `--typed-name` are given | D40, D5 |
+| U9 | `--typed-name` stands for typing the name: only the exact name counts, anything else removes nothing (code 2); a running copy and a folder that isn't provably ours are still kept; it only goes with `--delete-data` | D40, D5, D10 |
 | R19 | Scripts with the quarantine flag make a copy and a router whose files don't have it | D32 |
 | P1 | No personal details in tracked files or commit authors | |

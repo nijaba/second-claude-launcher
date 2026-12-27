@@ -131,21 +131,50 @@ import Testing
   #expect(box.calls.count == 3)
 }
 
-@MainActor @Test func A13_data_is_never_deleted_and_the_command_is_shown() async throws {
-  for action in [Action.add(name: "Work", badge: "C2", color: "#009E94"), .remove(name: "Work")] {
-    #expect(!action.call.arguments.contains("--delete-data"))
+@Test func A13_only_the_exact_name_confirms() {
+  #expect(DeleteData(folder: "/x/work", typed: "Work").confirms("Work"))
+  for typed in ["", "work", "Work ", " Work", "Wor", "WORK", "Work\n"] {
+    #expect(!DeleteData(folder: "/x/work", typed: typed).confirms("Work"), "\(typed)")
   }
+}
+
+@Test func A13_what_was_typed_is_passed_unchanged() {
+  // without it, nothing about the data is passed
+  #expect(Action.add(name: "Work", badge: "C2", color: "#009E94").call.arguments.contains("--delete-data") == false)
+  #expect(Action.remove(name: "Work").call == ScriptCall("uninstall.sh", ["--", "Work"]))
+  // the script compares it with the name: it must not be tidied up, nor replaced by the name
+  for typed in ["Work", "work ", "", "--x"] {
+    #expect(Action.remove(name: "Work", delete: DeleteData(folder: "/x/my data", typed: typed)).call
+      == ScriptCall("uninstall.sh", ["--delete-data", "--data", "/x/my data", "--typed-name", typed, "--", "Work"]))
+  }
+}
+
+@MainActor @Test func A13_an_unconfirmed_deletion_does_not_run() async throws {
   let box = try Sandbox()
-  try box.standInStatus()
-  let command = "'/Applications/My Apps/x'/uninstall.sh --delete-data --data '/Users/x/My Data' Work"
-  try box.script("uninstall.sh", "cat <<'END'\nRemoved it.\nIts data is kept in /x. To delete it, run:\n  \(command)\nEND")
+  try box.standInStatus(Sample.status(copies: [Sample.copy()]))
+  try box.script("uninstall.sh", "print -r -- uninstall >> '\(box.folder.path)/calls'")
+  let m = model(box)
+  await m.refresh()
+  #expect(await m.perform(.remove(name: "Work", delete: DeleteData(folder: "/x/work", typed: "work"))) == false)
+  #expect(box.calls == ["status"])
+}
+
+@MainActor @Test func A13_after_removing_a_copy_its_kept_data_can_be_deleted() async throws {
+  let box = try Sandbox()
+  try box.standInStatus(Sample.status(copies: [Sample.copy()]))
+  try box.script("uninstall.sh", "print Removed it.")
   let m = model(box)
   await m.refresh()
   await m.perform(.remove(name: "Work"))
-  #expect(m.report?.deleteCommand == command)
-  try box.script("uninstall.sh", "print Removed it.")
+  // the folder is the one status.sh gave before the copy went
+  #expect(m.report?.keptData == KeptData(name: "Work", folder: "/Users/x/.claude-instances/work"))
+  // not after a failure, nor once deleted
+  try box.script("uninstall.sh", "exit 1")
   await m.perform(.remove(name: "Work"))
-  #expect(m.report?.deleteCommand == nil)
+  #expect(m.report?.keptData == nil)
+  try box.script("uninstall.sh", "print Deleted it.")
+  await m.perform(.remove(name: "Work", delete: DeleteData(folder: "/Users/x/.claude-instances/work", typed: "Work")))
+  #expect(m.report?.succeeded == true && m.report?.keptData == nil)
 }
 
 @MainActor @Test func A14_a_running_copy_is_left_to_the_user() async throws {

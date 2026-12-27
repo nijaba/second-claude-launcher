@@ -21,10 +21,10 @@ They never touch real apps, data, links or the Dock, or use the network.
 | A7 | State `unknown` is never shown as stopped | D35, D13 |
 | A8 | Each exit code gives the right next step; an unknown one is shown as a failure, with the script's message | D36 |
 | A9 | After a change, successful or not, the state is read again; what is shown comes from that, not from the click | D34 |
-| A13 | No screen or action passes `--delete-data`; after Remove, the command shown is the one the script printed | D40 |
+| A13 | Data is deleted only when the user typed exactly the copy's name: until then the button is off, and `--delete-data` is never passed without what was typed, unchanged. Removing without it keeps the data | D40, D5 |
 | A14 | Remove, for a running copy, asks to quit it; the app sends no quit or other event to Claude | D41 |
 | A17 | Outside `/Applications` and `~/Applications`, or run from macOS's temporary place, it only asks to be moved | |
-| A20 | With the real scripts, a temporary `HOME` and the stand-in tools: add a copy, see it listed, remove it; its data is kept | D34, D5 |
+| A20 | With the real scripts, a temporary `HOME` and the stand-in tools: add a copy, see it listed, remove it; its data is kept until its name is typed | D34, D5, D40 |
 
 ## Phase 11: every screen
 
@@ -34,6 +34,7 @@ The tests above also cover the actions added then.
 | --- | --- | --- |
 | A10 | Update is offered for no version or an older one, and not for the same or a newer one | D37 |
 | A11 | Code 11 asks with the folder's name; Cancel runs nothing; accepting runs install again with `--accept-files-in` and that same folder | D39 |
+| A21 | Add refuses the name of a listed copy, whatever its case, and points to Edit | D14 |
 | A12 | Edit sends only what changed; the name can't be changed | D14 |
 | A15 | The router can't be turned on when another app has the links; sign-in choices are those of the status | D31, D24 |
 | A16 | No request is made until Check for Updates is clicked, then one, with no name, version or setting in it; no connection, or an answer that can't be read, says so | D42 |

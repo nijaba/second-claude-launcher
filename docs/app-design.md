@@ -78,14 +78,16 @@ It opens a copy by asking macOS to open that copy's app, as a click in Finder do
 
 - A name can't be changed later, as it names the app and its folder. The form says so.
 - The name, badge and color are checked while typing, for quick help only. The script decides.
+- A name that a listed copy already has is refused, pointing to Edit: installing again would reset its badge and color.
 - Exit code 11 brings a question that names the folder, says it will be used as it is and never deleted by us. Its
   default button is Cancel.
 - After an edit that changes the icon, the Dock restarts; the form says so before Save. A checkbox skips it.
 - If the data folder changes, it says where the old data still is (D14).
 
 **Remove.** Says that the app and its terminal command go and the data stays, and where. If the copy is running, it asks
-the user to quit it. Afterwards it shows the command that deletes the data, with a Copy button (D40). That command needs
-the setup app to stay where it is, and the text says so.
+the user to quit it. A box, off at first, also deletes its data: the chats,
+sign-in and settings. It names the folder, says that this can't be undone, and the button stays off until the copy's name
+is typed (D40). After a removal that kept the data, the same can be done with Delete Its Data.
 
 **Links.** Router on or off, and who gets sign-in links (D31). Before turning it on, it says that macOS may show a
 background item notice, that Claude's connectors then sign in through the browser, and not to use it if the organization
@@ -106,7 +108,7 @@ only at first.
 ## Where the app must be
 
 macOS can run an app opened straight from a disk image or the Downloads folder from a hidden, temporary, read-only
-place. The delete command of `uninstall.sh` would then name a path that soon disappears. So if the app isn't in `/Applications` or
+place, which soon disappears with the scripts in it. So if the app isn't in `/Applications` or
 `~/Applications`, it asks the user to drag it there and offers nothing else.
 
 ## Check for updates (D42)
@@ -162,7 +164,6 @@ Each could change or stop the plan, so they come before the screens. The first g
 ## Limits
 
 - The user still has to replace the app and click Update All for a new version.
-- Deleting data still needs Terminal.
 - A copy started outside `~/Applications`, or made by other means, isn't listed, except as a choice for sign-in links.
 - If the organization's membership ends, no new version can be signed. The published ones should keep opening.
 - Two ways to do the same thing means more to test for each release.

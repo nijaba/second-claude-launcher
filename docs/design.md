@@ -55,7 +55,7 @@ It is unofficial: not made or supported by Anthropic.
 | D37 | Each copy and the router record the version that made them. | Owner, 2026-12-27 |
 | D38 | A new `update.sh` updates every copy and the router, keeping their settings. | Owner, 2026-12-27 |
 | D39 | A folder that already has files can be confirmed outside a terminal, only by naming that exact folder again (amends D10). | Owner, 2026-12-27 |
-| D40 | The app never deletes data. It shows the command that does, to run in Terminal, where the name is typed (D5 unchanged). | Owner, 2026-12-27 |
+| D40 | The app can delete a copy's data, once the user has typed that copy's name in it. It passes the script exactly what was typed (`--typed-name`), and the script compares it with the name and keeps every other check: D5, D10, D19 and D20 hold. | Owner, 2026-12-27; replaces "the app never deletes data" |
 | D41 | The app never quits, reopens or signs in a copy of Claude, and never reads inside a data folder. | Owner, 2026-12-27 |
 | D42 | It uses the network only when the user clicks "Check for updates". No tracking, no crash reports, no automatic update. | Owner, 2026-12-27 |
 | D43 | The organization's name and Apple team ID are never in the repository. They are in the signature of the published app, where anyone can read them. | Owner, 2026-12-27 |
@@ -66,7 +66,7 @@ It is unofficial: not made or supported by Anthropic.
 
 ```
 ./install.sh [options] <Name>
-./uninstall.sh [--delete-data [--data DIR]] <Name>
+./uninstall.sh [--delete-data [--data DIR] [--typed-name TEXT]] <Name>
 ```
 
 ### Name (D9)
@@ -226,7 +226,8 @@ folder. Before asking anything it refuses, deleting nothing and saying why, if: 
 marker with this slug, breaks the link rules, is used by another installed copy (overlap, D18), or a Claude is using
 its `desktop/` (or `ps` fails). Then it asks for the name as below.
 - `--delete-data`: before removing anything, shows the instance folder and its size and asks the user to type the
-  name. Any other answer removes nothing. Without a terminal it refuses and removes nothing.
+  name. Any other answer removes nothing. Without a terminal it refuses and removes nothing, unless a program passes
+  what the user typed in it with `--typed-name TEXT` (D40): it must be exactly the name, or nothing is removed (code 2).
 - The data is deleted only if the instance folder passes the link rules of D17 and holds a marker with this slug;
   otherwise the app is removed, the folder kept, and it says why. Then only `desktop/`, `code/` and the marker are
   deleted (a link there is removed, never followed), and the folder itself if that leaves it empty. Anything else

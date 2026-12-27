@@ -21,13 +21,15 @@ struct MoveView: View {
 struct CopiesView: View {
   let model: SetupModel
   @State private var adding = false
-  @State private var removing: Status.Copy?
+  @State private var removing: Removal?
   @State private var openProblem: String?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       list.frame(maxWidth: .infinity, maxHeight: .infinity)
-      if let report = model.report { ReportView(report: report) { model.dismissReport() } }
+      if let report = model.report { ReportView(report: report, canChange: model.canChange) { model.dismissReport() } deleteData: {
+        removing = Removal(name: $0.name, folder: $0.folder, installed: false)
+      } }
       HStack {
         Text("Trial version. \(unofficial)").font(.footnote).foregroundStyle(.secondary)
         Spacer()
@@ -44,12 +46,7 @@ struct CopiesView: View {
       Task { await model.refresh() }
     }
     .sheet(isPresented: $adding) { AddView(model: model) }
-    .confirmationDialog("Remove Claude \(removing?.name ?? "")?", isPresented: .isSet($removing), presenting: removing) { copy in
-      Button("Remove") { Task { await model.perform(.remove(name: copy.name)) } }
-      Button("Cancel", role: .cancel) {}
-    } message: { copy in
-      Text("This removes the app and its terminal command. Its data stays in \(copy.data).")
-    }
+    .sheet(item: $removing) { RemoveView(model: model, removal: $0) }
     .alert("Couldn't open it", isPresented: .isSet($openProblem)) {} message: { Text(openProblem ?? "") }
   }
 
@@ -71,7 +68,9 @@ struct CopiesView: View {
                                description: Text("Add one for your other account. Copies made by hand aren't listed."))
       } else {
         List(status.copies) { copy in
-          CopyRow(copy: copy, canChange: model.canChange) { open(copy) } remove: { removing = copy }
+          CopyRow(copy: copy, canChange: model.canChange) { open(copy) } remove: {
+            removing = Removal(name: copy.name, folder: copy.data, installed: true)
+          }
         }
       }
     } else {
@@ -116,7 +115,9 @@ private struct CopyRow: View {
 
 private struct ReportView: View {
   let report: Report
+  let canChange: Bool
   let dismiss: () -> Void
+  let deleteData: (KeptData) -> Void
 
   var body: some View {
     GroupBox {
@@ -132,15 +133,63 @@ private struct ReportView: View {
           Text(report.message).font(.callout).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxHeight: 110)
-        if let command = report.deleteCommand {
-          Button("Copy the Command That Deletes Its Data") {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(command, forType: .string)
-          }
+        if let kept = report.keptData {
+          Button("Delete Its Data…") { deleteData(kept) }.disabled(!canChange)
         }
       }
       .padding(6)
     }
+  }
+}
+
+/// A copy to remove, or one already removed whose data is still there
+private struct Removal: Identifiable {
+  let name, folder: String
+  let installed: Bool
+  var id: String { folder }
+}
+
+private struct RemoveView: View {
+  let model: SetupModel
+  let removal: Removal
+  @Environment(\.dismiss) private var dismiss
+  @State private var deleting: Bool
+  @State private var typed = ""
+
+  init(model: SetupModel, removal: Removal) {
+    self.model = model
+    self.removal = removal
+    _deleting = State(initialValue: !removal.installed)
+  }
+
+  private var delete: DeleteData? { deleting ? DeleteData(folder: removal.folder, typed: typed) : nil }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      Text(removal.installed ? "Remove Claude \(removal.name)?" : "Delete the data of Claude \(removal.name)?").font(.headline)
+      if removal.installed {
+        Text("This removes the app and its terminal command. Its data stays in \(removal.folder), unless you delete it too.")
+        Toggle("Also delete its data", isOn: $deleting)
+      }
+      if deleting {
+        Label("This deletes its chats, sign-in and settings in \(removal.folder). It can't be undone.",
+              systemImage: "exclamationmark.triangle")
+        TextField("Type \(removal.name) to confirm", text: $typed).textFieldStyle(.roundedBorder).autocorrectionDisabled()
+      }
+      HStack {
+        Spacer()
+        Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+        // Not the default button: Return must not remove anything
+        Button(!deleting ? "Remove" : removal.installed ? "Remove and Delete Data" : "Delete Data", role: .destructive) {
+          Task { await model.perform(.remove(name: removal.name, delete: delete)) }
+          dismiss()
+        }
+        .disabled(!model.canChange || delete?.confirms(removal.name) == false)
+      }
+    }
+    .fixedSize(horizontal: false, vertical: true)
+    .padding(20)
+    .frame(width: 420)
   }
 }
 

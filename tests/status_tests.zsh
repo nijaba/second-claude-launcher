@@ -412,6 +412,45 @@ test_U8_no_option_replaces_the_typed_name() {
   done
 }
 
+test_U9_a_program_can_pass_the_typed_name() {
+  install_app --no-icon Work >/dev/null 2>&1
+  local d="$HOME/.claude-instances/work" typed code
+  for typed in work "Work " Wor "" --delete-data '*' "W*"; do
+    code=0; uninstall_app --delete-data --typed-name "$typed" -- Work >/dev/null 2>&1 </dev/null || code=$?
+    [[ $code == 2 ]] || fail_test "'$typed' gave $code"
+    expect test -d "$d/desktop"
+    expect test -e "$(app_of Work)"
+  done
+  # only with --delete-data
+  code=0; uninstall_app --typed-name Work Work >/dev/null 2>&1 </dev/null || code=$?
+  [[ $code == 2 ]] || fail_test "without --delete-data it gave $code"
+  expect test -e "$(app_of Work)"
+
+  # as if typed: the app and its data go, or the data alone once the app is gone
+  uninstall_app --delete-data --data "$d" --typed-name Work -- Work >/dev/null </dev/null
+  expect_not test -e "$(app_of Work)"
+  expect_not test -e "$d"
+  install_app --no-icon Work >/dev/null 2>&1
+  uninstall_app Work >/dev/null 2>&1
+  uninstall_app --delete-data --data "$d" --typed-name Work -- Work >/dev/null </dev/null
+  expect_not test -e "$d"
+
+  # a folder that isn't ours is still kept
+  mkdir -p "$HOME/.claude-instances/beta/desktop"
+  expect_not uninstall_app --delete-data --typed-name Beta -- Beta >/dev/null 2>&1 </dev/null
+  expect test -d "$HOME/.claude-instances/beta/desktop"
+}
+
+test_U9_a_running_copy_is_still_kept() {
+  install_app --no-icon Work >/dev/null 2>&1
+  local d="$HOME/.claude-instances/work" code=0
+  add_proc 4242 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$d/desktop"
+  uninstall_app --delete-data --typed-name Work -- Work >/dev/null 2>&1 </dev/null || code=$?
+  [[ $code == 10 ]] || fail_test "it gave $code"
+  expect test -d "$d/desktop"
+  expect test -e "$(app_of Work)"
+}
+
 test_R19_the_downloaded_flag_is_not_passed_on() {
   mkdir "$T/copy"
   cp -R "$ROOT"/{install.sh,router.sh,launcher.zsh,VERSION,lib} "$T/copy/"
