@@ -405,3 +405,113 @@ test_R16_the_copy_that_got_the_link_is_shown() {
   decide route 'claude://login/x'
   expect_eq "$(shown)" ''
 }
+
+test_R17_the_sign_in_setting_chooses_the_copy() {
+  local u='claude://claude.ai/magic-link#x' o='claude://claude.ai/new'
+  # last
+  copies 11 Claude 12 'Claude Work'; svc signin last; svc last 12
+  decide route $u
+  expect_eq "$(calls)" "send 12 $u"
+  copies 11 Claude 12 'Claude Work'; svc signin last; svc front 11
+  decide route $u
+  expect_eq "$(calls)" "send 11 $u"
+  copies 11 Claude 12 'Claude Work'; svc signin last
+  decide route $u
+  expect_eq "$(calls)" "ask [Claude|Claude Work] default [] about a sign-in link"
+  copies 12 'Claude Work'; svc signin last
+  decide route $u
+  expect_eq "$(calls)" "send 12 $u"
+  copies; svc signin last
+  decide route $u
+  expect_eq "$(calls)" "openmain $u"
+
+  # one copy, whichever was used last
+  copies 11 Claude 12 'Claude Work' 13 'Claude Work2'; svc signin 'Claude Work'; svc last 13
+  decide route $u
+  expect_eq "$(calls)" "send 12 $u"
+  copies 11 Claude 12 'Claude Work'; svc signin Claude; svc last 12
+  decide route $u
+  expect_eq "$(calls)" "send 11 $u"
+  # it isn't running: ask, even with one copy
+  copies 11 Claude 13 'Claude Work2'; svc signin 'Claude Work'; svc last 13; svc choice Claude
+  decide route $u
+  [[ "$(calls)" == "ask [Claude|Claude Work2] default [Claude Work2] about a sign-in link"*"send 11 $u" ]] || fail_test "two others: $(calls)"
+  copies 11 Claude; svc signin 'Claude Work'
+  decide route $u
+  [[ "$(calls)" == "ask [Claude] default "*"about a sign-in link"* && "$(calls)" != *send* ]] || fail_test "one other: $(calls)"
+  # none running
+  copies; svc signin 'Claude Work'
+  decide route $u
+  [[ "$(calls)" == "alert "*"Claude Work"* && "$(calls)" != *openmain* ]] || fail_test "none: $(calls)"
+  copies; svc signin Claude
+  decide route $u
+  expect_eq "$(calls)" "openmain $u"
+
+  # other links aren't changed by it
+  copies 11 Claude 12 'Claude Work'; svc signin 'Claude Work'; svc last 11
+  decide route $o
+  expect_eq "$(calls)" "send 11 $o"
+  copies; svc signin 'Claude Work'
+  decide route $o
+  expect_eq "$(calls)" "openmain $o"
+}
+
+test_R18_router_sign_in_records_the_setting() {
+  # in the app, and in the program it runs
+  recorded() {
+    expect_eq "$(router_get SCLSignIn)" "$1" &&
+      expect_eq "$(/usr/bin/osascript -e 'on run argv' -e 'return (load script (POSIX file (item 1 of argv)))'"'s SIGN_IN" -e 'end run' \
+        "$(ROUTER_APP)/Contents/Resources/Scripts/main.scpt")" "$1"
+  }
+  expect_not router sign-in last >/dev/null 2>&1
+  expect_not test -e "$(ROUTER_APP)"
+  router install >/dev/null 2>&1
+  recorded ask
+  install_app --no-icon Work >/dev/null 2>&1
+
+  expect router sign-in last >/dev/null 2>&1
+  recorded last
+  expect test -f "$TOOLS/agent"
+  expect_eq "$(cat "$TOOLS/scheme")" $ROUTER_ID
+  expect /usr/bin/codesign --verify --strict "$(ROUTER_APP)"
+  out=$(router status 2>/dev/null)
+  [[ $out == *ign-in*last* ]] || fail_test "status, last: $out"
+
+  # a copy: made by install and not running, by either name; the main one; one made elsewhere, while it runs
+  local n
+  for n in Work work 'Claude Work'; do
+    router sign-in ask >/dev/null 2>&1
+    expect router sign-in $n >/dev/null 2>&1
+    recorded 'Claude Work' || return 1
+  done
+  router install >/dev/null 2>&1
+  recorded 'Claude Work'
+  out=$(router status 2>/dev/null)
+  [[ $out == *ign-in*"Claude Work"* ]] || fail_test "status, copy: $out"
+  expect router sign-in claude >/dev/null 2>&1
+  recorded Claude
+  expect_not router sign-in mine >/dev/null 2>&1
+  add_proc 16 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$HOME/Old Copies/mine --flag"
+  expect router sign-in mine >/dev/null 2>&1
+  recorded mine
+
+  # refused, and nothing changes: unknown, empty, too many, none, or a name that fits two copies
+  add_proc 17 "$(CLAUDE_BIN)" "$(CLAUDE_BIN) --user-data-dir=$HOME/other/work"
+  : > "$(ROUTER_APP)/Contents/untouched"
+  for n in Nobody lst '' work; do
+    expect_not router sign-in "$n" >/dev/null 2>&1 || return 1
+  done
+  expect_not router sign-in >/dev/null 2>&1
+  expect_not router sign-in last more >/dev/null 2>&1
+  expect_not router install last >/dev/null 2>&1
+  : > "$TOOLS/ps.fail"
+  expect_not router sign-in mine >/dev/null 2>&1
+  rm "$TOOLS/ps.fail"
+  expect test -e "$(ROUTER_APP)/Contents/untouched"
+  recorded mine
+
+  # forgotten with the router
+  router uninstall >/dev/null 2>&1
+  router install >/dev/null 2>&1
+  recorded ask
+}

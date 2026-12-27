@@ -44,6 +44,7 @@ It is unofficial: not made or supported by Anthropic.
 | D28 | A link that names a session (`local_` and an ID) goes to the running copy that has that session's file. If none has it, the router says so and asks. It looks only at file names, never in the files. | Owner, 2026-12-26 |
 | D29 | After sending a link, the router sends that copy the "reopen" event a click on its Dock icon causes, then brings it forward. A link alone left it behind when its window was closed or in another Space. | Owner, 2026-12-26 |
 | D30 | Install also makes a terminal command, `claude-<slug>`, that runs the user's own Claude Code with the copy's `code/` folder. On by default, also for a copy made before this; `--no-command` turns it off and is remembered. | Owner, 2026-12-27 |
+| D31 | `router.sh sign-in` chooses who gets a sign-in link: `ask` (the default), `last` (the copy used last) or one named copy. It is recorded in the router's app. If that copy isn't running, it asks. | Owner, 2026-12-27 |
 
 ## Commands
 
@@ -245,7 +246,8 @@ Read in Claude's code, not tested:
 ```
 ./router.sh install      makes or updates the router, starts it, and gives it claude://
 ./router.sh uninstall    gives claude:// back to Claude, stops the router and removes it
-./router.sh status       says whether it is installed and running, and which app has claude://
+./router.sh status       says whether it is installed and running, which app has claude://, and the sign-in setting
+./router.sh sign-in ask|last|<copy>      chooses which copy gets a sign-in link (D31)
 ```
 
 ### What install makes
@@ -269,11 +271,28 @@ Read in Claude's code, not tested:
 1. List the running copies: Claude's main processes, not helpers, as the launcher does. If that fails, show an alert.
 2. **None running:** open the link with `Claude.app`, as macOS would without the router.
 3. **One running:** it gets the link.
-4. **Two or more, sign-in link:** ask. The dialog names each copy: "Claude" for the main one, "Claude Work" for one made
+4. **Two or more, sign-in link:** ask, unless the sign-in setting chooses (D31, below). The dialog names each copy: "Claude" for the main one, "Claude Work" for one made
    here, or for any other the short name of its data folder: the last part, or the one before it if that is `desktop`.
    If two copies would get the same name, those with a data folder show the whole folder instead. The most recently
    used one is the default. Cancel drops the link.
 5. **Two or more, any other link:** the most recently used copy gets it.
+
+**The sign-in setting (D31).** It changes sign-in links only:
+
+- `ask`: steps 2 to 4 as they are.
+- `last`: with two or more running, the most recently used copy gets the link, as in step 5. If the router can't tell
+  which that is, it asks. Switching to another copy in the middle of a sign-in sends the link to the wrong one.
+- One copy, by name: that copy gets the link. If others run but not that one, it asks, even with only one running. With
+  none running, `Claude.app` opens the link if the setting is the main copy; if not, an alert says to open the copy it
+  names and click the link again.
+
+`sign-in` takes the names the dialog shows, ignoring case, and `Work` for `Claude Work`. The main copy is `Claude`. The
+name must be that of the main copy, of an app made by install, or of a copy that is running; anything else is refused,
+so that a typing mistake isn't recorded. So is a name that fits two copies. A copy called Ask or Last is `Claude Ask` or
+`Claude Last`.
+
+The setting is `SCLSignIn` in the router's `Info.plist`, and in its program. `sign-in` needs the router installed, and
+builds and swaps it as an update does, which also restarts it. `install` keeps the recorded setting.
 
 **Links to a session (D28).** A session lives in one copy, so these don't follow steps 2 to 5. The link names it as
 `local_` and an ID, as a part of its path or as `session=` in its query. The copy that has it is the one with a file
@@ -334,6 +353,7 @@ real link handler or LaunchAgents.
 
 ### Limits
 
+- With the sign-in setting on `last` or a copy, it doesn't ask, so a sign-in for another copy goes to the wrong one.
 - It guesses: a link clicked for one account opens in the other if that copy was used last.
 - Connector sign-in inside the app is off while the router has the links, so it goes through the browser.
 - A Claude update can change its links or how it claims them.

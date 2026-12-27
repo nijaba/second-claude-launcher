@@ -21,6 +21,12 @@ end svcCopies
 on svcLast()
 	return (my answer("last")) as text
 end svcLast
+-- signin: the sign-in setting; not there: ask
+on svcSignIn()
+	set t to my answer("signin")
+	if t is "" then return "ask"
+	return t
+end svcSignIn
 on svcFront(pids)
 	return (my answer("front")) as text
 end svcFront

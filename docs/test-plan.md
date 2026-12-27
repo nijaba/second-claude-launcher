@@ -59,4 +59,6 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | R14 | A link to a session goes to the running copy that has it, whichever was used last; none has it → says so and asks, even with one copy; none running → the main Claude only if it has it, else an alert; `local_` elsewhere in a link, or not an ID, changes nothing | D28 |
 | R15 | A copy has a session if its data folder has that file name in either sessions folder; other files and missing folders don't count; the list gives each copy's data folder | D28 |
 | R16 | The copy that got the link is then shown, and only that one; not if sending failed or was canceled; if showing it fails, no alert and no second send | D29 |
+| R17 | Sign-in setting: `last` sends to the most recently used copy, else asks; a named copy gets it, or it asks if others run without it, or an alert if none runs; other links don't change | D31 |
+| R18 | `router.sh sign-in` records `ask`, `last` or a known copy, in the app and its program; an unknown or ambiguous name, or no router, is refused and changes nothing; an update keeps it, `status` says it, uninstall forgets it | D31 |
 | P1 | No personal details in tracked files or commit authors | |
