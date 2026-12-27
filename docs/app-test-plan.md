@@ -1,34 +1,10 @@
-# Test plan: the setup app (draft)
+# Test plan: the setup app
 
-**Status: proposed on 2026-12-27, not approved.** Goes with `app-design.md`. These IDs are kept out of `test-plan.md`
-for now, because `tests/run.zsh` fails when an ID there has no test. Each phase moves its script rows there together with
-its tests. The A rows stay here, and `app/test.zsh` checks them against the Swift tests in the same way.
+Approved by the owner on 2026-12-27. Goes with `app-design.md`. The scripts' tests are in `test-plan.md`. The A rows stay
+here, and `app/test.zsh` will check them against the Swift tests as `tests/run.zsh` does for the scripts.
 
-Script tests run as today, with a temporary `HOME` and stand-ins. Swift tests use stand-in scripts and a temporary folder.
-Neither touches real apps, data, links or the Dock, or uses the network.
-
-## Phase 8: scripts
-
-| ID | Behavior | Design |
-| --- | --- | --- |
-| S1 | `status.sh --json` is valid JSON with every field of the design, for no copy, one and several, with and without the router; `status.sh` says the same in text | D35 |
-| S2 | A home folder with a space, quotes, a backslash or an accent comes out right in the JSON | D35 |
-| S3 | `running` is `yes`, `no`, or `unknown` when `ps` fails; `work2` running doesn't make `work` running | D35, D13 |
-| S4 | `links` tells apart the router, Claude, none and another app, which is named; if that can't be read, the copies are still listed | D35 |
-| S5 | `status.sh` changes no file, reads none inside a data folder (an unreadable one gives the same answer), and lists no app without the marker key | D35, D41 |
-| S6 | `signInChoices` are exactly the names that `router.sh sign-in` accepts | D35, D31 |
-| S7 | Each case in the exit code table ends with its code, in every script where it can happen, and still says why on stderr | D36 |
-| S8 | `VERSION` equals the newest version in `CHANGELOG.md`; install and `router.sh` record it; a reinstall records the new one | D37 |
-| S9 | `update.sh` updates every copy and the router, and keeps their data and every recorded setting, `--no-icon`, `--no-command`, a custom folder and the sign-in setting included | D38 |
-| S10 | `update.sh`: one failure doesn't stop the others, is named, and the exit code is 1; no router is installed if there was none; nothing to update succeeds | D38 |
-| S11 | `update.sh` restarts the Dock once if any icon changed, else not at all; names the running copies to quit and reopen | D38, D21, D13 |
-| S12 | `update.sh` leaves a copy or router made by a newer version unchanged, and says so; versions compare as numbers (0.10.0 is newer than 0.9.0) | D37, D38 |
-| S13 | `preview.sh` draws with the badge and color given, refuses the same bad values as install, never replaces a file, and changes nothing else | D34 |
-| I22 | `--accept-files-in` naming the folder in use makes the copy without a terminal, and the folder stays unmarked; naming another folder, or none, is refused with 11 | D39 |
-| I23 | `--accept-files-in` overrides nothing else: the folders of D11, another copy's folder and a symbolic link are still refused | D39, D11 |
-| I24 | `--no-path-check`: the command is made, the message says "if Terminal doesn't find it", and a file that isn't ours is still left alone | D30 |
-| U8 | `uninstall.sh --delete-data` still refuses without a terminal, whatever other options are given | D40, D5 |
-| R19 | Scripts with the quarantine flag make a copy and a router whose files don't have it | D32 |
+Swift tests use stand-in scripts and a temporary folder.
+They never touch real apps, data, links or the Dock, or use the network.
 
 ## Phases 9 to 11: the app
 

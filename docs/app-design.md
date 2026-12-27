@@ -1,7 +1,7 @@
-# Design: the setup app (draft)
+# Design: the setup app
 
-**Status: proposed on 2026-12-27, not approved.** Nothing here is built. Until the owner approves it, `design.md` alone
-is the source of truth. On approval, the decisions below move there with their date, and the phases to `build-plan.md`.
+Approved by the owner on 2026-12-27. The app isn't built yet. The scripts it uses are described in `design.md`, and the
+phases are in `build-plan.md`. The open questions below are still open.
 
 ## What it is
 
@@ -11,23 +11,9 @@ Terminal. People download a `.dmg` from the GitHub release, drag the app to Appl
 It is a window on top of the existing scripts, which ship inside it and still do all the work. The scripts stay usable on
 their own. It is unofficial: not made or supported by Anthropic, and the app says so in its window.
 
-## Proposed decisions
+## Decisions
 
-| ID | Decision |
-| --- | --- |
-| D32 | A Swift app, signed with an organization's Apple Developer account and notarized by Apple, shipped as a `.dmg`. Not on the Mac App Store: its sandbox would block the work. |
-| D33 | D3 is narrowed. The scripts, and what users need, stay "zsh and tools that ship with macOS". Building the app needs Xcode. No third-party library or build tool. |
-| D34 | The scripts hold every rule and do every change. The app only runs them, and never writes, moves or deletes a copy, its data or the router itself. |
-| D35 | A new `status.sh` tells the state of everything made here, as text or as JSON. The app reads nothing else about copies. |
-| D36 | Scripts end with a distinct exit code for each case the app must tell apart. The app shows the script's own message. |
-| D37 | Each copy and the router record the version that made them. |
-| D38 | A new `update.sh` updates every copy and the router, keeping their settings. |
-| D39 | A folder that already has files can be confirmed outside a terminal, only by naming that exact folder again (amends D10). |
-| D40 | The app never deletes data. It shows the command that does, to run in Terminal, where the name is typed (D5 unchanged). |
-| D41 | The app never quits, reopens or signs in a copy of Claude, and never reads inside a data folder. |
-| D42 | It uses the network only when the user clicks "Check for updates". No tracking, no crash reports, no automatic update. |
-| D43 | The organization's name and Apple team ID are never in the repository. They are in the signature of the published app, where anyone can read them. |
-| D44 | The app is signed on the owner's Mac. The signing key is never given to GitHub or any other service. |
+D32 to D44, in [design.md](design.md).
 
 ## Open questions for the owner
 
@@ -50,8 +36,8 @@ app/
   test.zsh                 runs the Swift tests and checks their IDs against the plan
   signing.local            signing name and notarization profile; ignored by git (`*.local`)
 VERSION                    the version, read by the scripts and by build.zsh
-status.sh, update.sh       new scripts (below)
-preview.sh                 draws an icon preview (below)
+status.sh, update.sh       the state of every copy, and updating them all
+preview.sh                 draws an icon preview
 ```
 
 In the built app, the scripts and `lib/` are in `Contents/Resources/scripts/`, in the same layout as the repository. They
@@ -60,87 +46,10 @@ are part of what is signed, so they are never changed in place.
 A copy or router made by the app doesn't need the app afterwards: everything is copied into it, as today. Deleting the
 setup app breaks nothing.
 
-## Changes to the scripts
+## What the scripts offer
 
-These come first and are useful without the app.
-
-### `status.sh` (D35)
-
-```
-./status.sh           a short text for people
-./status.sh --json    the same for programs
-```
-
-It changes nothing. The JSON is made with `plutil`, so that any character in a path is written correctly:
-
-| Field | Value |
-| --- | --- |
-| `format` | 1; raised if a field changes meaning or goes away |
-| `version` | the scripts' version |
-| `claude` | `installed` (true or false) and `version` of `/Applications/Claude.app` |
-| `copies` | for each app made by install: `name`, `app`, `data`, `dataExists`, `badge`, `color`, `icon`, `command`, `version`, `running` |
-| `router` | `installed`, `running`, `links` (`router`, `claude`, `none` or `other`), `linksApp`, `signIn`, `version`, `signInChoices` |
-
-- `running` for a copy is `yes`, `no` or `unknown`. `unknown` means `ps` failed; it is never shown as "not running" (D13).
-- `version` is empty for a copy or router made before D37.
-- `signInChoices` are the names `router.sh sign-in` would accept now.
-- If one part can't be read, it says so for that part and still gives the rest.
-- It reads `Info.plist` files, `ps` and whether the data folder exists, and nothing inside a data folder.
-
-### Exit codes (D36)
-
-Same for every script. The text on stderr doesn't change, so it still explains everything to a person.
-
-| Code | Meaning |
-| --- | --- |
-| 0 | Done |
-| 1 | Any other failure |
-| 2 | Wrong option or name |
-| 10 | That copy is running |
-| 11 | The data folder already has files and needs confirming |
-| 12 | `Claude.app` isn't in `/Applications` |
-| 13 | Something of that name wasn't made by these scripts |
-| 14 | Couldn't check what is running |
-| 15 | An app other than Claude has the `claude://` links |
-
-### Version (D37)
-
-`VERSION` holds the version, the same as the newest one in `CHANGELOG.md`. Install and `router.sh` record it as
-`SCLVersion` in the `Info.plist` they write.
-
-- No recorded version, or an older one: an update is available.
-- A newer one, made by a later release: nothing offers to update it, and `update.sh` leaves it alone and says so.
-
-### `update.sh` (D38)
-
-It runs `install.sh` for each copy, then `router.sh install` if the router is installed, all with their recorded settings.
-
-- One that fails doesn't stop the others. It lists what was updated and what wasn't, and ends with 1 if any failed.
-- It never installs a router that isn't there.
-- The Dock is restarted at most once, at the end, and only if an icon changed (D21).
-- Copies that are running are updated and listed as needing to be quit and reopened (D13).
-- In a git clone it doesn't run `git pull`: it updates to the scripts it is part of.
-
-### A folder with files in it (D39)
-
-`install.sh --accept-files-in FOLDER` stands for typing `yes`. It counts only if `FOLDER` is the same folder as the one
-being used (D18), so it can't confirm a folder the user wasn't shown. There is no general "yes to everything" option.
-Every other rule holds: the folder isn't marked, so it is never deletable by us, and D11 still refuses the main Claude's
-folders.
-
-### Icon preview
-
-`preview.sh --badge TEXT --color HEX FILE` draws the icon with the same `lib/icon.js` as install, so the preview can't
-differ from the result. It checks the badge and color as install does, and refuses to replace a file that exists.
-Drawing one took 0.35 seconds in a test.
-
-### Smaller changes needed because an app runs them
-
-- **The `PATH`.** An app doesn't have the user's Terminal `PATH`, so install would wrongly say that `~/.local/bin` isn't on
-  it, and couldn't see a command of the same name elsewhere. `install.sh --no-path-check` skips both and says instead:
-  "If Terminal doesn't find it, add this line." The app never runs the user's shell files to find out.
-- **The "downloaded" flag.** `cp` keeps macOS's quarantine flag, even with `-X` (checked on macOS 27.3). `router.sh`
-  copies `router.js` that way, so it writes it with `cat`, as install does for the launcher.
+In [design.md](design.md), under "For programs, and all copies at once": `status.sh`, `update.sh`, `preview.sh`, the exit
+codes, `--accept-files-in` and `--no-path-check`.
 
 ## How the app runs a script
 
@@ -265,16 +174,5 @@ other languages, and everything `design.md` already leaves out.
 
 ## Phases
 
-One at a time. Each starts with its tests, which fail first. Publishing, pushing and merging are asked each time.
-
-| Phase | What | Cost | Ends when |
-| --- | --- | --- | --- |
-| 8 | Scripts: status, exit codes, version, update, D39, preview | None | Tests pass; released as 0.5.0 |
-| 9 | Unsigned trial: a bare window that lists, makes and removes a copy | None | The first group above is answered; **the owner decides whether to go on** |
-| 10 | Apple account, then the same trial signed | About $99 a year | The second group is answered |
-| 11 | Every screen, with tests | None | Tests and the manual checks pass |
-| 12 | README, blog post, release | None | Published |
-
-Before phase 10, the owner checks Apple's current rules for organizations. As remembered, not checked: a registered
-legal entity, a D-U-N-S number, authority to sign for it, and a website and email address on its own domain. The D-U-N-S
-number can take days or longer, so it is worth asking for during phase 8.
+8 to 12, in [build-plan.md](build-plan.md). The owner decides whether to go on after the unsigned trial (phase 9), before
+anything is paid.
