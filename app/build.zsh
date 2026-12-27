@@ -44,8 +44,8 @@ check_app() {
   expected=(Info.plist MacOS/Secundau _CodeSignature/CodeResources Resources/scripts/${^${(@)$(print -rl -- $want/**/*(.D))#$want/}})
   rm -rf -- "$want"
   found=(${(@)$(print -rl -- $a/**/*(.D,@D))#$a/Contents/})
-  [[ -z ${found:|expected} ]] || problem B4 "unexpected files: ${found:|expected}"
-  [[ -z ${expected:|found} ]] || problem B4 "missing files: ${expected:|found}"
+  words=(${found:|expected}); (( ! ${#words} )) || problem B4 "unexpected files: $words"
+  words=(${expected:|found}); (( ! ${#words} )) || problem B4 "missing files: $words"
 
   # B3
   [[ $(/usr/bin/plutil -extract CFBundleShortVersionString raw -o - "$a/Contents/Info.plist") == $version ]] ||
@@ -62,8 +62,13 @@ check_app() {
   return $bad
 }
 
+logs=$(mktemp -d "${TMPDIR:-/tmp}/secundau-build.XXXXXX") || die "couldn't make a temporary folder."
+trap 'rm -rf -- "$logs"' EXIT
+
 if [[ ${1:-} == --check && $# == 2 ]]; then
-  check_app "${2:A}" || exit 1
+  # A copy without the tags that Finder and iCloud put on files, which a strict signature check refuses
+  /usr/bin/ditto --norsrc --noextattr "${2:A}" "$logs/Secundau.app" || die "couldn't read $2."
+  check_app "$logs/Secundau.app" || exit 1
   print -r -- "All checks passed."
   exit 0
 fi
@@ -72,8 +77,6 @@ fi
 [[ -z $(git -C "$root" status --porcelain) ]] || die "there are uncommitted changes. Commit them first."
 
 print -r -- "Running the tests…"
-logs=$(mktemp -d "${TMPDIR:-/tmp}/secundau-build.XXXXXX") || die "couldn't make a temporary folder."
-trap 'rm -rf -- "$logs"' EXIT
 # Each kind of test at the same time as the others
 typeset -A jobs_of
 integer last
@@ -95,11 +98,15 @@ cd "$here" || exit 1
 # A Swift program holds the full path of its source folder, user name included: it is replaced
 flags=(-c release --product Secundau -Xswiftc -gnone
        -Xswiftc -file-prefix-map -Xswiftc "$root=/secundau" -Xcc "-ffile-prefix-map=$root=/secundau")
+build_for() { xcrun swift build $flags --triple $1-apple-macosx14.0 --scratch-path "$here/.build/$1" ${@:2} }
+for arch in arm64 x86_64; do
+  build_for $arch > "$logs/$arch" 2>&1 &
+  last=$!; jobs_of[$arch]=$last
+done
 built=()
 for arch in arm64 x86_64; do
-  xcrun swift build $flags --triple $arch-apple-macosx14.0 --scratch-path "$here/.build/$arch" > "$logs/$arch" 2>&1 ||
-    { cat "$logs/$arch" >&2; die "the build for $arch failed." }
-  built+=("$(xcrun swift build $flags --triple $arch-apple-macosx14.0 --scratch-path "$here/.build/$arch" --show-bin-path)/Secundau")
+  wait $jobs_of[$arch] || { cat "$logs/$arch" >&2; die "the build for $arch failed." }
+  built+=("$(build_for $arch --show-bin-path)/Secundau")
 done
 
 new=$logs/Secundau.app
