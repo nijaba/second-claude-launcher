@@ -17,6 +17,7 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 
 ### Changed
 - Claude Usage no longer opens the usage page in the browser, which showed only the account signed in there.
+- The window no longer says "(trial)" after the version.
 
 ## 0.6.0 (2026-12-27)
 
