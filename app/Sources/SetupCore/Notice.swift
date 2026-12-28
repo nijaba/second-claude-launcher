@@ -2,7 +2,7 @@ import Foundation
 
 /// Something the user has to do, for a notification (docs/design.md, D57)
 public struct Notice: Equatable, Sendable {
-  public enum Kind: String, CaseIterable, Sendable { case reopen, update, links, release }
+  public enum Kind: String, CaseIterable, Sendable { case reopen, update, links, release, claude, closed }
   public let kind: Kind
   public let title, body: String
   /// The same for the same thing to do
@@ -39,9 +39,10 @@ public struct Notice: Equatable, Sendable {
 
   private static func key(_ kind: Kind) -> String { "notice.\(kind.rawValue)" }
 
-  /// Those not given yet. A kind that isn't there any more is forgotten, so that it can come again.
+  /// Those not given yet. A kind that isn't there any more is forgotten, so that it can come again: but for a Claude update, which
+  /// is given once for each version, also after SecundOh has started again.
   public static func new(_ all: [Notice], memory: UserDefaults = .standard) -> [Notice] {
-    for kind in Kind.allCases where !all.contains(where: { $0.kind == kind }) { memory.removeObject(forKey: key(kind)) }
+    for kind in Kind.allCases where kind != .claude && !all.contains(where: { $0.kind == kind }) { memory.removeObject(forKey: key(kind)) }
     return all.filter { memory.string(forKey: key($0.kind)) != $0.id }
   }
 

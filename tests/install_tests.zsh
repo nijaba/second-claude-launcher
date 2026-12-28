@@ -531,3 +531,123 @@ test_I28_the_badge_text_can_be_read_on_a_light_color() {
   seen=(${=$(pixels "$(icon_file Work)" 696,696)})
   expect looks_like $seen[1] FFFFFF
 }
+
+# make_setup: a main Claude with things to copy and things never to copy
+make_setup() {
+  local m=$HOME/.claude d
+  mkdir -p "$m"/{skills/{mine/scripts,synced/theirs,Other,.trash/gone},rules/more,agents,commands,output-styles,projects/p,sessions,plugins,hooks,later}
+  print "instructions XSECRETX" > "$m/CLAUDE.md"
+  print "skill XSECRETX" > "$m/skills/mine/SKILL.md"
+  print '#!/bin/zsh' > "$m/skills/mine/scripts/go.sh"; chmod 755 "$m/skills/mine/scripts/go.sh"
+  print other > "$m/skills/Other/SKILL.md"
+  print theirs > "$m/skills/synced/theirs/SKILL.md"
+  print x > "$m/skills/.DS_Store"
+  print rule > "$m/rules/more/r.md"; print agent > "$m/agents/a b.md"; print command > "$m/commands/c.md"; print style > "$m/output-styles/s.md"
+  for d in .claude.json .credentials.json history.jsonl settings.json settings.local.json projects/p/chat.jsonl sessions/1.json plugins/p.json hooks/h.sh later/new; do
+    print "never XSECRETX" > "$m/$d"
+  done
+}
+CODE() { print -r -- "$HOME/.claude-instances/work/code" }
+files_in() { (cd "$1" && find . -mindepth 1 | sort) }
+
+test_I29_copy_setup_copies_only_the_list() {
+  make_setup
+  local before=$(snapshot_of "$HOME/.claude") out
+  out=$(install_app --no-icon --copy-setup Work 2>&1)
+  expect_eq "$(files_in "$(CODE)")" "$(print -rl -- ./CLAUDE.md ./agents './agents/a b.md' ./commands ./commands/c.md ./output-styles \
+    ./output-styles/s.md ./rules ./rules/more ./rules/more/r.md ./skills ./skills/Other ./skills/Other/SKILL.md ./skills/mine \
+    ./skills/mine/SKILL.md ./skills/mine/scripts ./skills/mine/scripts/go.sh | sort)"
+  expect cmp -s "$HOME/.claude/CLAUDE.md" "$(CODE)/CLAUDE.md"
+  expect cmp -s "$HOME/.claude/skills/mine/SKILL.md" "$(CODE)/skills/mine/SKILL.md"
+  expect test -x "$(CODE)/skills/mine/scripts/go.sh"
+  expect_eq "$(snapshot_of "$HOME/.claude")" "$before"
+  [[ $out == *"CLAUDE.md, 2 skills, 1 rule, 1 agent, 1 command, 1 output style"* ]] || fail_test "not said: $out"
+  [[ $out != *XSECRETX* ]] || fail_test "it shows a file's text"
+  # in any capitals, that name is Claude's own
+  rm -rf "$HOME/.claude-instances"; mv "$HOME/.claude/skills/synced" "$HOME/.claude/skills/x"; mv "$HOME/.claude/skills/x" "$HOME/.claude/skills/Synced"
+  install_app --no-icon --copy-setup Work >/dev/null 2>&1
+  expect_eq "$(ls -A "$(CODE)/skills")" $'Other\nmine'
+}
+
+test_I30_nothing_is_copied_unasked() {
+  make_setup
+  install_app --no-icon Work >/dev/null 2>&1
+  zsh "$ROOT/update.sh" >/dev/null 2>&1
+  expect_eq "$(files_in "$(CODE)")" ""
+  # refused, as the folder has files
+  mkdir -p "$HOME/mine"; print x > "$HOME/mine/file"
+  expect_not install_app --no-icon --copy-setup --data "$HOME/mine" Play >/dev/null 2>&1 </dev/null
+  expect_eq "$(files_in "$HOME/mine")" ./file
+  # nothing there but what is never copied
+  rm -rf "$HOME/.claude"/{CLAUDE.md,rules,agents,commands,output-styles,skills/mine,skills/Other}
+  [[ $(install_app --no-icon --copy-setup Work 2>&1) == *"no instructions or skills to copy"* ]] || fail_test "it doesn't say so"
+  rm -rf "$HOME/.claude"
+  expect install_app --no-icon --copy-setup Work >/dev/null 2>&1
+  expect_eq "$(files_in "$(CODE)")" ""
+}
+
+test_I31_what_is_there_is_kept() {
+  make_setup
+  install_app --no-icon Work >/dev/null 2>&1
+  mkdir -p "$(CODE)/skills/mine" "$T/outside"
+  print own > "$(CODE)/CLAUDE.md"; print own > "$(CODE)/skills/mine/SKILL.md"
+  ln -s "$T/outside" "$(CODE)/agents"
+  ln -s "$T/outside/none" "$(CODE)/commands"
+  local out=$(install_app --no-icon --copy-setup Work 2>&1)
+  expect_eq "$(<"$(CODE)/CLAUDE.md")$(<"$(CODE)/skills/mine/SKILL.md")" ownown
+  expect_eq "$(ls -A "$(CODE)/skills/mine")" SKILL.md
+  expect test -f "$(CODE)/skills/Other/SKILL.md"
+  expect test -f "$(CODE)/rules/more/r.md"
+  expect_eq "$(ls -A "$T/outside")" ""
+  [[ $out == *"Kept what was already there: CLAUDE.md, skills/mine, agents, commands."* ]] || fail_test "not said well: $out"
+  local n
+  for n in CLAUDE.md skills/mine agents commands; do [[ $out == *Kept*"$n"* ]] || { fail_test "$n isn't named: $out"; return 1 }; done
+  # again: all is there, so not even the folder's date changes
+  touch -t 202601010000 "$(CODE)"
+  local before=$(snapshot_of "$(CODE)")
+  install_app --no-icon --copy-setup Work >/dev/null 2>&1
+  expect_eq "$(snapshot_of "$(CODE)")" "$before"
+  # the Code folder itself is a link
+  rm -rf "$(CODE)"; ln -s "$T/outside" "$(CODE)"
+  install_app --no-icon --copy-setup Work >/dev/null 2>&1
+  expect_eq "$(ls -A "$T/outside")" ""
+}
+
+test_I32_links_lead_to_the_same_place() {
+  make_setup
+  mkdir -p "$HOME/dot/skills/far" "$HOME/dot/agents"
+  print far > "$HOME/dot/skills/far/SKILL.md"; print one > "$HOME/dot/agents/one.md"; print shared > "$HOME/dot/shared.md"
+  ln -s ../../dot/skills/far "$HOME/.claude/skills/far"
+  ln -s SKILL.md "$HOME/.claude/skills/mine/inside.md"
+  ln -s ../../../dot/shared.md "$HOME/.claude/skills/mine/out.md"
+  rm -r "$HOME/.claude/agents"; ln -s ../dot/agents "$HOME/.claude/agents"
+  local out=$(install_app --no-icon --copy-setup Work 2>&1) c=$(CODE)
+  expect test -L "$c/skills/far"
+  expect_eq "$(<"$c/skills/far/SKILL.md")" far
+  expect_eq "$(readlink "$c/skills/mine/inside.md")" SKILL.md
+  expect test -L "$c/skills/mine/out.md"
+  expect_eq "$(<"$c/skills/mine/out.md")" shared
+  expect_not test -L "$c/agents"
+  expect_not test -L "$c/agents/one.md"
+  expect_eq "$(<"$c/agents/one.md")" one
+  [[ $out == *link*"skills/far"* && $out == *link*"skills/mine"* && $out != *link*"skills/Other"* ]] || fail_test "links aren't named: $out"
+}
+
+test_I33_a_problem_with_one_is_told() {
+  make_setup
+  chmod 000 "$HOME/.claude/skills/mine/scripts/go.sh"
+  print "see @notes.md, @rules/more/r.md, @none.md and a@b.c" >> "$HOME/.claude/CLAUDE.md"
+  print x > "$HOME/.claude/notes.md"
+  local out code=0
+  out=$(install_app --no-icon --copy-setup Work 2>&1) || code=$?
+  expect_eq $code 0
+  expect test -d "$(app_of Work)"
+  expect_not test -e "$(CODE)/skills/mine"
+  expect test -f "$(CODE)/skills/Other/SKILL.md"
+  expect_eq "$(cd "$(CODE)" && find . -mindepth 1 -name '.*')" ""
+  [[ $out == *"ould not copy"*"skills/mine"* ]] || fail_test "it isn't named: $out"
+  [[ $out == *"CLAUDE.md loads"* && $out != *notes.md* ]] || fail_test "the file it loads isn't told: $out"
+  # nothing missing: nothing said
+  rm -rf "$HOME/.claude-instances" "$HOME/.claude/notes.md"
+  [[ $(install_app --no-icon --copy-setup Work 2>&1) != *"CLAUDE.md loads"* ]] || fail_test "it says so for nothing"
+}

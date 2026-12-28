@@ -2,10 +2,13 @@
 
 **What it writes:** SecundOh and each second Claude in `~/Applications`, their data in `~/.claude-instances` (or the
 folder you choose), and a command for each in `~/.local/bin`. Colored borders, links, shortcuts and notifications, all
-optional, add one login item that keeps SecundOh running, hidden.
+optional, add one login item that keeps SecundOh running, hidden. A year of each Claude's plan usage is in
+`~/Library/Application Support/SecundOh/usage.json`, readable by you only.
 
 **What it reads:** never Claude's sign-in data or chats. In the data folders, it measures the size and looks at names
-only: of a folder that shows that a Claude was signed in, and, for links, of session files. It never logs or shows a
+only: of a folder that shows that a Claude was signed in, and, for links, of session files. It opens one file there, the
+percentages of plan usage that Claude records, once a day and when you look at them. If you ask for a copy of your main
+Claude's instructions and skills, it copies those files. It never logs or shows a
 `claude://` link, as links can hold sign-in codes. With borders or links on, it sees which app each window on screen
 belongs to and where it is, never titles or contents. With
 shortcuts on, macOS tells it only of those keys. It reads one setting of windOh: whether that marks Claudes too.

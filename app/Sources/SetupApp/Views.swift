@@ -28,10 +28,13 @@ struct CopiesView: View {
   @State private var askingBorders = false
   @State private var askingShortcuts = false
   @State private var askingLinks = false
+  @State private var showingUsage = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       if let new = model.update.newVersion { NewVersionView(version: new, update: model.update, canChange: model.canChange, install: updateItself) }
+      // As for the switches below: in the list while the sign-in steps are shown
+      if !isGuiding, ClaudeUpdateView.isNeeded(model.claudeUpdate) { GroupBox { claudeUpdate } }
       if let current = model.guide.current, model.status != nil {
         GuideView(guide: model.guide, current: current, open: open)
       } else if let copy = model.guide.finished {
@@ -52,12 +55,12 @@ struct CopiesView: View {
       HStack {
         Spacer()
         if model.busy { ProgressView().controlSize(.small).accessibilityLabel("Working") }
-        Button("Claude Usage") { NSWorkspace.shared.open(Links.usage) }
-          .help("Opens Claude's usage page in your browser, for the account signed in there. That may not be the account you want to check.")
+        Button("Claude Usage…") { showingUsage = true }.disabled(model.busy)
+          .help("Shows how much of its plan's limits each Claude's account has used")
         Button("Add a Second Claude…") { model.wantsAdd = true }.disabled(!model.canAdd)
       }
       HStack(spacing: 4) {
-        Text(Links.nameAndVersion(model.status)) + Text(" (trial) ·")
+        Text(Links.nameAndVersion(model.status) + " ·")
         Link("GitHub", destination: Links.repository).foregroundStyle(.link).help("Opens SecundOh's page on GitHub in your browser")
         Text("·")
         Link("Privacy", destination: Links.privacy).foregroundStyle(.link).help("Opens SecundOh's privacy policy in your browser")
@@ -83,6 +86,8 @@ struct CopiesView: View {
       Task { await model.refresh() }
     }
     .sheet(isPresented: $model.wantsAdd) { AddView(model: model) }
+    .sheet(isPresented: Binding(get: { model.claudeUpdate.phase != .idle }, set: { _ in })) { ClaudeUpdateSheet(update: model.claudeUpdate) }
+    .sheet(isPresented: $showingUsage) { UsageView(usage: model.usage) }
     .sheet(item: $editing) { EditView(model: model, copy: $0) }
     .sheet(item: $removing) { RemoveView(model: model, removal: $0) }
     .alert("Use a folder that already has files?", isPresented: .constant(model.report?.question != nil),
@@ -115,6 +120,7 @@ struct CopiesView: View {
         + "Don't turn it on if your organization has turned off Claude's links.")
     }
     .alert("SecundOh", isPresented: .isSet(Bindable(model.update).message)) {} message: { Text(model.update.message ?? "") }
+    .alert("Claude update", isPresented: .isSet(Bindable(model.claudeUpdate).message)) {} message: { Text(model.claudeUpdate.message ?? "") }
     .alert("It didn't work", isPresented: .isSet($backgroundProblem)) {} message: { Text(backgroundProblem ?? "") }
     .alert("Couldn't open it", isPresented: .isSet($openProblem)) {} message: { Text(openProblem ?? "") }
   }
@@ -193,6 +199,8 @@ struct CopiesView: View {
 
   private var isGuiding: Bool { model.guide.current != nil }
 
+  private var claudeUpdate: some View { ClaudeUpdateView(update: model.claudeUpdate, canChange: model.canChange) }
+
   @ViewBuilder private var list: some View {
     if let problem = model.statusProblem {
       ContentUnavailableView {
@@ -204,6 +212,7 @@ struct CopiesView: View {
       }
     } else if let status = model.status {
       List {
+        if isGuiding, ClaudeUpdateView.isNeeded(model.claudeUpdate) { Section("Claude update") { claudeUpdate } }
         Section("Main Claude") {
           if status.claude.installed {
             MainRow(claude: status.claude, canOpen: model.canChange) { Task { openProblem = await model.openMain() } }
@@ -612,7 +621,8 @@ private struct AddView: View {
   }
 
   private var badge: String { ownBadge ?? model.status?.newBadge(for: name) ?? "C2" }
-  private var height: CGFloat { (showsMore ? 488 : 388) + pictureRow(options.base, shown: options.icon) }
+  private var hasSetup: Bool { model.status?.claude.hasSetup == true }
+  private var height: CGFloat { (showsMore ? hasSetup ? 570 : 488 : 388) + pictureRow(options.base, shown: options.icon) }
 
   var body: some View {
     VStack(spacing: 0) {
@@ -638,6 +648,13 @@ private struct AddView: View {
             }
             Text("It must be inside your home folder. Avoid Documents and Desktop, which may sync to iCloud.")
               .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            if hasSetup {
+              Toggle("Copy instructions and skills from the main Claude", isOn: $options.copiesSetup)
+              Text("For the Code tab: CLAUDE.md, rules, skills, agents, commands and output styles, as they are now. Later changes aren't shared. "
+                + "A password or key written in one of them is copied too. Not copied: chats, sign-in, settings, plugins and connectors.")
+                .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            }
           }
         }
       }

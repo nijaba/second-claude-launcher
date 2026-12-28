@@ -76,11 +76,11 @@ copy's icon, name, state, Claude's version (D49) and disk space (D46).
 - No copy yet: a short explanation and one button, Add a Second Claude.
 - `Claude.app` missing: says so, and only Remove works.
 - State unknown: says it couldn't check, not that the copy is stopped.
-- Claude Usage opens Claude's usage page in the default browser (D46). It says that the page is for the account the
-  browser is signed in to, which may not be that of a copy.
+- Claude Usage… opens a sheet with the 5-hour and weekly usage of each Claude's account, when Claude recorded it, and a graph
+  of 7 days, 30 days or 1 year (D66). Refresh reads it again.
 
 **Add or edit.** Name, base icon (D55), badge, badge color and a live preview. Under "More options": icon, terminal
-command and data folder.
+command and data folder. When adding, if the main Claude has any: a box to copy its instructions and skills, off at first (D65).
 
 - A name can't be changed later, as it names the app and its folder. The form says so.
 - The name and badge are checked while typing: the button stays off and the rule stands out (D61). The script still
@@ -118,6 +118,9 @@ and the list keeps a link to them. While they are shown, the state is read every
 would be two borders, and Cancel is the default.
 
 **Notifications** (D57), a switch. Turning it on asks macOS to allow them, and does nothing more if that is refused.
+
+**Claude updates** (D64), above the list while one waits: what to do, and Update Claude…, which opens a sheet with the Claudes
+to quit. A second Claude that closed meanwhile is named there, with Reopen and Leave It Closed.
 
 **Shortcuts** (D63), a switch that names the keys. If windOh marks second Claudes, the app asks before turning them on, as
 both would answer.
@@ -171,7 +174,7 @@ It never uploads to GitHub: publishing stays a separate step that the owner appr
 ## Privacy
 
 - The app keeps no log. Of its own, it keeps its window's position, which copies' setup is finished (D53) and the last
-  notifications given (D57). What runs hidden is kept in the login item (D60).
+  notifications given (D57), and a year of each Claude's usage (D66). What runs hidden is kept in the login item (D60).
 - Notarization sends the app to Apple. It holds nothing about the user or the owner beyond the signature.
 - Everyone who downloads the app can read the organization's name.
 - Claude's icon is never in the app, the `.dmg` or the repository. The app shows the installed one, read on that Mac. No

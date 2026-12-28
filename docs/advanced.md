@@ -56,6 +56,7 @@ For `install.sh`. When you run it again, options you leave out keep their earlie
 | `--data FOLDER` | `~/.claude-instances/<name>` | Its data folder, inside your home folder. If it already has files, you confirm, and uninstall then never deletes it |
 | `--no-icon`, `--icon` | with icon | Use the generic app icon, or the badged one again |
 | `--no-command`, `--command` | with command | Make no terminal command, or make it again |
+| `--copy-setup` | | Copy your main Claude's `CLAUDE.md`, rules, skills, agents, commands and output styles for the Code tab, once. What is there already stays |
 | `--no-dock-restart` | | Don't restart the Dock when an icon changes |
 
 If you installed with `--data`, give `uninstall.sh --delete-data` the same `--data FOLDER`.

@@ -54,6 +54,7 @@ launcher.zsh     body of the app's program (install adds its settings and lib/fi
 lib/common.zsh   shared by the scripts: tool paths, name rules, plist reads
 lib/find.zsh     finds the running copy for a data folder; also copied into the launcher
 lib/forward.js   brings the Claude with a given process ID forward; launcher.zsh has its own, as it must stand alone
+lib/setup.zsh    the main Claude's instructions and skills, and their copy into a new one
 lib/icon.js      draws the badged icon (JavaScript for Automation)
 lib/picture.js   makes the copy of the user's picture that the app keeps
 lib/background.zsh   SecundOh's one login item, which also holds what is on; for the scripts above and status.sh

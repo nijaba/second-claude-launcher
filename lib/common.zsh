@@ -82,6 +82,31 @@ scl_runs_old_claude() {
   return 0
 }
 
+# --- Claude's own updates (design D64) ------------------------------------------------------------------------------------
+# Prints the version of the Claude update that waits to be installed, or nothing. Only what Claude's updater names in its
+# file is looked at, and only in its own folder: where that app is, its ID and its version.
+scl_waiting_update() {
+  local folder=$REAL_HOME/Library/Caches/$CLAUDE_BUNDLE_ID.ShipIt app new now
+  app=$(/usr/bin/plutil -extract updateBundleURL raw -o - "$folder/ShipItState.plist" 2>/dev/null) || return 0
+  [[ $app == file:///* ]] || return 0
+  app=${app#file://}
+  # %20 and the like: a backslash of the address itself stays one
+  app=${app//\\/\\\\}
+  app=$(print -n -- "${app//\%/\\x}")
+  app=${${app%/}:A}
+  [[ $app == ${folder:A}/* && $(scl_plist_get "$app" CFBundleIdentifier) == $CLAUDE_BUNDLE_ID ]] || return 0
+  new=$(scl_plist_get "$app" CFBundleShortVersionString) now=$(scl_plist_get "$CLAUDE_APP" CFBundleShortVersionString)
+  [[ $new == <->.<->.<-> && $now == <->.<->.<-> && $(scl_compare_versions "$new" "$now") == newer ]] || return 0
+  print -r -- "$new"
+}
+
+# Prints yes if Claude's installer runs, waiting for every Claude to quit or at work, else no; unknown if ps fails
+scl_installing() {
+  local list
+  list=$("$PS" -xww -o pid=,comm=) || { print unknown; return }
+  [[ $list == *" $CLAUDE_APP/Contents/Frameworks/Squirrel.framework/"*/ShipIt* ]] && print yes || print no
+}
+
 # Prints yes if a copy with that desktop folder was ever signed in, else no, or unknown if it can't look (design D53).
 # Claude names a folder after the account's ID. Only the name's shape is looked at, and the ID is never printed.
 scl_was_signed_in() {

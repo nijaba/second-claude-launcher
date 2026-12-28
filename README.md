@@ -48,6 +48,11 @@ Under **More options**, you can turn off the badged icon or the
 [terminal command](docs/advanced.md#terminal-command), and choose where its data goes. If that folder already has files,
 SecundOh asks first, and never deletes it.
 
+There, you can also **copy instructions and skills from the main Claude**, as a new one starts without them. It takes your
+`CLAUDE.md`, rules, skills, agents, commands and output styles for the Code tab, once: later changes aren't shared. Chats,
+sign-in, settings, plugins and connectors are never copied. If you wrote a password or key in one of those files, it is copied
+too. For a Claude you already have, use [`--copy-setup`](docs/advanced.md#options).
+
 For a third account or more, do the same again with another name.
 
 ## Sign in the first time
@@ -80,8 +85,8 @@ the list instead.
   Claude a sign-in link is for. [What it can and can't tell](docs/advanced.md#link-router).
 - **Shortcuts:** Ctrl+Option+Cmd+1 goes to your main Claude, and the same with 2, 3 and so on to the others, in the order
   of the list. One that isn't running opens.
-- **Notifications** say when a Claude must be reopened after an update, when a second Claude needs an update, or when
-  another app took Claude's links. macOS asks you to allow them.
+- **Notifications** say when a Claude update is waiting, when a Claude must be reopened after one, when a second Claude
+  needs an update, or when another app took Claude's links. macOS asks you to allow them.
 
 While one of them is on, SecundOh starts when you log in and keeps running, with no window or Dock icon. macOS may say
 that a background item was added. Closing the window or quitting SecundOh then only hides it. To get the window back,
@@ -96,8 +101,10 @@ open SecundOh again: press Cmd+Space and type its name. To stop it, turn all fou
 - **Edit…** changes the icon, the badge, and whether it has a [terminal command](docs/advanced.md#terminal-command).
   Its data and sign-in aren't touched. The icon doesn't change by itself between light and dark mode.
   While that Claude is quit, it can also change its data folder. Its chats and sign-in stay in the old one.
-- **Claude Usage** opens Claude's usage page in your browser, for the account signed in there. That may not be the
-  account you want to check.
+- **Claude Usage…** shows how much of its weekly and 5-hour limits each Claude's account has used, with a graph of up to a year. The
+  figures are the ones each Claude records on your Mac now and then while it's open, so they can be hours old: SecundOh says
+  how old. It saves a copy once a day while it runs, as Claude keeps only 30 days: open SecundOh at least once a month, or
+  leave something on in the background.
 
 ## Remove a second Claude
 
@@ -124,12 +131,12 @@ git pull
 app/build.zsh --install
 ```
 
-**When Claude itself updates**, one update covers all your Claudes. Any that was open keeps running the old version, and
-SecundOh's list says **Claude was updated: quit and reopen it**. Reopen it from its own icon or from SecundOh, not with
-a Relaunch button inside Claude: that could make it lose its icon and its separate Code settings. *(Not tried yet with a
-real Claude update.)*
+**When Claude itself updates**, one update covers all your Claudes, but it can only be installed once all of them have
+quit. SecundOh tells you when one is waiting: click **Update Claude…**, quit them, and it opens them again. *(Not tried yet
+with a real Claude update.)*
 
-With **Notifications** on, SecundOh tells you which ones to reopen, about a minute after the update.
+Open a Claude again from its own icon or from SecundOh, not with a Relaunch button inside Claude: that could make it lose
+its icon and its separate Code settings. If one still runs the old version, SecundOh's list says so.
 
 ## Remove SecundOh
 
@@ -140,6 +147,8 @@ SecundOh and drag it from `~/Applications` to the Trash. Your second Claudes go 
 
 - **A link opened in the wrong Claude.** Turn on **Send links to the right Claude**. If it was on: except for links to a
   session, SecundOh sends them to the Claude you used last.
+- **Your main Claude doesn't open.** If a second Claude is already open, macOS may show that one instead. Click **Open**
+  next to the main Claude in SecundOh, or press its shortcut.
 - **The borders are a little off** for a moment when a window stops or turns suddenly. That's a limit of drawing them
   from outside.
 - **"Quit Claude Work yourself, then try again."** SecundOh never quits a Claude for you, and doesn't remove one that is
@@ -157,6 +166,8 @@ SecundOh and drag it from `~/Applications` to the Trash. Your second Claudes go 
 - **Your data stays on your Mac.** Each second Claude has its own folder in `~/.claude-instances`. SecundOh never opens
   Claude's sign-in files or chats, never changes the Claude app itself, and collects nothing: see the
   [privacy policy](https://nijalabs.com/privacy/secundoh).
+- **Cowork takes a lot of disk space.** Claude downloads what it needs again for each Claude where you use it: 7 to 10 GB
+  each on the Mac this was tried on. SecundOh's list shows how much each one takes.
 - **It isn't a wall between accounts.** They all run as the same macOS user, so each could read the others' files.
 - **A Claude update could break it**, as it relies on how Claude works today.
 

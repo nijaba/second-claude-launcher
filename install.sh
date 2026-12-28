@@ -8,6 +8,7 @@ export LC_ALL=C
 HERE=${0:A:h}
 source "$HERE/lib/common.zsh"
 source "$HERE/lib/find.zsh"
+source "$HERE/lib/setup.zsh"
 
 usage() {
   cat <<'EOF'
@@ -26,6 +27,8 @@ Options (on a reinstall, those left out keep their earlier value):
   --no-icon          make no icon (the app shows the generic app icon); --icon makes one again
   --no-command       make no terminal command (claude-<name in lowercase>); --command makes it again
   --no-dock-restart  don't restart the Dock when an existing app's icon changes
+  --copy-setup       copy your main Claude's CLAUDE.md, rules, skills, agents, commands and output styles for the Code tab, once;
+                     what is there already stays, and chats, sign-in, settings and plugins are never copied
   -h, --help         this help
 
 For programs that run this without a terminal:
@@ -34,7 +37,7 @@ For programs that run this without a terminal:
 EOF
 }
 
-badge= color= base= picture= data= icon= command= dock_restart=1 accept= path_check=1
+badge= color= base= picture= data= icon= command= dock_restart=1 accept= path_check=1 copy_setup=0
 names=()
 while (( $# )); do
   case $1 in
@@ -57,6 +60,7 @@ while (( $# )); do
     --command) command=true; shift ;;
     --no-dock-restart) dock_restart=0; shift ;;
     --no-path-check) path_check=0; shift ;;
+    --copy-setup) copy_setup=1; shift ;;
     -h|--help) usage; exit 0 ;;
     --) shift; names+=("$@"); break ;;
     -*) die_with $E_USAGE "Unknown option: $1 (see --help)." ;;
@@ -307,6 +311,10 @@ else
   fi
 fi
 
+# --- The main Claude's instructions and skills (D65). As above, a problem here is only told ------------------------------
+setup_note=
+(( ! copy_setup )) || setup_note=$(scl_copy_setup "$real_data/code")
+
 # --- Tell the user -------------------------------------------------------------------------------------------------
 (( existing )) && print -r -- "Updated $app." || print -r -- "Made $app."
 print -r -- "Its data: $real_data"
@@ -330,4 +338,5 @@ case $running in
 esac
 (( existing )) || print -r -- "Open it from $apps, sign in, and keep it in the Dock if you like."
 [[ -z $command_note ]] || print -r -- "$command_note"
+[[ -z $setup_note ]] || print -r -- "$setup_note"
 exit 0

@@ -29,9 +29,13 @@ enum User {
     scripts: (Bundle.main.resourceURL ?? Bundle.main.bundleURL).appending(path: "scripts"),
     environment: ScriptRunner.environment(home: User.home, user: User.name, temporaryFolder: NSTemporaryDirectory()))
   private lazy var model = SetupModel(runner: runner, update: AppUpdate(
-    runner: runner, version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""))
+    runner: runner, version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""),
+    claudeUpdate: ClaudeUpdate { [runner] in await ClaudeUpdateDesk.open($0, runner: runner) },
+    usage: UsageHistory(runner: runner, file: UsageHistory.file(home: User.home)))
   private lazy var links = LinkDesk(runner: runner)
-  private lazy var notices = NoticeDesk(runner: runner, newVersion: { [weak self] in self?.model.update.newVersion }) { [weak self] in self?.showWindow() }
+  private lazy var notices = NoticeDesk(runner: runner, newVersion: { [weak self] in self?.model.update.newVersion },
+                                        claudeUpdate: { [weak self] in self?.model.claudeUpdate.notices ?? [] }) { [weak self] in self?.showWindow() }
+  private lazy var claudeUpdates = ClaudeUpdateDesk(model: model) { [weak self] in self?.notices.check() }
   private let borders = BordersDrawer()
   private lazy var shortcuts = ShortcutDesk(runner: runner, links: links)
   private var window: NSWindow?
@@ -85,6 +89,12 @@ enum User {
     }
   }
 
+  /// Each does something once a day at most
+  private func daily() {
+    checkForUpdates()
+    Task { await model.usage.recordIfDue() }
+  }
+
   /// Asks GitHub only if the user turned that on, and once a day
   private func checkForUpdates() {
     Task {
@@ -110,8 +120,9 @@ enum User {
   }
 
   private func watchForUpdates() {
-    every(600) { $0.checkForUpdates() }
-    checkForUpdates()
+    every(2) { if $0.window != nil || $0.settings.notifications { $0.claudeUpdates.tick() } }
+    every(600) { $0.daily() }
+    daily()
   }
 
   private func tell(_ name: Notification.Name) {
@@ -152,7 +163,7 @@ enum User {
   /// After an update the new program must take over
   private func checkProgram() {
     let state = program.check(FileStamp(Self.programPath)?.number)
-    guard state != .same, !model.busy, !links.busy else { return }
+    guard state != .same, !model.busy, !links.busy, model.claudeUpdate.phase == .idle else { return }
     exit(state == .replaced ? 1 : 0)    // 1: launchd starts the new one
   }
 
