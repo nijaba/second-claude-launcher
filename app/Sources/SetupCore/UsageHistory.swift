@@ -118,7 +118,7 @@ import Observation
     // Data that was deleted takes its history with it
     saved.claudes = saved.claudes.filter { FileManager.default.fileExists(atPath: $0.key) }
 
-    claudes = ([(status.claude.data, "Claude")] + status.copies.map { ($0.data, "Claude \($0.name)") }).map { folder, name in
+    claudes = ([(status.claude.data, "Claude")] + status.copies.map { ($0.data + "/desktop", "Claude \($0.name)") }).map { folder, name in
       let found = Self.recorded(in: folder, now: now)
       let all = Self.merged(saved.claudes[folder] ?? [], found ?? [], now: now)
       saved.claudes[folder] = all.isEmpty ? nil : all

@@ -26,7 +26,8 @@ private func sample(_ ago: Double, _ u: String, org: String = orgA) -> String {
   }
 
   var main: URL { box.home.appending(path: "Library/Application Support/Claude") }
-  var work: URL { box.home.appending(path: ".claude-instances/work") }
+  /// As the launcher starts it: Claude's own files are in "desktop" in a second Claude's folder
+  var work: URL { box.home.appending(path: ".claude-instances/work/desktop") }
   func record(_ samples: [String], in folder: URL) throws { try record("{\"version\":2,\"samples\":[\(samples.joined(separator: ","))]}", in: folder) }
   func record(_ text: String, in folder: URL) throws {
     try text.write(to: folder.appending(path: "plan-usage-history.json"), atomically: true, encoding: .utf8)
@@ -129,7 +130,7 @@ func A76_a_record_that_cannot_be_read(text: String) async throws {
   await p.usage.record(now: now)
   #expect(p.saved.contains("instances"))
   // Removed with its data, in the app
-  try p.box.script("uninstall.sh", "rm -r '\(p.work.path)'")
+  try p.box.script("uninstall.sh", "rm -r '\(p.work.deletingLastPathComponent().path)'")
   try p.box.standInStatus(Sample.status().replacingOccurrences(of: "/Users/x/", with: p.box.home.path + "/"))
   await model.perform(.remove(name: "Work"))
   #expect(!p.saved.contains("instances") && p.saved.contains("Application Support"))

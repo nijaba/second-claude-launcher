@@ -605,8 +605,8 @@ tool that copied everything but a few names brought chats along, and its copied 
 
 ## Usage of each Claude (D66)
 
-Claude's desktop app records its account's plan usage in `plan-usage-history.json`, in its own data folder, and keeps 30 days.
-It isn't documented. Seen in Claude 20.3155.2: `samples`, each with `t` (milliseconds), `org` (the ID of the account's
+Claude's desktop app records its account's plan usage in `plan-usage-history.json`, in its own data folder (for a
+second Claude, `desktop` in the folder that `status.sh` gives), and keeps 30 days. It isn't documented. Seen in Claude 20.3155.2: `samples`, each with `t` (milliseconds), `org` (the ID of the account's
 organization) and `u`, with `fh` and `sd`: the percentages used of the 5-hour and weekly limits. No reset times. Claude writes it
 when it opens and now and then after that: about every 2 hours of use on the Mac this was looked at, with gaps of days.
 
