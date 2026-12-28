@@ -103,9 +103,10 @@ Work on one phase at a time; tick items as they pass.
   separate trial app and a stand-in for the release: with and without the login item, and a release that can't be built
 - [x] Shortcuts to go to each Claude (D63, W8, A66 to A68). Tried with two stand-ins for Claude: brought forward, opened
   when closed, the keys follow the list. The events were sent to SecundOh, not typed
-- [ ] Real-Mac check: the shortcuts typed on the keyboard, with real Claudes
+- [x] Real-Mac check: the shortcuts typed on the keyboard, with real Claudes
 - [ ] Real-Mac check: the same with a real release, from GitHub, with a second Claude to update after it
-- [ ] Real-Mac check: the same from another Space; a real sign-in; a real notification
+- [x] Real-Mac check: a real sign-in to a new copy with two others open, with Google and with an email link
+- [ ] Real-Mac check: the same from another Space; a real notification
 - [ ] Real-Mac check: a real first sign-in with the guide
 - [ ] Real-Mac check: the reminder after a real Claude update
 - [ ] The A tests, the build checks, then H9 to H14
