@@ -602,7 +602,8 @@ test_I31_what_is_there_is_kept() {
   [[ $out == *"Kept what was already there: CLAUDE.md, skills/mine, agents, commands."* ]] || fail_test "not said well: $out"
   local n
   for n in CLAUDE.md skills/mine agents commands; do [[ $out == *Kept*"$n"* ]] || { fail_test "$n isn't named: $out"; return 1 }; done
-  # again: all is there
+  # again: all is there, so not even the folder's date changes
+  touch -t 202601010000 "$(CODE)"
   local before=$(snapshot_of "$(CODE)")
   install_app --no-icon --copy-setup Work >/dev/null 2>&1
   expect_eq "$(snapshot_of "$(CODE)")" "$before"

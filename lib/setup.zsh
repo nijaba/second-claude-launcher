@@ -59,10 +59,7 @@ scl_copy_setup() {
   one=(skills skill rules rule agents agent commands command output-styles 'output style')
   all=(${(f)"$(scl_setup_list)"})
   (( ${#all} )) || { print -r -- "Your main Claude has no instructions or skills to copy."; return }
-  if [[ -L $code ]] || ! stage=$(/usr/bin/mktemp -d "$code/.copying.XXXXXX" 2>/dev/null); then
-    print -r -- "Could not copy your instructions and skills into $code."
-    return
-  fi
+  [[ ! -L $code ]] || { print -r -- "Could not copy your instructions and skills into $code."; return }
   for e in $all; do
     f=${e%%/*}
     # Something of that name is there, or its folder is a link or a file: it stays as it is
@@ -71,6 +68,11 @@ scl_copy_setup() {
     elif [[ -e $code/$e || -L $code/$e ]]; then
       kept+=$e
     else
+      # Only now: with nothing to copy, the folder isn't touched
+      if [[ -z $stage ]] && ! stage=$(/usr/bin/mktemp -d "$code/.copying.XXXXXX" 2>/dev/null); then
+        print -r -- "Could not copy your instructions and skills into $code."
+        return
+      fi
       setup_links=0
       if scl_copy_entry "$main/$e" "$stage/new" && { [[ $f == $e ]] || /bin/mkdir -p -- "$code/$f" } &&
          /bin/mv -n -- "$stage/new" "$code/$e" && [[ ! -e $stage/new && ! -L $stage/new ]]; then
@@ -84,7 +86,7 @@ scl_copy_setup() {
       fi
     fi
   done
-  /bin/rm -rf -- "$stage"
+  [[ -z $stage ]] || /bin/rm -rf -- "$stage"
 
   (( ! ${count[CLAUDE.md]:-0} )) || said+=CLAUDE.md
   for f in $SCL_SETUP_FOLDERS; do
