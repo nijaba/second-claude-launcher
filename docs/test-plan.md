@@ -92,6 +92,7 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | W6 | Borders, links and notifications share one login item: each is turned on and off without changing the others or restarting SecundOh; the last one off removes it; a SecundOh that moved or had stopped is started | D60 |
 | W7 | Everything turned off while SecundOh's window is open: the login item goes, the window stays | D60 |
 | W8 | `shortcuts.sh` turns the shortcuts on and off beside the others; `status.sh` says so; with windOh's it says that both have them | D63, D60 |
+| S23 | `status.sh` gives a Claude update that waits only if the updater's file names an app in its own folder, with Claude's ID and a newer version; a missing or damaged file, or an odd version, is none; `installing` follows Claude's own installer, `unknown` if `ps` fails; nothing there is changed | D64 |
 
 ## SecundOh's own updates
 

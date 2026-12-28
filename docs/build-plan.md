@@ -109,6 +109,10 @@ Work on one phase at a time; tick items as they pass.
 - [ ] Real-Mac check: the same from another Space; a real notification
 - [ ] Real-Mac check: a real first sign-in with the guide
 - [ ] Real-Mac check: the reminder after a real Claude update
+- [x] Claude updates with several Claudes open (D64, S23, A69 to A74). Tried with a separate trial app and stand-ins for Claude,
+  its installer and an update: a whole update, a second Claude that closes, and one that the update overtakes
+- [ ] Real-Mac check: Update Claude with a real update and two Claudes open
+- [ ] Real-Mac check: a second Claude that closes by itself for an update
 - [ ] The A tests, the build checks, then H9 to H14
 
 ## Phase 12: publish (each step asked first)

@@ -2,6 +2,14 @@
 
 All notable changes are listed here, in the format of [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+### Added
+- SecundOh says when a Claude update is waiting, as it can't be installed while any Claude is open. **Update Claude…** waits
+  for you to quit them, then opens the same ones again. It also asks what to do about a second Claude that closed
+  meanwhile. It never quits a Claude.
+- `status.sh` says whether a Claude update is waiting.
+
 ## 0.6.0 (2026-12-27)
 
 ### Added

@@ -119,6 +119,9 @@ would be two borders, and Cancel is the default.
 
 **Notifications** (D57), a switch. Turning it on asks macOS to allow them, and does nothing more if that is refused.
 
+**Claude updates** (D64), above the list while one waits: what to do, and Update Claude…, which opens a sheet with the Claudes
+to quit. A second Claude that closed meanwhile is named there, with Reopen and Leave It Closed.
+
 **Shortcuts** (D63), a switch that names the keys. If windOh marks second Claudes, the app asks before turning them on, as
 both would answer.
 

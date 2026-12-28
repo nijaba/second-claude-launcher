@@ -110,6 +110,9 @@ fi
 plist+=("<key>claude</key><dict>" "$(flag installed test -x "$CLAUDE")" "$(str "$claude_version" version)"
         "$(str "$CLAUDE_APP" app)" "$(str "$data" data)" "$(str "$running" running)" "$(bool $reopen reopen)"
         ${bytes:+"<key>dataBytes</key><integer>$bytes</integer>"} "</dict>")
+waiting=$(scl_waiting_update)
+[[ -z $waiting ]] || text+="  An update to $waiting is waiting: it can be installed once every Claude has quit"
+plist+=("<key>claudeUpdate</key><dict>" "$(str "$waiting" version)" "$(str "$(scl_installing)" installing)" "</dict>")
 
 # --- The copies -----------------------------------------------------------------------------------------------------------
 plist+="<key>copies</key><array>"

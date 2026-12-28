@@ -86,6 +86,14 @@ public struct Status: Decodable, Equatable, Sendable {
     public let on, running, windOh: Bool
   }
 
+  /// An update of Claude itself (D64)
+  public struct ClaudeUpdate: Decodable, Equatable, Sendable {
+    /// Empty if none waits
+    public let version: String
+    /// Whether Claude's installer runs: it waits until every Claude has quit
+    public let installing: Running
+  }
+
   public enum Running: String, Decodable, Sendable {
     case yes, no, unknown
 
@@ -109,6 +117,8 @@ public struct Status: Decodable, Equatable, Sendable {
   public let router: Router
   /// nil if the scripts say nothing of them
   public let borders: Borders?
+  /// nil if the scripts say nothing of it
+  public let claudeUpdate: ClaudeUpdate?
   let reminder: Bool?
   /// The notifications are on (D57)
   public var notifies: Bool { reminder == true }

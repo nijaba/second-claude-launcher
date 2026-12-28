@@ -32,6 +32,8 @@ struct CopiesView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       if let new = model.update.newVersion { NewVersionView(version: new, update: model.update, canChange: model.canChange, install: updateItself) }
+      // As for the switches below: in the list while the sign-in steps are shown
+      if !isGuiding, ClaudeUpdateView.isNeeded(model.claudeUpdate) { GroupBox { claudeUpdate } }
       if let current = model.guide.current, model.status != nil {
         GuideView(guide: model.guide, current: current, open: open)
       } else if let copy = model.guide.finished {
@@ -83,6 +85,7 @@ struct CopiesView: View {
       Task { await model.refresh() }
     }
     .sheet(isPresented: $model.wantsAdd) { AddView(model: model) }
+    .sheet(isPresented: Binding(get: { model.claudeUpdate.phase != .idle }, set: { _ in })) { ClaudeUpdateSheet(update: model.claudeUpdate) }
     .sheet(item: $editing) { EditView(model: model, copy: $0) }
     .sheet(item: $removing) { RemoveView(model: model, removal: $0) }
     .alert("Use a folder that already has files?", isPresented: .constant(model.report?.question != nil),
@@ -115,6 +118,7 @@ struct CopiesView: View {
         + "Don't turn it on if your organization has turned off Claude's links.")
     }
     .alert("SecundOh", isPresented: .isSet(Bindable(model.update).message)) {} message: { Text(model.update.message ?? "") }
+    .alert("Claude update", isPresented: .isSet(Bindable(model.claudeUpdate).message)) {} message: { Text(model.claudeUpdate.message ?? "") }
     .alert("It didn't work", isPresented: .isSet($backgroundProblem)) {} message: { Text(backgroundProblem ?? "") }
     .alert("Couldn't open it", isPresented: .isSet($openProblem)) {} message: { Text(openProblem ?? "") }
   }
@@ -193,6 +197,8 @@ struct CopiesView: View {
 
   private var isGuiding: Bool { model.guide.current != nil }
 
+  private var claudeUpdate: some View { ClaudeUpdateView(update: model.claudeUpdate, canChange: model.canChange) }
+
   @ViewBuilder private var list: some View {
     if let problem = model.statusProblem {
       ContentUnavailableView {
@@ -204,6 +210,7 @@ struct CopiesView: View {
       }
     } else if let status = model.status {
       List {
+        if isGuiding, ClaudeUpdateView.isNeeded(model.claudeUpdate) { Section("Claude update") { claudeUpdate } }
         Section("Main Claude") {
           if status.claude.installed {
             MainRow(claude: status.claude, canOpen: model.canChange) { Task { openProblem = await model.openMain() } }

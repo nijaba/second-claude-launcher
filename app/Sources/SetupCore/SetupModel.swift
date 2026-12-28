@@ -10,16 +10,18 @@ import Observation
   public private(set) var report: Report?
   public let guide: SignInGuide
   public let update: AppUpdate
+  public let claudeUpdate: ClaudeUpdate
 
   private let runner: ScriptRunner
   private var waiting: [CheckedContinuation<Void, Never>] = []
   private var reads = 0
   private var reading = 0
 
-  public init(runner: ScriptRunner, guide: SignInGuide? = nil, update: AppUpdate? = nil) {
+  public init(runner: ScriptRunner, guide: SignInGuide? = nil, update: AppUpdate? = nil, claudeUpdate: ClaudeUpdate? = nil) {
     self.runner = runner
     self.guide = guide ?? SignInGuide()
     self.update = update ?? AppUpdate(runner: runner, version: "")
+    self.claudeUpdate = claudeUpdate ?? ClaudeUpdate { _ in nil }
   }
 
   public var canChange: Bool { status != nil && !busy }
@@ -33,18 +35,21 @@ import Observation
     if !busy { await read() }
   }
 
-  /// A quick look at what runs and is signed in, for the guide. Measuring the disk space takes longer, so it stays as it was.
-  public func watch() async {
-    guard !busy, reading == 0 else { return }
+  /// A quick look at what runs and is signed in, for the guide and Claude's updates. Measuring the disk space takes longer, so it
+  /// stays as it was. False if it couldn't look.
+  @discardableResult public func watch() async -> Bool {
+    guard !busy, reading == 0 else { return false }
     let before = reads
     guard let result = try? await runner.run(ScriptCall("status.sh", ["--json"])), result.code == 0,
-          let found = try? Status(json: Data(result.output.utf8)), before == reads, !busy else { return }
-    show(found.withSizes(of: status))
+          let found = try? Status(json: Data(result.output.utf8)), before == reads, !busy else { return false }
+    await show(found.withSizes(of: status))
+    return true
   }
 
-  private func show(_ found: Status) {
+  private func show(_ found: Status) async {
     status = found
     guide.follow(found)
+    await claudeUpdate.follow(found)
   }
 
   /// Runs one change, then reads the state again. False if it couldn't start.
@@ -135,7 +140,7 @@ import Observation
     }
     // An answer that a later read has overtaken is old news
     guard mine == reads else { return }
-    if let found { show(found) } else { status = nil }
     statusProblem = problem
+    if let found { await show(found) } else { status = nil }
   }
 }

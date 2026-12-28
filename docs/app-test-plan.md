@@ -86,6 +86,12 @@ The tests above also cover the actions added then.
 | A66 | The shortcuts follow the window's list: 1 is the main Claude, then the second ones, up to 9; none without Claude | D63 |
 | A67 | A shortcut shows the Claude that runs, matched on its whole data folder, or opens the one that doesn't | D63 |
 | A68 | The shortcuts are a switch, with a question first if windOh has them too | D63 |
+| A69 | An update that waits is said only if there is a second Claude, and notified once for each version, after 15 minutes | D64, D57 |
+| A70 | Update Claude: once all have quit and the installer has ended, those that were open are opened again, once each, the main one included; nothing is opened before, or after Cancel | D64 |
+| A71 | Still open after 30 minutes, or an installer that isn't done after 2: it stops, says so and opens nothing | D64 |
+| A72 | An installer that ends without the update: they are opened again, and it says that Claude wasn't updated. One that can't be opened is named | D64 |
+| A73 | One opened meanwhile is waited for; an answer that isn't known changes nothing | D64, D13 |
+| A74 | A second Claude that closes while an update waits is asked about once: reopened, left closed, or opened after the update; also once the update is in. The main one isn't, nor one that was closed before | D64 |
 
 ## The build
 

@@ -638,3 +638,62 @@ test_S19_the_base_icon_in_status_and_preview() {
   expect_code 1 "picture" preview --picture "$HOME/none.png" "$T/out/c.png"
   expect_not test -e "$T/out/c.png"
 }
+
+test_S23_a_claude_update_that_waits() {
+  local folder="$HOME/Library/Caches/com.anthropic.claudefordesktop.ShipIt" new
+  local shipit="$TOOLS/Claude.app/Contents/Frameworks/Squirrel.framework/Resources/ShipIt"
+  # an_app <app> <version> [app ID]
+  an_app() {
+    mkdir -p "$1/Contents"
+    /usr/bin/plutil -create xml1 "$1/Contents/Info.plist"
+    /usr/bin/plutil -insert CFBundleShortVersionString -string "$2" "$1/Contents/Info.plist"
+    /usr/bin/plutil -insert CFBundleIdentifier -string "${3:-com.anthropic.claudefordesktop}" "$1/Contents/Info.plist"
+  }
+  # names <address of the app that the updater's file names>
+  names() { /usr/bin/plutil -create xml1 "$folder/ShipItState.plist"; /usr/bin/plutil -insert updateBundleURL -string "$1" "$folder/ShipItState.plist" }
+  waiting() { expect read_status; expect_eq "$(json claudeUpdate.version)|$(json claudeUpdate.installing)" "$1" }
+
+  an_app "$TOOLS/Claude.app" 20.9.1
+  waiting "|no"
+  expect_eq "$(json_keys claudeUpdate)" "installing version"
+
+  # as Claude's updater writes it; a number is compared as a number
+  new="$folder/update.a b/Claude.app"
+  an_app "$new" 20.10.0
+  names "file://${folder}/update.a%20b/Claude.app/"
+  waiting "20.10.0|no"
+  local before=$(snapshot)
+  [[ "$(status 2>/dev/null)" == *"update to 20.10.0 is waiting"* ]] || fail_test "the text doesn't say so"
+  expect_eq "$(snapshot)" "$before"
+
+  # the installer, but not one of another app
+  add_proc 61 "/Applications/Other.app/Contents/Frameworks/Squirrel.framework/Resources/ShipIt" "x"
+  waiting "20.10.0|no"
+  add_proc 62 "$shipit" "$shipit com.anthropic.claudefordesktop.ShipIt"
+  waiting "20.10.0|yes"
+  : > "$TOOLS/ps.fail"
+  waiting "20.10.0|unknown"
+  rm "$TOOLS/ps.fail"; : > "$TOOLS/procs"
+
+  # the same, older or odd version
+  local v
+  for v in 20.9.1 20.8.99 20.11 beta "" '20.10.0<x>'; do an_app "$new" "$v"; waiting "|no"; done
+  # another app, or one in another place
+  an_app "$new" 20.10.0 org.example.other
+  waiting "|no"
+  an_app "$HOME/Elsewhere/Claude.app" 20.10.0
+  names "file://$HOME/Elsewhere/Claude.app/"
+  waiting "|no"
+  names "file://$folder/update.a%20b/../../../../Elsewhere/Claude.app/"
+  waiting "|no"
+  # the app is gone, as after an update; a damaged file; no version in Claude.app
+  names "file://$folder/update.gone/Claude.app/"
+  waiting "|no"
+  print damaged > "$folder/ShipItState.plist"
+  waiting "|no"
+  an_app "$new" 20.10.0
+  names "file://${folder}/update.a%20b/Claude.app/"
+  waiting "20.10.0|no"
+  rm "$TOOLS/Claude.app/Contents/Info.plist"
+  waiting "|no"
+}
