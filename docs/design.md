@@ -56,12 +56,12 @@ It is unofficial: not made or supported by Anthropic.
 | D38 | A new `update.sh` updates every copy and the router, keeping their settings. | Owner, 2026-12-27 |
 | D39 | A folder that already has files can be confirmed outside a terminal, only by naming that exact folder again (amends D10). | Owner, 2026-12-27 |
 | D40 | The app can delete a copy's data, once the user has typed that copy's name in it. It passes the script exactly what was typed (`--typed-name`), and the script compares it with the name and keeps every other check: D5, D10, D19 and D20 hold. | Owner, 2026-12-27; replaces "the app never deletes data" |
-| D41 | The app never quits or signs in a copy of Claude. It reopens one only after the user's click (D64). It never opens a file in a data folder, but to copy the instructions and skills that the user asked for (D65). Else it looks only at names there (D28, D53) and sizes (D46). | Owner, 2026-12-27 |
+| D41 | The app never quits or signs in a copy of Claude. It reopens one only after the user's click (D64). It never opens a file in a data folder, but to copy the instructions and skills that the user asked for (D65), and to read the usage that Claude recorded (D66). Else it looks only at names there (D28, D53) and sizes (D46). | Owner, 2026-12-27 |
 | D42 | It uses the network only when the user clicks to check for a new version, or once a day if they turned that on (D62), and to get the version they chose to install. No tracking, no crash reports, no update without a click. | Owner, 2026-12-27; the daily check with D62 |
 | D43 | The organization's name and Apple team ID are never in the repository. They are in the signature of the published app, where anyone can read them. | Owner, 2026-12-27 |
 | D44 | The app is signed on the owner's Mac. The signing key is never given to GitHub or any other service. | Owner, 2026-12-27 |
 | D45 | The project is called SecundOh (for a few hours, Secundau) in everything people read, and its GitHub repository `secundoh`. The IDs that installed copies depend on keep the earlier name: the `local.second-claude-launcher` bundle IDs, the `.second-claude-launcher` marker, the terminal command's second line and the `SCL` keys. The apps it makes keep their names, `Claude <Name>` and `Claude Link Router`. | Owner, 2026-12-27; the IDs kept so that updates still recognize what they made |
-| D46 | The app shows the disk space each copy's data takes, and a button opens Claude's usage page in the browser. It doesn't show plan limits: there is no documented way for another app to read them, and the project never touches sign-in tokens. | Owner, 2026-12-27 |
+| D46 | The app shows the disk space each copy's data takes. Until D66, a button opened Claude's usage page in the browser. The project never touches sign-in tokens. | Owner, 2026-12-27 |
 | D47 | The main Claude is listed first, with its state, version and disk space, and can be opened. It can't be edited or removed: `Claude.app` is never changed, so it gets no badge or color. | Owner, 2026-12-27 |
 | D48 | Until there is a signed download, people build the app on their own Mac with one command, `app/build.zsh --install`, which needs Xcode. The README starts with the app; the scripts are in `docs/advanced.md`. | Owner, 2026-12-27: the app first, the command line as advanced. The build command is the way to make that possible today |
 | D49 | The app shows Claude's version for every Claude, as they all run the same `Claude.app`. The version of SecundOh that made a copy isn't shown there; the copy only says when it needs an update. A Claude that was open during a Claude update may run the earlier version until it's reopened. | Owner, 2026-12-27 |
@@ -81,6 +81,7 @@ It is unofficial: not made or supported by Anthropic.
 | D63 | Shortcuts to go to each Claude, off until turned on: Control+Option+Command+1 for the main one, then 2 to 9 for the second ones, in the order of the window's list. So windOh isn't needed for that any more. | Owner, 2026-12-27: "see about replacing windoh for the shortcuts"; the keys are windOh's |
 | D64 | SecundOh says when a Claude update is waiting. With one click it notes which Claudes are open, waits for the user to quit them, lets Claude's installer finish, then opens the same ones again. It never quits a Claude, never installs the update itself, and opens nothing without a click. It is part of the notifications, with no switch of its own, and Claude's log isn't read. See "Claude updates with several Claudes open". | Owner, 2026-12-28, after a real update with two Claudes open; changes D41 |
 | D65 | A new second Claude can start with a copy of the main one's instructions and skills for the Code tab, off at first. Only a fixed list is copied, once, without settings, plugins, hooks or connectors, which can hold keys or lead back to the main folder. See "Starting with the main Claude's instructions and skills". | Owner, 2026-12-28; changes D41 |
+| D66 | Claude Usage shows the plan usage of every Claude in one place, with a graph, from what each Claude records on this Mac. SecundOh copies it once a day, so that the graph can go back a year, not 30 days. No sign-in is used and nobody is asked. It replaces the link to the usage page, which showed only the account of the browser. See "Usage of each Claude". | Owner, 2026-12-28; changes D41 and D46 |
 
 ## Commands
 
@@ -601,6 +602,29 @@ any of these files.
 Not shared instead, as an edit in one account would then change the other, and work text would reach a personal account. Another
 tool that copied everything but a few names brought chats along, and its copied plugins and hooks still ran from the first account
 ([its changelog](https://github.com/jmdarre-v/claude-multiprofile/blob/main/CHANGELOG.md)).
+
+## Usage of each Claude (D66)
+
+Claude's desktop app records its account's plan usage in `plan-usage-history.json`, in its own data folder, and keeps 30 days.
+It isn't documented. Seen in Claude 20.3155.2: `samples`, each with `t` (milliseconds), `org` (the ID of the account's
+organization) and `u`, with `fh` and `sd`: the percentages used of the 5-hour and weekly limits. No reset times. Claude writes it
+when it opens and now and then after that: about every 2 hours of use on the Mac this was looked at, with gaps of days.
+
+- **Read** when the user opens Claude Usage or clicks Refresh, once a day while SecundOh runs, and after each change to a second
+  Claude. Only the time, the two percentages and `org` are used. Nothing is asked of anyone, and no sign-in is used.
+- **Copy:** `~/Library/Application Support/SecundOh/usage.json`, for the user only. For each data folder, the records of the last
+  year. `org` is replaced by the start of its SHA-256, which is enough to tell accounts apart and doesn't give the ID (D53).
+- **No program of its own for this:** nothing is added at login. If SecundOh runs at least once in 30 days, nothing is lost, as
+  Claude's file still has it.
+- A data folder that is gone loses its history here too. A removed Claude whose data was kept keeps it.
+- A saved file that can't be read, or of another format, is left as it is: the sheet says so, and shows what Claude's files have.
+- **Accounts** aren't merged between Claudes, even in the same organization: they may be two people's. An account that a Claude
+  used earlier has its own graph, called "another account".
+- **Figures:** the last record of each account, always with its age. A 5-hour figure older than 5 hours, or a weekly one older
+  than 7 days, is left out: that limit has started again since.
+- **Graph:** one per account, all on the same dates: 7 days, 30 days or 1 year. A line for the weekly limit, dots for the 5-hour
+  one, as it can rise and fall between two records: all of them over 7 days, else each day's highest. The line stops where nothing was recorded for a day, and where the
+  figure drops, as the limit started again.
 
 ## Claude updates with several Claudes open (D64)
 

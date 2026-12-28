@@ -12,6 +12,11 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
 - A new second Claude can start with a copy of the main one's `CLAUDE.md`, rules, skills, agents, commands and output styles,
   for the Code tab: a box under More options, or `install.sh --copy-setup`. Chats, sign-in, settings, plugins and connectors
   are never copied.
+- **Claude Usage…** shows the plan usage of all your Claudes in one place, with a graph of 7 days, 30 days or 1 year. It comes
+  from what each Claude records on your Mac, with no sign-in. SecundOh saves a copy once a day, as Claude keeps only 30 days.
+
+### Changed
+- Claude Usage no longer opens the usage page in the browser, which showed only the account signed in there.
 
 ## 0.6.0 (2026-12-27)
 

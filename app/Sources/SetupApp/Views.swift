@@ -28,6 +28,7 @@ struct CopiesView: View {
   @State private var askingBorders = false
   @State private var askingShortcuts = false
   @State private var askingLinks = false
+  @State private var showingUsage = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
@@ -54,8 +55,8 @@ struct CopiesView: View {
       HStack {
         Spacer()
         if model.busy { ProgressView().controlSize(.small).accessibilityLabel("Working") }
-        Button("Claude Usage") { NSWorkspace.shared.open(Links.usage) }
-          .help("Opens Claude's usage page in your browser, for the account signed in there. That may not be the account you want to check.")
+        Button("Claude Usage…") { showingUsage = true }.disabled(model.busy)
+          .help("Shows how much of its plan's limits each account has used")
         Button("Add a Second Claude…") { model.wantsAdd = true }.disabled(!model.canAdd)
       }
       HStack(spacing: 4) {
@@ -86,6 +87,7 @@ struct CopiesView: View {
     }
     .sheet(isPresented: $model.wantsAdd) { AddView(model: model) }
     .sheet(isPresented: Binding(get: { model.claudeUpdate.phase != .idle }, set: { _ in })) { ClaudeUpdateSheet(update: model.claudeUpdate) }
+    .sheet(isPresented: $showingUsage) { UsageView(usage: model.usage) }
     .sheet(item: $editing) { EditView(model: model, copy: $0) }
     .sheet(item: $removing) { RemoveView(model: model, removal: $0) }
     .alert("Use a folder that already has files?", isPresented: .constant(model.report?.question != nil),

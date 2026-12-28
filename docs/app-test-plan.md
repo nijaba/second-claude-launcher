@@ -40,7 +40,6 @@ The tests above also cover the actions added then.
 | A18 | The checks while typing agree with the scripts on a shared list of good and bad names, badges and colors | D34, D9 |
 | A19 | With the real scripts, a temporary `HOME` and the stand-in tools: add, edit, update, set the router and remove a copy; its data is kept | D34, D5 |
 | A22 | Each copy's disk space is shown as `status.sh` gives it, and as unknown, never as zero, without it | D46 |
-| A23 | The usage button opens Claude's usage page, a fixed address with nothing about the user or the copy in it | D46 |
 | A24 | The main Claude is shown with its state, as unknown if that couldn't be checked; Open runs `open-main.sh`, one at a time, and a failure is shown. No action edits or removes it | D47 |
 | A25 | Every Claude shows Claude's own version, which all share. SecundOh's version isn't shown: a second Claude only says when it needs an update, or was made by a newer SecundOh | D49 |
 | A26 | The footer names SecundOh and its version, or only the name if the version isn't known, and links to the repository, a fixed address with nothing about the user in it | D50 |
@@ -93,6 +92,9 @@ The tests above also cover the actions added then.
 | A73 | One opened meanwhile is waited for; an answer that isn't known changes nothing | D64, D13 |
 | A74 | A second Claude that closes while an update waits is asked about once: reopened, left closed, or opened after the update; also once the update is in. The main one isn't, nor one that was closed before | D64 |
 | A75 | Copying the main Claude's instructions and skills is offered only if it has some, is off at first, adds one option, and is kept when the user agrees to use a folder that has files | D65 |
+| A76 | Claude Usage gives each account's last 5-hour and weekly usage with its time, without one too old for its limit; a Claude with no record, or one that can't be read, says so | D66 |
+| A77 | The daily copy adds what is new, once, keeps a year, is due once a day, is for the user only and never holds the account's ID; a deleted data folder loses its history; a saved file that can't be read is left as it is | D66, D53 |
+| A78 | The weekly line stops where nothing was recorded for a day and where the limit started again; each day's highest 5-hour figure is found; accounts are never mixed | D66 |
 
 ## The build
 

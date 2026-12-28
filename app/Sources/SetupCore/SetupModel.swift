@@ -11,17 +11,20 @@ import Observation
   public let guide: SignInGuide
   public let update: AppUpdate
   public let claudeUpdate: ClaudeUpdate
+  public let usage: UsageHistory
 
   private let runner: ScriptRunner
   private var waiting: [CheckedContinuation<Void, Never>] = []
   private var reads = 0
   private var reading = 0
 
-  public init(runner: ScriptRunner, guide: SignInGuide? = nil, update: AppUpdate? = nil, claudeUpdate: ClaudeUpdate? = nil) {
+  public init(runner: ScriptRunner, guide: SignInGuide? = nil, update: AppUpdate? = nil, claudeUpdate: ClaudeUpdate? = nil,
+              usage: UsageHistory? = nil) {
     self.runner = runner
     self.guide = guide ?? SignInGuide()
     self.update = update ?? AppUpdate(runner: runner, version: "")
     self.claudeUpdate = claudeUpdate ?? ClaudeUpdate { _ in nil }
+    self.usage = usage ?? UsageHistory(runner: runner, file: nil)
   }
 
   public var canChange: Bool { status != nil && !busy }
@@ -64,6 +67,8 @@ import Observation
       report = Report(action, couldNotRun: error)
     }
     await finish()
+    // Data deleted with a Claude takes its usage history with it (D66)
+    if let status { usage.record(status) }
     return true
   }
 

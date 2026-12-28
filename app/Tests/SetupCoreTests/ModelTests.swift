@@ -262,10 +262,6 @@ import Testing
   #expect(box.calls == ["--json --sizes"])
 }
 
-@Test func A23_the_usage_page_is_a_fixed_address() {
-  #expect(Links.usage.absoluteString == "https://claude.ai/settings/usage")
-}
-
 @Test func A24_the_main_claude_is_shown_with_its_state() throws {
   func main(_ state: String) throws -> Status.Claude { try Status(json: Data(Sample.status(main: state).utf8)).claude }
   #expect(try main("yes").running.words == "Running" && main("no").running.words == "Not running")

@@ -81,7 +81,7 @@ Work on one phase at a time; tick items as they pass.
 - [x] Add refuses the name of a copy that is there (A21)
 - [x] Edit a copy's badge, color, icon and terminal command (A12)
 - [x] SecundOh's own icon
-- [x] Disk space of each copy, and a button to Claude's usage page (A22, A23)
+- [x] Disk space of each copy (A22), and a button to Claude's usage page, until D66
 - [x] The main Claude in the list (A24)
 - [x] More options when adding a copy: icon, terminal command and data folder, with a question if it has files (A11,
   A27)
@@ -114,6 +114,7 @@ Work on one phase at a time; tick items as they pass.
 - [x] A copy of the main Claude's instructions and skills for a new one (D65, I29 to I33, S24, A75). Tried with a throwaway
   Claude that wasn't opened: the right files, identical, and the main folder unchanged
 - [ ] Real-Mac check: a new Claude's Code tab uses the copied `CLAUDE.md` and skill
+- [x] The usage of every Claude, with a graph and a daily copy (D66, A76 to A78). Drawn with made-up figures, light and dark
 - [ ] Real-Mac check: Update Claude with a real update and two Claudes open
 - [ ] Real-Mac check: a second Claude that closes by itself for an update
 - [ ] The A tests, the build checks, then H9 to H14
