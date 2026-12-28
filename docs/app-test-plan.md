@@ -92,6 +92,7 @@ The tests above also cover the actions added then.
 | A72 | An installer that ends without the update: they are opened again, and it says that Claude wasn't updated. One that can't be opened is named | D64 |
 | A73 | One opened meanwhile is waited for; an answer that isn't known changes nothing | D64, D13 |
 | A74 | A second Claude that closes while an update waits is asked about once: reopened, left closed, or opened after the update; also once the update is in. The main one isn't, nor one that was closed before | D64 |
+| A75 | Copying the main Claude's instructions and skills is offered only if it has some, is off at first, adds one option, and is kept when the user agrees to use a folder that has files | D65 |
 
 ## The build
 

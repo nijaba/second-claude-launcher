@@ -619,7 +619,8 @@ private struct AddView: View {
   }
 
   private var badge: String { ownBadge ?? model.status?.newBadge(for: name) ?? "C2" }
-  private var height: CGFloat { (showsMore ? 488 : 388) + pictureRow(options.base, shown: options.icon) }
+  private var hasSetup: Bool { model.status?.claude.hasSetup == true }
+  private var height: CGFloat { (showsMore ? hasSetup ? 570 : 488 : 388) + pictureRow(options.base, shown: options.icon) }
 
   var body: some View {
     VStack(spacing: 0) {
@@ -645,6 +646,13 @@ private struct AddView: View {
             }
             Text("It must be inside your home folder. Avoid Documents and Desktop, which may sync to iCloud.")
               .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            if hasSetup {
+              Toggle("Copy instructions and skills from the main Claude", isOn: $options.copiesSetup)
+              Text("For the Code tab: CLAUDE.md, rules, skills, agents, commands and output styles, as they are now. Later changes aren't shared. "
+                + "A password or key written in one of them is copied too. Not copied: chats, sign-in, settings, plugins and connectors.")
+                .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            }
           }
         }
       }

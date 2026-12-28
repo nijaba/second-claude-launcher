@@ -93,6 +93,12 @@ that every ID here is used and every used ID is here. `<inst>` is `~/.claude-ins
 | W7 | Everything turned off while SecundOh's window is open: the login item goes, the window stays | D60 |
 | W8 | `shortcuts.sh` turns the shortcuts on and off beside the others; `status.sh` says so; with windOh's it says that both have them | D63, D60 |
 | S23 | `status.sh` gives a Claude update that waits only if the updater's file names an app in its own folder, with Claude's ID and a newer version; a missing or damaged file, or an odd version, is none; `installing` follows Claude's own installer, `unknown` if `ps` fails; nothing there is changed | D64 |
+| I29 | `--copy-setup` copies `CLAUDE.md` and each skill, rule, agent, command and output style, with permissions; never sign-in, chats, settings, plugins, `skills/synced`, hidden or unknown names; the main folder is unchanged, and no file's text is shown | D65 |
+| I30 | Without the option, or if the install is refused, nothing is copied; with nothing to copy, it says so; an update copies nothing | D65 |
+| I31 | What is already there is kept and named, and the rest is added; nothing is written through a link in the new folder | D65 |
+| I32 | An entry that is a link stays one to the same place, also a relative one, and is named; a whole folder that is a link has its contents copied | D65 |
+| I33 | An entry that can't be copied leaves nothing behind, is named, and the rest and the app are made; a file that `CLAUDE.md` loads and wasn't copied is told | D65 |
+| S24 | `status.sh` says whether there is something to copy, only if there is | D65 |
 
 ## SecundOh's own updates
 

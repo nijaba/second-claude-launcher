@@ -697,3 +697,14 @@ test_S23_a_claude_update_that_waits() {
   rm "$TOOLS/Claude.app/Contents/Info.plist"
   waiting "|no"
 }
+
+test_S24_something_to_copy() {
+  expect read_status; expect_eq "$(json claude.setup)" false
+  mkdir -p "$HOME/.claude/skills/synced/a" "$HOME/.claude/skills/.trash" "$HOME/.claude/projects" "$HOME/.claude/agents"
+  print x > "$HOME/.claude/settings.json"
+  expect read_status; expect_eq "$(json claude.setup)" false
+  mkdir "$HOME/.claude/skills/mine"
+  expect read_status; expect_eq "$(json claude.setup)" true
+  rm -r "$HOME/.claude/skills"; print x > "$HOME/.claude/CLAUDE.md"; chmod 000 "$HOME/.claude/CLAUDE.md"
+  expect read_status; expect_eq "$(json claude.setup)" true
+}

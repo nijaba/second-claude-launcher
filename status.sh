@@ -8,6 +8,7 @@ export LC_ALL=C
 HERE=${0:A:h}
 source "$HERE/lib/common.zsh"
 source "$HERE/lib/find.zsh"
+source "$HERE/lib/setup.zsh"
 
 usage() {
   cat <<'END'
@@ -108,7 +109,7 @@ else
   text+="Claude.app: not found in /Applications"
 fi
 plist+=("<key>claude</key><dict>" "$(flag installed test -x "$CLAUDE")" "$(str "$claude_version" version)"
-        "$(str "$CLAUDE_APP" app)" "$(str "$data" data)" "$(str "$running" running)" "$(bool $reopen reopen)"
+        "$(str "$CLAUDE_APP" app)" "$(str "$data" data)" "$(str "$running" running)" "$(bool $reopen reopen)" "$(flag setup test -n "$(scl_setup_list)")"
         ${bytes:+"<key>dataBytes</key><integer>$bytes</integer>"} "</dict>")
 waiting=$(scl_waiting_update)
 [[ -z $waiting ]] || text+="  An update to $waiting is waiting: it can be installed once every Claude has quit"

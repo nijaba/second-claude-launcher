@@ -56,7 +56,7 @@ It is unofficial: not made or supported by Anthropic.
 | D38 | A new `update.sh` updates every copy and the router, keeping their settings. | Owner, 2026-12-27 |
 | D39 | A folder that already has files can be confirmed outside a terminal, only by naming that exact folder again (amends D10). | Owner, 2026-12-27 |
 | D40 | The app can delete a copy's data, once the user has typed that copy's name in it. It passes the script exactly what was typed (`--typed-name`), and the script compares it with the name and keeps every other check: D5, D10, D19 and D20 hold. | Owner, 2026-12-27; replaces "the app never deletes data" |
-| D41 | The app never quits or signs in a copy of Claude. It reopens one only after the user's click (D64). It never opens a file in a data folder. It looks only at names there (D28, D53) and sizes (D46). | Owner, 2026-12-27 |
+| D41 | The app never quits or signs in a copy of Claude. It reopens one only after the user's click (D64). It never opens a file in a data folder, but to copy the instructions and skills that the user asked for (D65). Else it looks only at names there (D28, D53) and sizes (D46). | Owner, 2026-12-27 |
 | D42 | It uses the network only when the user clicks to check for a new version, or once a day if they turned that on (D62), and to get the version they chose to install. No tracking, no crash reports, no update without a click. | Owner, 2026-12-27; the daily check with D62 |
 | D43 | The organization's name and Apple team ID are never in the repository. They are in the signature of the published app, where anyone can read them. | Owner, 2026-12-27 |
 | D44 | The app is signed on the owner's Mac. The signing key is never given to GitHub or any other service. | Owner, 2026-12-27 |
@@ -80,6 +80,7 @@ It is unofficial: not made or supported by Anthropic.
 | D62 | SecundOh updates itself with one click: it gets the new release from this repository on GitHub, builds it with Xcode, replaces itself and opens again, then updates the second Claudes. A daily check for a newer release is a switch, off at first. Fully automatic updates wait for a signed app. See "SecundOh's own updates". | Owner, 2026-12-27: "Build one-click update", "with the daily check off at first" |
 | D63 | Shortcuts to go to each Claude, off until turned on: Control+Option+Command+1 for the main one, then 2 to 9 for the second ones, in the order of the window's list. So windOh isn't needed for that any more. | Owner, 2026-12-27: "see about replacing windoh for the shortcuts"; the keys are windOh's |
 | D64 | SecundOh says when a Claude update is waiting. With one click it notes which Claudes are open, waits for the user to quit them, lets Claude's installer finish, then opens the same ones again. It never quits a Claude, never installs the update itself, and opens nothing without a click. It is part of the notifications, with no switch of its own, and Claude's log isn't read. See "Claude updates with several Claudes open". | Owner, 2026-12-28, after a real update with two Claudes open; changes D41 |
+| D65 | A new second Claude can start with a copy of the main one's instructions and skills for the Code tab, off at first. Only a fixed list is copied, once, without settings, plugins, hooks or connectors, which can hold keys or lead back to the main folder. See "Starting with the main Claude's instructions and skills". | Owner, 2026-12-28; changes D41 |
 
 ## Commands
 
@@ -130,6 +131,7 @@ Recorded in `Info.plist`: `SecondClaudeLauncher` (true), `SCLName`, `SCLSlug`, `
 | `--data DIR` | `~/.claude-instances/<slug>`, or the recorded one | The instance folder (D11) |
 | `--no-icon` / `--icon` | icon on, or the recorded choice | Make no icon (the generic app icon shows), or make one again |
 | `--no-command` / `--command` | command on, or the recorded choice | Make no terminal command and remove ours, or make it again (D30) |
+| `--copy-setup` | | Also copies the main Claude's instructions and skills for the Code tab, once (D65) |
 | `--accept-files-in DIR` | | For programs: confirms a data folder that has files (D39) |
 | `--no-path-check` | | For programs: says nothing of the `PATH` (below) |
 | `--no-dock-restart` | | Don't restart the Dock after changing an existing app's icon |
@@ -287,6 +289,7 @@ It changes nothing. The JSON is made with `plutil`, so that any character in a p
   programs don't compare versions themselves.
 - `signInChoices` are the copies `router.sh sign-in` would accept now, besides `ask` and `last`. There are none without
   the router, or if `ps` fails.
+- `setup`, for the main Claude, is true if `--copy-setup` would find something to copy, from names only (D65).
 - `reopen`, for the main Claude and each copy, is true only if it runs and is known to run an earlier `Claude.app` (D54).
 - `signedIn`, for each copy: `yes`, `no` or `unknown` (D53). It stays `yes` after a sign-out.
 - With `--sizes`, the main Claude and each copy also have `dataBytes`, measured with `du` (D46). It is left out if the folder is missing or can't
@@ -567,6 +570,37 @@ SecundOh --background [borders] [links] [reminder] [shortcuts] [sign-in=<choice>
 - One press at a time, so that two can't open the same Claude twice.
 - windOh has the same keys, and macOS gives them to both. If its Second Claude is on, turning these on asks first, as for the
   borders. It can't tell whether windOh's keys were cleared, so it may ask without need.
+
+## Starting with the main Claude's instructions and skills (D65)
+
+Each second Claude has its own Code folder (D8), so it starts without the `CLAUDE.md` and skills of the main one. From Claude
+Code 2.1.347, the main `CLAUDE.md` can also stop loading there
+([documentation](https://code.claude.com/docs/en/memory)). `install.sh --copy-setup` copies them, once. It is only for the Code
+tab and the terminal command: Cowork uses the skills of the signed-in account, and the documentation doesn't say that Chat reads
+any of these files.
+
+| Copied, from `~/.claude` to `code/` | Never copied |
+| --- | --- |
+| `CLAUDE.md` | `.claude.json`, sign-in files, `history.jsonl`, `projects/`, `sessions/`: sign-in, chats and memory |
+| each entry of `skills/`, but for `synced` | `skills/synced`: these come from the signed-in account, and the other account gets its own |
+| each entry of `rules/`, `agents/`, `commands/` and `output-styles/` | `settings.json`: can hold keys, and commands that run by themselves |
+| | `plugins/`, hooks, connectors: hold full paths to the main folder, and can hold keys |
+
+- The list is fixed. Anything else stays, also what Claude adds later, and names that start with a dot.
+- Nothing is overwritten: what has the same name in the new folder stays, and is named. So the option can be given again, for a
+  Claude that exists, to add what is missing. Reinstalls and updates copy nothing without it.
+- Nothing is written through a link: if `code/` or a folder in it is a link, it is left alone and named.
+- An entry that is a link stays one, to the same place, and so does a link inside an entry. If it leads out of the entry, it is
+  named, as a change there reaches both Claudes. But if a whole folder of the main Claude is a link, what is in it is copied:
+  else each account's `synced` skills would be written to the same place.
+- Each entry is copied under a temporary name, then moved in place, so it is there whole or not at all. The app is made first, and
+  works without this: a problem here is only told.
+- `CLAUDE.md` can load files next to it (`@notes.md`). If one wasn't copied, the report says so, without its name.
+- Contents are never shown, logged or sent.
+
+Not shared instead, as an edit in one account would then change the other, and work text would reach a personal account. Another
+tool that copied everything but a few names brought chats along, and its copied plugins and hooks still ran from the first account
+([its changelog](https://github.com/jmdarre-v/claude-multiprofile/blob/main/CHANGELOG.md)).
 
 ## Claude updates with several Claudes open (D64)
 

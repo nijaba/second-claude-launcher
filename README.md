@@ -48,6 +48,11 @@ Under **More options**, you can turn off the badged icon or the
 [terminal command](docs/advanced.md#terminal-command), and choose where its data goes. If that folder already has files,
 SecundOh asks first, and never deletes it.
 
+There, you can also **copy instructions and skills from the main Claude**, as a new one starts without them. It takes your
+`CLAUDE.md`, rules, skills, agents, commands and output styles for the Code tab, once: later changes aren't shared. Chats,
+sign-in, settings, plugins and connectors are never copied. If you wrote a password or key in one of those files, it is copied
+too. For a Claude you already have, use [`--copy-setup`](docs/advanced.md#options).
+
 For a third account or more, do the same again with another name.
 
 ## Sign in the first time

@@ -9,6 +9,9 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
   for you to quit them, then opens the same ones again. It also asks what to do about a second Claude that closed
   meanwhile. It never quits a Claude.
 - `status.sh` says whether a Claude update is waiting.
+- A new second Claude can start with a copy of the main one's `CLAUDE.md`, rules, skills, agents, commands and output styles,
+  for the Code tab: a box under More options, or `install.sh --copy-setup`. Chats, sign-in, settings, plugins and connectors
+  are never copied.
 
 ## 0.6.0 (2026-12-27)
 

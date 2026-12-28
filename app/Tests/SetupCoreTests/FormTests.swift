@@ -68,3 +68,28 @@ private func copy(_ name: String, badge: String, color: String) -> String {
   }
   #expect(ForWindow.words("Quit Claude Work, then try again.") == "Quit Claude Work, then try again.")
 }
+
+@MainActor @Test func A75_the_main_claudes_setup_can_be_copied() async throws {
+  func status(_ field: String) throws -> Status {
+    try Status(json: Data(Sample.status().replacingOccurrences(of: "\"claude\":{", with: "\"claude\":{\(field)").utf8))
+  }
+  #expect(try !status("").claude.hasSetup)    // status.sh of an earlier version
+  #expect(try !status("\"setup\":false,").claude.hasSetup)
+  #expect(try status("\"setup\":true,").claude.hasSetup)
+
+  func call(_ options: AddOptions) -> [String] { Action.add(name: "Work", badge: "W", color: "#009E94", options: options).call.arguments }
+  var options = AddOptions()
+  #expect(!options.copiesSetup && !call(options).contains("--copy-setup"))
+  options.copiesSetup = true
+  #expect(call(options).filter { $0 == "--copy-setup" }.count == 1 && call(options).suffix(2) == ["--", "Work"])
+
+  // the folder has files: the user's yes keeps the choice
+  let box = try Sandbox()
+  try box.standInStatus()
+  try box.script("install.sh", "print -u2 '/x/data already has files in it. To use it anyway, confirm.'; exit 11")
+  let model = SetupModel(runner: box.runner)
+  await model.refresh()
+  await model.perform(.add(name: "Work", badge: "W", color: "#009E94", options: options))
+  let again = try #require(model.report?.question).accepted.call.arguments
+  #expect(again.contains("--copy-setup") && again.contains("--accept-files-in"))
+}

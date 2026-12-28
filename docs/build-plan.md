@@ -111,6 +111,9 @@ Work on one phase at a time; tick items as they pass.
 - [ ] Real-Mac check: the reminder after a real Claude update
 - [x] Claude updates with several Claudes open (D64, S23, A69 to A74). Tried with a separate trial app and stand-ins for Claude,
   its installer and an update: a whole update, a second Claude that closes, and one that the update overtakes
+- [x] A copy of the main Claude's instructions and skills for a new one (D65, I29 to I33, S24, A75). Tried with a throwaway
+  Claude that wasn't opened: the right files, identical, and the main folder unchanged
+- [ ] Real-Mac check: a new Claude's Code tab uses the copied `CLAUDE.md` and skill
 - [ ] Real-Mac check: Update Claude with a real update and two Claudes open
 - [ ] Real-Mac check: a second Claude that closes by itself for an update
 - [ ] The A tests, the build checks, then H9 to H14

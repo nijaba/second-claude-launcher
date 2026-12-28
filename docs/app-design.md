@@ -80,7 +80,7 @@ copy's icon, name, state, Claude's version (D49) and disk space (D46).
   browser is signed in to, which may not be that of a copy.
 
 **Add or edit.** Name, base icon (D55), badge, badge color and a live preview. Under "More options": icon, terminal
-command and data folder.
+command and data folder. When adding, if the main Claude has any: a box to copy its instructions and skills, off at first (D65).
 
 - A name can't be changed later, as it names the app and its folder. The form says so.
 - The name and badge are checked while typing: the button stays off and the rule stands out (D61). The script still

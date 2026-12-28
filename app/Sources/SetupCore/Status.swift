@@ -13,6 +13,9 @@ public struct Status: Decodable, Equatable, Sendable {
     let reopen: Bool?
     /// It still runs the Claude from before an update (D54)
     public var mustReopen: Bool { reopen == true }
+    let setup: Bool?
+    /// It has instructions or skills that a new Claude can start with (D65)
+    public var hasSetup: Bool { setup == true }
     public var sizeWords: String? { Status.sizeWords(dataBytes) }
   }
 

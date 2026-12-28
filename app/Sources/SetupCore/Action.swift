@@ -73,6 +73,8 @@ public struct AddOptions: Equatable, Sendable {
   public var base: BaseIcon
   /// nil for the usual one, which install.sh picks from the name
   public var folder: String?
+  /// Start with a copy of the main Claude's instructions and skills (D65)
+  public var copiesSetup = false
   /// The folder with files in it that the user agreed to use. Set only by a FolderQuestion.
   fileprivate(set) var acceptedFolder: String?
 
@@ -87,6 +89,7 @@ public struct AddOptions: Equatable, Sendable {
     var arguments: [String] = base == .claude ? [] : base.arguments
     if !icon { arguments.append("--no-icon") }
     if !command { arguments.append("--no-command") }
+    if copiesSetup { arguments.append("--copy-setup") }
     if let folder { arguments += ["--data", folder] }
     if let acceptedFolder { arguments += ["--accept-files-in", acceptedFolder] }
     return arguments
