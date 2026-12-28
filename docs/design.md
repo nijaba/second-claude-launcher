@@ -379,7 +379,14 @@ Tested on a real Mac with two copies running, using a throwaway router:
   the right copy. Other connectors weren't tried.
 - An applet written in JavaScript for Automation didn't receive links; an AppleScript one did.
 
-Read in Claude's code, not tested:
+Tested later, on the same version of Claude (2026-12-28), signing in to a new copy with two others open and the setting
+on `ask`:
+
+- With Google: the new copy was signed in, and the router didn't ask.
+- With an email link: the router asked, the new copy was in the list, and once chosen it came forward and signed in. The
+  other two kept their accounts.
+
+Read in Claude's code. The Google sign-in above fits it; the rest isn't tested:
 
 - When Claude isn't the `claude://` app, account sign-in uses a macOS sign-in window that answers the copy that opened
   it, and connector sign-in inside the app is reported as unavailable.

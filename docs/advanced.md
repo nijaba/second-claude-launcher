@@ -129,7 +129,8 @@ To check it, or turn it off and give the links back to Claude:
 
 - Except for sessions, it can't tell which account a link is for.
 - Connectors sign in through the browser rather than inside Claude. One was tried, and worked.
-- Signing in to the second Claude with the main one open was tried once, and worked. Other sign-in methods may differ.
+- Signing in to a new Claude with others open was tried once with Google and once with an email link, and both worked.
+  With Google, no link was sent on and nothing was asked. Other sign-in methods may differ.
 - Don't turn it on if your organization turned off Claude's links: it would send them anyway.
 - A Claude update could change its links and break this.
 
