@@ -43,14 +43,14 @@ private func sample(_ ago: Double, _ u: String, org: String = orgA) -> String {
   await p.usage.record(now: now)
   #expect(p.usage.problem == nil)
   #expect(p.usage.claudes.map(\.name) == ["Claude", "Claude Work"])
-  let first = try #require(p.usage.claudes[0].accounts.first?.latest(now: now))
+  let first = try #require(p.usage.claudes[0].account?.latest(now: now))
   #expect(first.fiveHour == 13 && first.week == 0 && abs(first.at.timeIntervalSince(now) + 60) < 2)
-  #expect(p.usage.claudes[1].accounts.isEmpty && !p.usage.claudes[1].unreadable)
+  #expect(p.usage.claudes[1].account == nil && !p.usage.claudes[1].unreadable)
 
   // Over 5 hours, then over 7 days
   try p.record([sample(5 * hour + 60, #"{"fh":50,"sd":61}"#)], in: p.work)
   await p.usage.record(now: now)
-  let work = try #require(p.usage.claudes[1].accounts.first)
+  let work = try #require(p.usage.claudes[1].account)
   #expect(work.latest(now: now)?.fiveHour == nil && work.latest(now: now)?.week == 61)
   #expect(work.latest(now: now + 7 * day)?.week == nil)
 }
@@ -60,14 +60,14 @@ func A76_a_record_that_cannot_be_read(text: String) async throws {
   let p = try Place()
   try p.record(text, in: p.work)
   await p.usage.record(now: now)
-  #expect(p.usage.claudes[1].unreadable && p.usage.claudes[1].accounts.isEmpty)
+  #expect(p.usage.claudes[1].unreadable && p.usage.claudes[1].account == nil)
 }
 
 @MainActor @Test func A76_odd_samples_are_left_out() async throws {
   let p = try Place()
   try p.record([sample(-9000, #"{"fh":5,"sd":6}"#), sample(50, #"{"fh":"x","sd":-4}"#), sample(40, "{}"), sample(30, #"{"sd":7}"#)], in: p.work)
   await p.usage.record(now: now)
-  #expect(p.usage.claudes[1].accounts.flatMap(\.samples).map(\.week) == [7])
+  #expect(p.usage.claudes[1].account?.samples.map(\.week) == [7])
 }
 
 @MainActor @Test func A76_it_says_why_it_could_not_look() async throws {
@@ -89,14 +89,14 @@ func A76_a_record_that_cannot_be_read(text: String) async throws {
   p.reopen()
   try p.record([sample(day, #"{"sd":20}"#), sample(60, #"{"sd":30}"#)], in: p.main)
   await p.usage.record(now: now)
-  #expect(p.usage.claudes[0].accounts.first?.samples.map(\.week) == [10, 20, 30])
+  #expect(p.usage.claudes[0].account?.samples.map(\.week) == [10, 20, 30])
   // Its file gone, or damaged, changes nothing here
   try p.record("damaged", in: p.main)
   await p.usage.record(now: now)
-  #expect(p.usage.claudes[0].accounts.first?.samples.count == 3)
+  #expect(p.usage.claudes[0].account?.samples.count == 3)
   // A year
   await p.usage.record(now: now + 350 * day)
-  #expect(p.usage.claudes[0].accounts.first?.samples.map(\.week) == [20, 30])
+  #expect(p.usage.claudes[0].account?.samples.map(\.week) == [20, 30])
 }
 
 @MainActor @Test func A77_it_is_private_and_without_the_id() async throws {
@@ -154,17 +154,29 @@ func A77_a_saved_file_it_cannot_read_is_left(text: String) async throws {
   p.reopen()
   await p.usage.record(now: now)
   #expect(p.saved == text && p.usage.problem != nil)
-  #expect(p.usage.claudes[0].accounts.first?.latest(now: now)?.week == 2)
+  #expect(p.usage.claudes[0].account?.latest(now: now)?.week == 2)
 }
 
-@MainActor @Test func A78_accounts_are_not_mixed() async throws {
+@MainActor @Test func A78_one_account_for_each_claude() async throws {
   let p = try Place()
-  try p.record([sample(3 * hour, #"{"sd":80}"#, org: orgB), sample(2 * hour, #"{"sd":5}"#), sample(hour, #"{"sd":6}"#)], in: p.main)
-  try p.record([sample(hour, #"{"sd":40}"#)], in: p.work)
+  // The main one used B, now Work's, and an account that no Claude uses now
+  try p.record([sample(30 * hour, #"{"sd":99}"#, org: "gone"), sample(20 * hour, #"{"sd":10}"#, org: orgB), sample(2 * hour, #"{"sd":5}"#), sample(hour, #"{"sd":6}"#)], in: p.main)
+  try p.record([sample(10 * hour, #"{"sd":4}"#), sample(3 * hour, #"{"sd":20}"#, org: orgB)], in: p.work)
   await p.usage.record(now: now)
-  // The one used last comes first, and the same account in another Claude stays apart
-  #expect(p.usage.claudes[0].accounts.map { $0.samples.map(\.week) } == [[5, 6], [80]])
-  #expect(p.usage.claudes[1].accounts.map { $0.samples.map(\.week) } == [[40]])
+  #expect(p.usage.claudes.map(\.name) == ["Claude", "Claude Work"])
+  #expect(p.usage.claudes.map { $0.account?.samples.map(\.week) } == [[4, 5, 6], [10, 20]])
+  // The records of the others are kept, in case that account is used again
+  try p.record([sample(60, #"{"sd":1}"#, org: "gone")], in: p.main)
+  await p.usage.record(now: now)
+  #expect(p.usage.claudes[0].account?.samples.map(\.week) == [99, 1])
+}
+
+@MainActor @Test func A78_two_claudes_in_one_organization_stay_apart() async throws {
+  let p = try Place()
+  try p.record([sample(2 * hour, #"{"sd":5}"#), sample(hour, #"{"sd":6}"#)], in: p.main)
+  try p.record([sample(3 * hour, #"{"sd":40}"#)], in: p.work)
+  await p.usage.record(now: now)
+  #expect(p.usage.claudes.map { $0.account?.samples.map(\.week) } == [[5, 6], [40]])
 }
 
 @MainActor @Test func A78_where_the_line_stops() async throws {
@@ -172,7 +184,7 @@ func A77_a_saved_file_it_cannot_read_is_left(text: String) async throws {
   let ago: [(Double, Int)] = [(100, 10), (98, 30), (97, 30), (60, 50), (50, 90), (49, 4), (48, 6)]
   try p.record(ago.map { sample($0.0 * hour, "{\"sd\":\($0.1)}") } + [sample(47 * hour, #"{"fh":3}"#)], in: p.main)
   await p.usage.record(now: now)
-  let account = try #require(p.usage.claudes[0].accounts.first)
+  let account = try #require(p.usage.claudes[0].account)
   #expect(account.weekLines.map { $0.compactMap(\.week) } == [[10, 30, 30], [50, 90], [4, 6]])
 }
 
@@ -184,5 +196,5 @@ func A77_a_saved_file_it_cannot_read_is_left(text: String) async throws {
   let ago: [(Double, String)] = [(33, #"{"fh":9}"#), (20, #"{"fh":70}"#), (10, #"{"fh":20}"#), (9, #"{"sd":99}"#), (7, #"{"fh":40}"#), (1, #"{"fh":5}"#)]
   try p.record(ago.map { sample($0.0 * hour, $0.1) }, in: p.main)
   await p.usage.record(now: now)
-  #expect(p.usage.claudes[0].accounts.first?.dailyPeaks(calendar: utc).map(\.fiveHour) == [9, 70, 40])
+  #expect(p.usage.claudes[0].account?.dailyPeaks(calendar: utc).map(\.fiveHour) == [9, 70, 40])
 }

@@ -94,7 +94,7 @@ The tests above also cover the actions added then.
 | A75 | Copying the main Claude's instructions and skills is offered only if it has some, is off at first, adds one option, and is kept when the user agrees to use a folder that has files | D65 |
 | A76 | Claude Usage gives each account's last 5-hour and weekly usage with its time, without one too old for its limit; a Claude with no record, or one that can't be read, says so | D66 |
 | A77 | The daily copy adds what is new, once, keeps a year, is due once a day, is for the user only and never holds the account's ID; a deleted data folder loses its history; a saved file that can't be read is left as it is | D66, D53 |
-| A78 | The weekly line stops where nothing was recorded for a day and where the limit started again; each day's highest 5-hour figure is found; accounts are never mixed | D66 |
+| A78 | The weekly line stops where nothing was recorded for a day and where the limit started again; each day's highest 5-hour figure is found; each Claude has one graph, of the account it used last, with what the others recorded for it unless they use it now too | D66 |
 
 ## The build
 

@@ -56,7 +56,7 @@ struct CopiesView: View {
         Spacer()
         if model.busy { ProgressView().controlSize(.small).accessibilityLabel("Working") }
         Button("Claude Usage…") { showingUsage = true }.disabled(model.busy)
-          .help("Shows how much of its plan's limits each account has used")
+          .help("Shows how much of its plan's limits each Claude's account has used")
         Button("Add a Second Claude…") { model.wantsAdd = true }.disabled(!model.canAdd)
       }
       HStack(spacing: 4) {

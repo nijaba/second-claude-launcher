@@ -101,7 +101,7 @@ open SecundOh again: press Cmd+Space and type its name. To stop it, turn all fou
 - **Edit…** changes the icon, the badge, and whether it has a [terminal command](docs/advanced.md#terminal-command).
   Its data and sign-in aren't touched. The icon doesn't change by itself between light and dark mode.
   While that Claude is quit, it can also change its data folder. Its chats and sign-in stay in the old one.
-- **Claude Usage…** shows how much of its weekly and 5-hour limits each account has used, with a graph of up to a year. The
+- **Claude Usage…** shows how much of its weekly and 5-hour limits each Claude's account has used, with a graph of up to a year. The
   figures are the ones each Claude records on your Mac now and then while it's open, so they can be hours old: SecundOh says
   how old. It saves a copy once a day while it runs, as Claude keeps only 30 days: open SecundOh at least once a month, or
   leave something on in the background.

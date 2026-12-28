@@ -15,8 +15,7 @@ import Observation
     public var at: Date { Date(timeIntervalSince1970: Double(time)) }
   }
 
-  public struct Account: Identifiable, Equatable, Sendable {
-    public let id: String
+  public struct Account: Equatable, Sendable {
     /// Oldest first, never empty
     public let samples: [Sample]
 
@@ -53,8 +52,8 @@ import Observation
   public struct Claude: Identifiable, Equatable, Sendable {
     /// Its data folder
     public let id, name: String
-    /// The one used last first
-    public let accounts: [Account]
+    /// The one it used last. nil if it recorded nothing.
+    public let account: Account?
     /// It has a record that SecundOh can't read
     public let unreadable: Bool
   }
@@ -118,11 +117,22 @@ import Observation
     // Data that was deleted takes its history with it
     saved.claudes = saved.claudes.filter { FileManager.default.fileExists(atPath: $0.key) }
 
-    claudes = ([(status.claude.data, "Claude")] + status.copies.map { ($0.data + "/desktop", "Claude \($0.name)") }).map { folder, name in
+    let listed = [(folder: status.claude.data, name: "Claude")]
+      + status.copies.map { (folder: $0.data + "/desktop", name: "Claude \($0.name)") }
+    var unreadable = Set<String>()
+    for (folder, _) in listed {
       let found = Self.recorded(in: folder, now: now)
+      if found == nil { unreadable.insert(folder) }
       let all = Self.merged(saved.claudes[folder] ?? [], found ?? [], now: now)
       saved.claudes[folder] = all.isEmpty ? nil : all
-      return Claude(id: folder, name: name, accounts: Self.accounts(all, folder: folder), unreadable: found == nil)
+    }
+    let used = listed.compactMap { saved.claudes[$0.folder]?.last?.account }
+    claudes = listed.map { folder, name in
+      let account = saved.claudes[folder]?.last?.account
+      // What the others recorded for it too, unless one uses it now: that may be someone else in the same organization
+      let from = used.count { $0 == account } == 1 ? listed.map(\.folder) : [folder]
+      let samples = Self.merged([], from.flatMap { saved.claudes[$0] ?? [] }, now: now).filter { $0.account == account }
+      return Claude(id: folder, name: name, account: samples.isEmpty ? nil : Account(samples: samples), unreadable: unreadable.contains(folder))
     }
     saved.updated = now
     guard canSave, let file else { return }
@@ -165,11 +175,6 @@ import Observation
     return (old + new)
       .filter { now.timeIntervalSince($0.at) <= 365 * 86400 && seen.insert("\($0.time) \($0.account)").inserted }
       .sorted { ($0.time, $0.account) < ($1.time, $1.account) }
-  }
-
-  private static func accounts(_ samples: [Sample], folder: String) -> [Account] {
-    Dictionary(grouping: samples, by: \.account).map { Account(id: "\(folder) \($0.key)", samples: $0.value) }
-      .sorted { ($0.samples.last!.time, $0.id) > ($1.samples.last!.time, $1.id) }
   }
 
   // MARK: The saved file

@@ -25,7 +25,7 @@ struct UsageView: View {
         Picker("Show", selection: $range) { ForEach(Range.allCases) { Text($0.rawValue) } }
           .pickerStyle(.segmented).labelsHidden().fixedSize().accessibilityLabel("How far back")
       }
-      Text("How much of its plan's limits each account has used, as each Claude recorded it on this Mac. Claude does so now and then while it's open, so the figures can be old.")
+      Text("How much of its plan's limits each Claude's account has used, as recorded on this Mac. Claude does so now and then while it's open, so the figures can be old.")
         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       if let problem = usage.problem {
         Label(problem, systemImage: "exclamationmark.triangle").font(.callout).fixedSize(horizontal: false, vertical: true)
@@ -38,16 +38,13 @@ struct UsageView: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 20) {
           ForEach(usage.claudes) { claude in
-            if claude.accounts.isEmpty {
+            if let account = claude.account {
+              AccountUsageView(name: claude.name, note: claude.unreadable ? unreadable : nil, account: account, now: now, days: range.days)
+            } else {
               VStack(alignment: .leading, spacing: 2) {
                 Text(claude.name).font(.headline)
                 Text(claude.unreadable ? unreadable : "It has recorded no usage yet.").font(.callout).foregroundStyle(.secondary)
               }
-            }
-            ForEach(claude.accounts) { account in
-              AccountUsageView(name: account == claude.accounts.first ? claude.name : "\(claude.name), another account",
-                               note: claude.unreadable && account == claude.accounts.first ? unreadable : nil,
-                               account: account, now: now, days: range.days)
             }
           }
         }

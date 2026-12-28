@@ -618,11 +618,12 @@ when it opens and now and then after that: about every 2 hours of use on the Mac
   Claude's file still has it.
 - A data folder that is gone loses its history here too. A removed Claude whose data was kept keeps it.
 - A saved file that can't be read, or of another format, is left as it is: the sheet says so, and shows what Claude's files have.
-- **Accounts** aren't merged between Claudes, even in the same organization: they may be two people's. An account that a Claude
-  used earlier has its own graph, called "another account".
-- **Figures:** the last record of each account, always with its age. A 5-hour figure older than 5 hours, or a weekly one older
+- **One graph for each Claude in the list**, for the account it used last, and no other account (owner, 2026-12-28). It includes
+  what the other listed Claudes recorded while they used that account. Not if two of them use it now: `org` is the
+  organization's ID, so they may be two people's.
+- **Figures:** the last record, always with its age. A 5-hour figure older than 5 hours, or a weekly one older
   than 7 days, is left out: that limit has started again since.
-- **Graph:** one per account, all on the same dates: 7 days, 30 days or 1 year. A line for the weekly limit, dots for the 5-hour
+- **Graph:** all on the same dates: 7 days, 30 days or 1 year. A line for the weekly limit, dots for the 5-hour
   one, as it can rise and fall between two records: all of them over 7 days, else each day's highest. The line stops where nothing was recorded for a day, and where the
   figure drops, as the limit started again.
 
