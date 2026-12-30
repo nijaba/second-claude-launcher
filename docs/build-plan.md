@@ -104,7 +104,7 @@ Work on one phase at a time; tick items as they pass.
 - [x] Shortcuts to go to each Claude (D63, W8, A66 to A68). Tried with two stand-ins for Claude: brought forward, opened
   when closed, the keys follow the list. The events were sent to SecundOh, not typed
 - [x] Real-Mac check: the shortcuts typed on the keyboard, with real Claudes
-- [ ] Real-Mac check: the same with a real release, from GitHub, with a second Claude to update after it
+- [x] Real-Mac check: the same with a real release, from GitHub, with a second Claude to update after it (0.6.0 to 0.7.0)
 - [x] Real-Mac check: a real sign-in to a new copy with two others open, with Google and with an email link
 - [ ] Real-Mac check: the same from another Space; a real notification
 - [ ] Real-Mac check: a real first sign-in with the guide
@@ -117,7 +117,7 @@ Work on one phase at a time; tick items as they pass.
 - [x] The usage of every Claude, with a graph and a daily copy (D66, A76 to A78). Drawn with made-up figures, light and dark
 - [x] A warning at 80% of a Claude's weekly limit (D67, A79 to A81)
 - [ ] Real-Mac check: that warning, and that a click opens Claude Usage
-- [x] Version 0.7.0 prepared, with new pictures of the window. Not published
+- [x] Release 0.7.0, with new pictures of the window (asked first)
 - [ ] Real-Mac check: Update Claude with a real update and two Claudes open
 - [ ] Real-Mac check: a second Claude that closes by itself for an update
 - [ ] The A tests, the build checks, then H9 to H14
