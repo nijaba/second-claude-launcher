@@ -31,6 +31,8 @@ import Observation
   public var canAdd: Bool { canChange && status?.claude.installed == true }
   /// Whether the add form is, or should be, open: the window and the menu both open it
   public var wantsAdd = false
+  /// The same for Claude Usage: the window and a notification open it
+  public var wantsUsage = false
   public func isTaken(_ name: String) -> Bool { status?.isTaken(name) ?? false }
 
   /// Reads the state again. During a change it does nothing: the change ends with that.

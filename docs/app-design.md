@@ -117,7 +117,8 @@ and the list keeps a link to them. While they are shown, the state is read every
 **Colored borders** (D59), a switch. If windOh marks second Claudes too, the app asks before turning them on, as there
 would be two borders, and Cancel is the default.
 
-**Notifications** (D57), a switch. Turning it on asks macOS to allow them, and does nothing more if that is refused.
+**Notifications** (D57), a switch. Turning it on asks macOS to allow them, and does nothing more if that is refused. A click on
+the one about a weekly limit (D67) opens Claude Usage; on any other, the window.
 
 **Claude updates** (D64), above the list while one waits: what to do, and Update Claude…, which opens a sheet with the Claudes
 to quit. A second Claude that closed meanwhile is named there, with Reopen and Leave It Closed.

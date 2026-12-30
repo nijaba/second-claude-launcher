@@ -14,6 +14,8 @@ All notable changes are listed here, in the format of [Keep a Changelog](https:/
   are never copied.
 - **Claude Usage…** shows the plan usage of all your Claudes in one place, with a graph of 7 days, 30 days or 1 year. It comes
   from what each Claude records on your Mac, with no sign-in. SecundOh saves a copy once a day, as Claude keeps only 30 days.
+- With notifications on, SecundOh says when a Claude's account has used 80% of its weekly limit, once a week at most. It can come
+  late, as Claude records usage only now and then.
 
 ### Changed
 - Claude Usage no longer opens the usage page in the browser, which showed only the account signed in there.

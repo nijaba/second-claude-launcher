@@ -86,7 +86,9 @@ the list instead.
 - **Shortcuts:** Ctrl+Option+Cmd+1 goes to your main Claude, and the same with 2, 3 and so on to the others, in the order
   of the list. One that isn't running opens.
 - **Notifications** say when a Claude update is waiting, when a Claude must be reopened after one, when a second Claude
-  needs an update, or when another app took Claude's links. macOS asks you to allow them.
+  needs an update, when another app took Claude's links, or when a Claude's account has used 80% of its weekly limit. That
+  one can come hours late: Claude keeps its figure up to date only if you opened its own menu bar icon in the last day.
+  macOS asks you to allow them.
 
 While one of them is on, SecundOh starts when you log in and keeps running, with no window or Dock icon. macOS may say
 that a background item was added. Closing the window or quitting SecundOh then only hides it. To get the window back,
