@@ -72,7 +72,7 @@ It is unofficial: not made or supported by Anthropic.
 | D54 | A Claude that still runs the program file from before a Claude update is told to be quit and reopened. `status.sh` compares the file that the process runs (`lsof`) with the one in `Claude.app`: dates can't tell, as an update can be unpacked before it is put in place. | Owner, 2026-12-27 |
 | D55 | The badge goes on one of three base icons: Claude's current one, as macOS shows it at install (the default); the one in the file that `Claude.app` names as its icon, white on orange today; or a picture of the user's. The picture is cropped to the icon's shape, and a copy without its details (place, camera) is kept in the app, so an update needs no original. | Owner, 2026-12-27; extends D4 |
 | D56 | The badge stays inside the icon's shape, a square of 824 on 1024 with round corners. macOS shrinks an icon that goes over it and puts it in a frame: seen on macOS 27.3 with the badge that stuck out until 0.5.0. | Owner, 2026-12-27, after comparing the icons |
-| D57 | Notifications, off until turned on, only when there is something to do: Claudes to quit and reopen after a Claude update (D54), about a minute after it; second Claudes to update; links that another app took. Each is given once, until it is done. `reminder.sh` turns them on and off. | Owner, 2026-12-27; the three cases with D60 |
+| D57 | Notifications, off until turned on, only when there is something to do: Claudes to quit and reopen after a Claude update (D54), about a minute after it; second Claudes to update; links that another app took; an account near its weekly limit (D67). Each is given once, until it is done. `reminder.sh` turns them on and off. | Owner, 2026-12-27; the three cases with D60 |
 | D58 | Edit can change the data folder, while that copy is quit: otherwise it could be opened twice, on both folders. Nothing is moved: the old data stays, and the new folder starts as it is. | Owner, 2026-12-27; ends D51's limit |
 | D59 | SecundOh can draw a colored border and a label over the windows of each second Claude itself, off until turned on. windOh is no longer needed for that. See "Colored borders". | Owner, 2026-12-27, after trying a prototype |
 | D60 | One login item: SecundOh itself, hidden, does the borders, the links and the notifications. It has no Dock or menu bar icon while its window is closed. There is no login item when all three are off. So the router needs the app too. See "SecundOh in the background". | Owner, 2026-12-27 |
@@ -82,6 +82,8 @@ It is unofficial: not made or supported by Anthropic.
 | D64 | SecundOh says when a Claude update is waiting. With one click it notes which Claudes are open, waits for the user to quit them, lets Claude's installer finish, then opens the same ones again. It never quits a Claude, never installs the update itself, and opens nothing without a click. It is part of the notifications, with no switch of its own, and Claude's log isn't read. See "Claude updates with several Claudes open". | Owner, 2026-12-28, after a real update with two Claudes open; changes D41 |
 | D65 | A new second Claude can start with a copy of the main one's instructions and skills for the Code tab, off at first. Only a fixed list is copied, once, without settings, plugins, hooks or connectors, which can hold keys or lead back to the main folder. See "Starting with the main Claude's instructions and skills". | Owner, 2026-12-28; changes D41 |
 | D66 | Claude Usage shows the plan usage of every Claude in one place, with a graph, from what each Claude records on this Mac. SecundOh copies it once a day, so that the graph can go back a year, not 30 days. No sign-in is used and nobody is asked. It replaces the link to the usage page, which showed only the account of the browser. See "Usage of each Claude". | Owner, 2026-12-28; changes D41 and D46 |
+| D67 | With notifications on, SecundOh says when a Claude's account has used 80% of its weekly limit, once a week at most. See "Warning before the weekly limit". | Owner, 2026-12-30 |
+| D68 | **Proposed, not approved.** A switch of its own, off at first: SecundOh reads Claude's log to say when Claude Code in a Claude needs a new sign-in. See "Claude Code needs a new sign-in". | Would change D64, which leaves the log unread |
 
 ## Commands
 
@@ -610,7 +612,7 @@ second Claude, `desktop` in the folder that `status.sh` gives), and keeps 30 day
 organization) and `u`, with `fh` and `sd`: the percentages used of the 5-hour and weekly limits. No reset times. Claude writes it
 when it opens and now and then after that: about every 2 hours of use on the Mac this was looked at, with gaps of days.
 
-- **Read** when the user opens Claude Usage or clicks Refresh, once a day while SecundOh runs, and after each change to a second
+- **Read** when the user opens Claude Usage or clicks Refresh, once a day while SecundOh runs, when it changed with notifications on (D67), and after each change to a second
   Claude. Only the time, the two percentages and `org` are used. Nothing is asked of anyone, and no sign-in is used.
 - **Copy:** `~/Library/Application Support/SecundOh/usage.json`, for the user only. For each data folder, the records of the last
   year. `org` is replaced by the start of its SHA-256, which is enough to tell accounts apart and doesn't give the ID (D53).
@@ -626,6 +628,58 @@ when it opens and now and then after that: about every 2 hours of use on the Mac
 - **Graph:** all on the same dates: 7 days, 30 days or 1 year. A line for the weekly limit, dots for the 5-hour
   one, as it can rise and fall between two records: all of them over 7 days, else each day's highest. The line stops where nothing was recorded for a day, and where the
   figure drops, as the limit started again.
+
+## Warning before the weekly limit (D67)
+
+**What was found** (Claude 20.3155.2, 2026-12-29). SecundOh has the figures (D66), but they can be late. Claude asks for them when
+it starts, then every 15 minutes only if its own menu bar icon was opened in the last 24 hours; else it stops. Anthropic can change
+that from afar. In the 30 days on one Mac, an account passed 80% three times: the records before and after were 5, 37 and 48 hours
+apart, so a warning could have come up to that late.
+
+- **When:** a listed Claude's account has used 80% or more of its weekly limit, in a record less than 24 hours old. An older one may
+  be from before the limit started again.
+- **Only the weekly limit.** The 5-hour one can fill and start again between two records.
+- **Once:** not again for that Claude and account until the limit has started again: a record under 80%, or one 7 days after the
+  one it warned about. If two Claudes pass it, each has its own notification.
+- **Text:** "Claude Work has used 82% of its weekly limit", then "Recorded 10 minutes ago. It may be higher now." A click opens Claude
+  Usage. It never suggests going on with another account.
+- **Part of the notifications (D57),** with no switch or setting of its own.
+- **How:** while notifications are on, SecundOh looks every 5 minutes at the date of each Claude's record, and reads it only if
+  that changed. It then also updates the saved copy. Nobody is asked and no sign-in is used.
+- **First:** the privacy policy says "once a day" today, so it changes before a release has this (D52).
+
+## Claude Code needs a new sign-in (D68, proposed)
+
+Not approved, no code.
+
+**What was found** (Claude 20.3155.2, 2026-12-29). Claude's server refuses to renew Claude Code's sign-in when the account's own
+sign-in is too old, while chats go on working. Claude shows it in the session that can't start: "Sign in again to continue". Outside
+that session, it is only in `~/Library/Logs/Claude/main*.log`, which all Claudes write to:
+
+| In the log | Says |
+| --- | --- |
+| `persisted sessions from <data folder>/claude-code-sessions/<account>/<organization>` | which organization a Claude uses from then on |
+| `fresh exchange failed for orgId=<organization> (session_stale_relogin)` | refused |
+| `obtained new token for orgId=<organization>` | it works |
+
+On one Mac, a week of logs has two refusals, both as a Claude changed account. They ended by themselves after 8 seconds and 8
+minutes, when that Claude changed again. Neither needed a warning.
+
+- **When:** a Claude was refused, still runs and uses the same organization 10 minutes later, and nothing has worked since for that
+  organization. So neither case above would have given one.
+- **Which Claude:** the one that the first kind of line names. If two use that organization, both are named, as the log doesn't tell
+  them apart.
+- **Once** for each refusal, until it works, that Claude changes account or it quits.
+- **Text:** "Claude Code in Claude Work needs a new sign-in", then "Chats still work. Finish your sessions and unsent messages, then sign out
+  and in again there." A click brings that Claude forward. SecundOh never signs anyone in or out (D41).
+- **A switch of its own, off at first,** as it reads a log that also holds IDs, folder names and what Claude did. SecundOh looks
+  only for the three lines above, keeps them in memory, and never saves, shows or sends them.
+- **How:** every minute, only what was added since. At its start, the newest log and the one before: about 20 MB, once.
+- **First:** the privacy policy and `SECURITY.md` say so before a release has this (D52).
+- **Weakness:** the log isn't documented. If its words change, there are no warnings any more, and SecundOh can't tell.
+
+Tests, with made-up logs: A82 (given after 10 minutes, for the right Claude, and not in the two cases above), A83 (once, and when it
+ends), A84 (nothing is read while it is off, and nothing of the log is saved or shown), S25 and W9 (the switch).
 
 ## Claude updates with several Claudes open (D64)
 

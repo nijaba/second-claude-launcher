@@ -33,8 +33,8 @@ enum User {
     claudeUpdate: ClaudeUpdate { [runner] in await ClaudeUpdateDesk.open($0, runner: runner) },
     usage: UsageHistory(runner: runner, file: UsageHistory.file(home: User.home)))
   private lazy var links = LinkDesk(runner: runner)
-  private lazy var notices = NoticeDesk(runner: runner, newVersion: { [weak self] in self?.model.update.newVersion },
-                                        claudeUpdate: { [weak self] in self?.model.claudeUpdate.notices ?? [] }) { [weak self] in self?.showWindow() }
+  private lazy var notices = NoticeDesk(runner: runner, usage: model.usage, newVersion: { [weak self] in self?.model.update.newVersion },
+                                        claudeUpdate: { [weak self] in self?.model.claudeUpdate.notices ?? [] }) { [weak self] in self?.noticeClicked($0) }
   private lazy var claudeUpdates = ClaudeUpdateDesk(model: model) { [weak self] in self?.notices.check() }
   private let borders = BordersDrawer()
   private lazy var shortcuts = ShortcutDesk(runner: runner, links: links)
@@ -246,6 +246,12 @@ enum User {
       app.reply(toApplicationShouldTerminate: true)
     }
     return .terminateLater
+  }
+
+  private func noticeClicked(_ kind: Notice.Kind?) {
+    showWindow()
+    // Not over another sheet, such as a form being filled in
+    if kind == .limit, window?.attachedSheet == nil { model.wantsUsage = true }
   }
 
   @objc private func addSecondClaude(_ sender: Any?) {

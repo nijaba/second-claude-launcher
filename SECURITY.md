@@ -7,7 +7,7 @@ optional, add one login item that keeps SecundOh running, hidden. A year of each
 
 **What it reads:** never Claude's sign-in data or chats. In the data folders, it measures the size and looks at names
 only: of a folder that shows that a Claude was signed in, and, for links, of session files. It opens one file there, the
-percentages of plan usage that Claude records, once a day and when you look at them. If you ask for a copy of your main
+percentages of plan usage that Claude records, once a day, when you look at them and, with notifications on, when they change. If you ask for a copy of your main
 Claude's instructions and skills, it copies those files. It never logs or shows a
 `claude://` link, as links can hold sign-in codes. With borders or links on, it sees which app each window on screen
 belongs to and where it is, never titles or contents. With

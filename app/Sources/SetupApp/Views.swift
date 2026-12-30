@@ -28,7 +28,6 @@ struct CopiesView: View {
   @State private var askingBorders = false
   @State private var askingShortcuts = false
   @State private var askingLinks = false
-  @State private var showingUsage = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
@@ -55,7 +54,7 @@ struct CopiesView: View {
       HStack {
         Spacer()
         if model.busy { ProgressView().controlSize(.small).accessibilityLabel("Working") }
-        Button("Claude Usage…") { showingUsage = true }.disabled(model.busy)
+        Button("Claude Usage…") { model.wantsUsage = true }.disabled(model.busy)
           .help("Shows how much of its plan's limits each Claude's account has used")
         Button("Add a Second Claude…") { model.wantsAdd = true }.disabled(!model.canAdd)
       }
@@ -87,7 +86,7 @@ struct CopiesView: View {
     }
     .sheet(isPresented: $model.wantsAdd) { AddView(model: model) }
     .sheet(isPresented: Binding(get: { model.claudeUpdate.phase != .idle }, set: { _ in })) { ClaudeUpdateSheet(update: model.claudeUpdate) }
-    .sheet(isPresented: $showingUsage) { UsageView(usage: model.usage) }
+    .sheet(isPresented: $model.wantsUsage) { UsageView(usage: model.usage) }
     .sheet(item: $editing) { EditView(model: model, copy: $0) }
     .sheet(item: $removing) { RemoveView(model: model, removal: $0) }
     .alert("Use a folder that already has files?", isPresented: .constant(model.report?.question != nil),
@@ -173,7 +172,7 @@ struct CopiesView: View {
       if on, model.shortcutsNeedQuestion { askingShortcuts = true } else { background { await model.setShortcuts(on) } }
     }
     if !isGuiding { Divider() }
-    BackgroundRow(title: "Notifications", detail: "When a Claude must be reopened or updated, or links stop working",
+    BackgroundRow(title: "Notifications", detail: "When a Claude needs you, nears its weekly limit, or links stop working",
                   isOn: status.notifies, isStopped: false, canChange: model.canChange, change: notify)
     if !isGuiding { Divider() }
     Text("While one of these is on, SecundOh starts at login and keeps running, with no window or Dock icon. "

@@ -198,3 +198,62 @@ func A77_a_saved_file_it_cannot_read_is_left(text: String) async throws {
   await p.usage.record(now: now)
   #expect(p.usage.claudes[0].account?.dailyPeaks(calendar: utc).map(\.fiveHour) == [9, 70, 40])
 }
+
+private func memory() -> UserDefaults { UserDefaults(suiteName: "secundoh-test-\(UUID().uuidString)")! }
+
+@MainActor @Test func A79_a_warning_from_80_percent() async throws {
+  let p = try Place(), memory = memory()
+  try p.record([sample(600, #"{"fh":99,"sd":79}"#)], in: p.main)
+  try p.record([sample(600, #"{"fh":3,"sd":82}"#)], in: p.work)
+  await p.usage.record(now: now)
+  let given = p.usage.warnings(now: now, memory: memory)
+  #expect(given.map(\.title) == ["Claude Work has used 82% of its weekly limit"])
+  #expect(given.first?.body.contains("10 minutes ago") == true && given.first?.kind == .limit)
+  try p.record([sample(300, #"{"sd":80}"#)], in: p.main)
+  await p.usage.record(now: now)
+  #expect(p.usage.warnings(now: now, memory: memory).count == 2)
+  // A day old: the limit may have started again
+  #expect(p.usage.warnings(now: now + day, memory: memory).isEmpty)
+}
+
+@MainActor @Test func A80_once_for_each_week() async throws {
+  let p = try Place(), memory = memory()
+  try p.record([sample(600, #"{"sd":82}"#)], in: p.main)
+  try p.record([sample(600, #"{"sd":85}"#, org: orgB)], in: p.work)
+  await p.usage.record(now: now)
+  let both = p.usage.warnings(now: now, memory: memory)
+  #expect(both.count == 2 && Set(both.map(\.identifier)).count == 2)
+  both[0].remember(memory: memory)
+  #expect(p.usage.warnings(now: now, memory: memory) == [both[1]])
+  both[1].remember(memory: memory)
+
+  // Higher, and after a restart
+  p.reopen()
+  try p.record([sample(600, #"{"sd":82}"#), sample(60, #"{"sd":95}"#)], in: p.main)
+  await p.usage.record(now: now)
+  #expect(p.usage.warnings(now: now, memory: memory).isEmpty)
+  // The other notices don't make it forget
+  _ = Notice.new([], memory: memory)
+  #expect(p.usage.warnings(now: now, memory: memory).isEmpty)
+  // A new week, seen under 80% or not
+  try p.record([sample(-2 * day, #"{"sd":3}"#), sample(-3 * day, #"{"sd":81}"#)], in: p.main)
+  try p.record([sample(-7 * day, #"{"sd":88}"#, org: orgB)], in: p.work)
+  await p.usage.record(now: now + 3 * day)
+  #expect(p.usage.warnings(now: now + 3 * day, memory: memory).map(\.title) == ["Claude has used 81% of its weekly limit"])
+  await p.usage.record(now: now + 7 * day)
+  #expect(p.usage.warnings(now: now + 7 * day, memory: memory).map(\.title) == ["Claude Work has used 88% of its weekly limit"])
+}
+
+@MainActor @Test func A81_read_only_when_changed() async throws {
+  let p = try Place()
+  try p.record([sample(600, #"{"sd":10}"#)], in: p.main)
+  await p.usage.recordIfChanged(now: now)
+  await p.usage.recordIfChanged(now: now)
+  #expect(p.box.calls.count == 1)
+  // Work has its first record
+  try p.record([sample(60, #"{"sd":20}"#)], in: p.work)
+  await p.usage.recordIfChanged(now: now)
+  #expect(p.box.calls.count == 2 && p.usage.claudes[1].account?.samples.map(\.week) == [20])
+  await p.usage.recordIfChanged(now: now)
+  #expect(p.box.calls.count == 2)
+}
