@@ -137,7 +137,7 @@ To check it, or turn it off and give the links back to Claude:
 
 ## Borders, shortcuts and notifications
 
-The switches in SecundOh's window do this too. SecundOh must be in an Applications folder.
+The switches in SecundOh's settings do this too. SecundOh must be in an Applications folder.
 
 | To | Run |
 | --- | --- |
@@ -145,7 +145,7 @@ The switches in SecundOh's window do this too. SecundOh must be in an Applicatio
 | Turn the shortcuts on or off | `./shortcuts.sh on`, `./shortcuts.sh off` |
 | Turn the notifications on or off | `./reminder.sh on`, `./reminder.sh off` |
 
-Allow the notifications first: the switch in the window asks macOS for that, the command can't.
+Allow the notifications first: the switch in the settings asks macOS for that, the command can't.
 
 The borders, shortcuts, notifications and link router share one login item, in
 `~/Library/LaunchAgents/local.second-claude-launcher.secundoh-background.plist`. It goes when all four are off.

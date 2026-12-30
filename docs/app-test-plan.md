@@ -98,6 +98,7 @@ The tests above also cover the actions added then.
 | A79 | A Claude whose account has used 80% or more of its weekly limit gets a warning with its name, the figure and its age; not under 80%, not for the 5-hour limit, not from a record a day old | D67 |
 | A80 | The warning is given once, also after a restart of SecundOh, and again once the limit has started again; each Claude has its own | D67 |
 | A81 | The records are read again only when one of them changed | D67 |
+| A85 | The main window's line says what is on in the background, and first what needs the user there: something that stopped, links that another app took, or the earlier router | D69 |
 
 ## The build
 

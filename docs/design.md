@@ -84,6 +84,7 @@ It is unofficial: not made or supported by Anthropic.
 | D66 | Claude Usage shows the plan usage of every Claude in one place, with a graph, from what each Claude records on this Mac. SecundOh copies it once a day, so that the graph can go back a year, not 30 days. No sign-in is used and nobody is asked. It replaces the link to the usage page, which showed only the account of the browser. See "Usage of each Claude". | Owner, 2026-12-28; changes D41 and D46 |
 | D67 | With notifications on, SecundOh says when a Claude's account has used 80% of its weekly limit, once a week at most. See "Warning before the weekly limit". | Owner, 2026-12-30 |
 | D68 | **Proposed, not approved.** A switch of its own, off at first: SecundOh reads Claude's log to say when Claude Code in a Claude needs a new sign-in. See "Claude Code needs a new sign-in". | Would change D64, which leaves the log unread |
+| D69 | The switches for the background and the daily check are in a Settings window, and the main window's messages are one line with a button. The list of Claudes always has room for two: before, each message took its height from the list. | Owner, 2026-12-30 |
 
 ## Commands
 
@@ -562,7 +563,7 @@ SecundOh --background [borders] [links] [reminder] [shortcuts] [sign-in=<choice>
 
 ## Shortcuts (D63)
 
-`shortcuts.sh on` or `off`, or the switch in the window. SecundOh asks macOS for these keys only (Carbon's
+`shortcuts.sh on` or `off`, or the switch in the settings. SecundOh asks macOS for these keys only (Carbon's
 `RegisterEventHotKey`), so it needs no permission and never sees what else is typed.
 
 - 1 is the main Claude; the second ones follow in the order of `status.sh`, by name. So adding one can move the numbers of

@@ -6,7 +6,7 @@ usual Claude stays as it is.
 
 **Unofficial:** not made or supported by Anthropic.
 
-<img src="docs/images/copies.png" width="560" alt="SecundOh's window. The main Claude is listed first, with an Open button. Below it, Claude Work and Claude Studio each have Open, Edit and Remove buttons. At the bottom, switches for colored borders, links, shortcuts, notifications and a daily check for new versions.">
+<img src="docs/images/copies.png" width="560" alt="SecundOh's window. The main Claude is listed first, with an Open button. Below it, Claude Work and Claude Studio each have Open, Edit and Remove buttons. Below the list: a line that says what is on in the background, then Settings, Claude Usage and Add a Second Claude.">
 
 *Made-up copies, with placeholder icons. On your Mac, a second Claude has Claude's icon, or a picture of yours, with
 your badge on it.*
@@ -75,8 +75,9 @@ From then on, use all your Claudes at the same time.
 
 ## Let SecundOh help in the background
 
-Four switches at the bottom of the window, all off at first. While the sign-in steps are shown, they're at the end of
-the list instead.
+Click **Settings…**, or press Cmd+comma. The four switches are all off at first.
+
+<img src="docs/images/settings.png" width="560" alt="SecundOh's settings: switches for colored borders, links, with who gets sign-in links, shortcuts, notifications, and a daily check for new versions with a Check Now button.">
 
 - **Colored borders** tell the windows apart: each second Claude's get a border in its badge color and a label with its
   name. Clicks go through both. Your main Claude stays as it is.
@@ -119,9 +120,9 @@ Your main Claude can't be edited or removed from SecundOh.
 
 ## Update
 
-In SecundOh, click **Check Now**, or turn on **Check for new versions of SecundOh** to have it look once a day. When there
-is one, click **Update SecundOh**. It gets the new version from GitHub, builds it with Xcode, which can take a few minutes,
-then closes and opens again. Your Claudes keep running.
+In SecundOh's settings, click **Check Now**, or turn on **Check for new versions of SecundOh** to have it look once a day.
+When there is one, click **Update SecundOh…** in the main window. It gets the new version from GitHub, builds it with
+Xcode, which can take a few minutes, then closes and opens again. Your Claudes keep running.
 
 It then updates your second Claudes too, and keeps their data and settings. If one was running, quit and reopen it.
 
@@ -142,7 +143,7 @@ its icon and its separate Code settings. If one still runs the old version, Secu
 
 ## Remove SecundOh
 
-**Turn the four switches off first**, so that Claude gets its links back and no login item stays behind. Then quit
+**Turn the four switches in its settings off first**, so that Claude gets its links back and no login item stays behind. Then quit
 SecundOh and drag it from `~/Applications` to the Trash. Your second Claudes go on working without it.
 
 ## If something goes wrong

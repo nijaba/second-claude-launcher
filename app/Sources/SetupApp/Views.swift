@@ -21,37 +21,35 @@ struct MoveView: View {
 struct CopiesView: View {
   @Bindable var model: SetupModel
   let updateItself: () -> Void
+  let showSettings: () -> Void
   @State private var editing: Status.Copy?
   @State private var removing: Removal?
   @State private var openProblem: String?
-  @State private var backgroundProblem: String?
-  @State private var askingBorders = false
-  @State private var askingShortcuts = false
-  @State private var askingLinks = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       if let new = model.update.newVersion { NewVersionView(version: new, update: model.update, canChange: model.canChange, install: updateItself) }
-      // As for the switches below: in the list while the sign-in steps are shown
+      // In the list while the sign-in steps are shown, which leave no room for it
       if !isGuiding, ClaudeUpdateView.isNeeded(model.claudeUpdate) { GroupBox { claudeUpdate } }
       if let current = model.guide.current, model.status != nil {
         GuideView(guide: model.guide, current: current, open: open)
       } else if let copy = model.guide.finished {
         FinishedView(copy: copy) { Task { openProblem = await model.openMain() } } dismiss: { model.guide.dismissFinished() }
       }
-      list.frame(maxWidth: .infinity, maxHeight: .infinity)
-      // Always in sight, but for the sign-in steps, which leave no room for it: then it's in the list
-      if !isGuiding, let status = model.status {
-        GroupBox {
-          VStack(alignment: .leading, spacing: 6) { backgroundRows(status) }.padding(6)
-        } label: {
-          Text(backgroundTitle).font(.headline).accessibilityAddTraits(.isHeader)
-        }
-      }
+      // Room for two Claudes, whatever else is shown (D69)
+      list.frame(maxWidth: .infinity, minHeight: isGuiding ? 120 : 225, maxHeight: .infinity)
       if let report = model.report, report.question == nil { ReportView(report: report, canChange: model.canChange) { model.dismissReport() } deleteData: {
         removing = Removal(name: $0.name, folder: $0.folder, installed: false)
       } }
+      if let status = model.status {
+        if let problem = status.backgroundProblem {
+          Label("\(problem). See Settings.", systemImage: "exclamationmark.triangle").font(.callout)
+        } else {
+          Text(status.backgroundWords).font(.callout).foregroundStyle(.secondary)
+        }
+      }
       HStack {
+        Button("Settings…", action: showSettings).help("Borders, links, shortcuts, notifications, and new versions of SecundOh")
         Spacer()
         if model.busy { ProgressView().controlSize(.small).accessibilityLabel("Working") }
         Button("Claude Usage…") { model.wantsUsage = true }.disabled(model.busy)
@@ -70,7 +68,7 @@ struct CopiesView: View {
     }
     .padding([.horizontal, .top], 20)
     .padding(.bottom, 12)
-    .frame(minWidth: 560, minHeight: 710)
+    .frame(minWidth: 560, minHeight: 620)
     .task { await model.refresh() }
     // As soon as the state is known: an earlier look may have been overtaken by a later one
     .onChange(of: model.canChange, initial: true) { _, can in if can { Task { await model.finishUpdate() } } }
@@ -98,102 +96,9 @@ struct CopiesView: View {
       Text("\(question.folder) already has files. Claude \(question.accepted.name) would keep its data there, next to them. "
         + "SecundOh never deletes that folder, even if you remove Claude \(question.accepted.name) and its data.")
     }
-    .alert("windOh marks your second Claudes too", isPresented: $askingBorders) {
-      Button("Turn On Anyway") { background { await model.setBorders(true) } }
-      Button("Cancel", role: .cancel) {}.keyboardShortcut(.defaultAction)
-    } message: {
-      Text("You would see two borders. To use SecundOh's, first turn off Second Claude in windOh's settings. SecundOh doesn't change windOh.")
-    }
-    .alert("windOh has these shortcuts too", isPresented: $askingShortcuts) {
-      Button("Turn On Anyway") { background { await model.setShortcuts(true) } }
-      Button("Cancel", role: .cancel) {}.keyboardShortcut(.defaultAction)
-    } message: {
-      Text("Both would answer. To use SecundOh's, first clear the shortcuts of Second Claude in windOh's settings. SecundOh doesn't change windOh.")
-    }
-    .alert("Send links to the right Claude?", isPresented: $askingLinks) {
-      Button("Turn On") { background { await model.setLinks(true) } }.keyboardShortcut(.defaultAction)
-      Button("Cancel", role: .cancel) {}
-    } message: {
-      Text("SecundOh will receive the links that open in Claude (they start with claude://) and pass each one to one of your Claudes. "
-        + "It asks you which Claude a sign-in link is for.\n\nWhile this is on, connectors sign in through your browser instead of inside Claude. "
-        + "Don't turn it on if your organization has turned off Claude's links.")
-    }
     .alert("SecundOh", isPresented: .isSet(Bindable(model.update).message)) {} message: { Text(model.update.message ?? "") }
     .alert("Claude update", isPresented: .isSet(Bindable(model.claudeUpdate).message)) {} message: { Text(model.claudeUpdate.message ?? "") }
-    .alert("It didn't work", isPresented: .isSet($backgroundProblem)) {} message: { Text(backgroundProblem ?? "") }
     .alert("Couldn't open it", isPresented: .isSet($openProblem)) {} message: { Text(openProblem ?? "") }
-  }
-
-  /// Runs one change, and shows why it failed if it did
-  private func background(_ change: @escaping @MainActor () async -> String?) {
-    Task { backgroundProblem = await change() }
-  }
-
-  private let backgroundTitle = "In the background"
-
-  /// What SecundOh goes on doing when its window is closed (D60). A list draws its own lines.
-  @ViewBuilder private func backgroundRows(_ status: Status) -> some View {
-    if let borders = status.borders {
-      BackgroundRow(title: "Colored borders", detail: "A border and a label around each second Claude's windows, in its badge color",
-                    isOn: borders.on, isStopped: borders.on && !borders.running, canChange: model.canChange) { on in
-        if on, model.bordersNeedQuestion { askingBorders = true } else { background { await model.setBorders(on) } }
-      }
-      if !isGuiding { Divider() }
-    }
-    BackgroundRow(title: "Send links to the right Claude",
-                  detail: status.router.links == .other
-                    ? "\(AppName.of(status.router.linksApp)) has Claude's links now. To get them back, quit and reopen Claude."
-                    : "Opens claude:// links in the Claude they are for",
-                  isOn: status.router.installed, isStopped: status.router.installed && !status.router.running,
-                  canChange: model.canChange && (status.router.installed || status.router.canTurnOn)) { on in
-      if on, !status.router.installed { askingLinks = true } else { background { await model.setLinks(on) } }
-    }
-    if status.router.isEarlierApp {
-      HStack {
-        Text("Claude Link Router, an app of its own, still does this.").font(.callout).foregroundStyle(.secondary)
-        Spacer()
-        Button("Move Into SecundOh") { background { await model.setLinks(true) } }.disabled(!model.canChange)
-      }
-    } else if status.router.installed {
-      HStack {
-        Text("Sign-in links go to").accessibilityHidden(true)
-        Spacer()
-        Picker("Sign-in links go to", selection: Binding(get: { status.router.signIn }, set: { choice in background { await model.setSignIn(choice) } })) {
-          ForEach(status.router.signInOptions, id: \.self) { option in
-            Text(option == "ask" ? "The Claude I choose each time" : option == "last" ? "The Claude used last" : option).tag(option)
-          }
-        }
-        .labelsHidden().fixedSize().disabled(!model.canChange)
-      }
-    }
-    if !isGuiding { Divider() }
-    BackgroundRow(title: "Shortcuts", detail: "\(Shortcuts.words(for: 1)) goes to the main Claude, \(Shortcuts.words(for: 2)) and on to the others, in this order",
-                  isOn: status.hasShortcuts, isStopped: false, canChange: model.canChange) { on in
-      if on, model.shortcutsNeedQuestion { askingShortcuts = true } else { background { await model.setShortcuts(on) } }
-    }
-    if !isGuiding { Divider() }
-    BackgroundRow(title: "Notifications", detail: "When a Claude needs you, nears its weekly limit, or links stop working",
-                  isOn: status.notifies, isStopped: false, canChange: model.canChange, change: notify)
-    if !isGuiding { Divider() }
-    Text("While one of these is on, SecundOh starts at login and keeps running, with no window or Dock icon. "
-      + "Quit then only closes the window: open SecundOh again to get it back.")
-      .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-    if !isGuiding { Divider() }
-    BackgroundRow(title: "Check for new versions of SecundOh", detail: "Asks GitHub once a day, while SecundOh runs",
-                  isOn: model.update.isDaily, isStopped: false, canChange: true,
-                  checkNow: model.update.isChecking || model.update.isInstalling ? nil : { Task { await model.update.check() } }) { on in
-      model.update.isDaily = on
-      if on { Task { await model.update.checkIfDue() } }
-    }
-  }
-
-  private func notify(_ on: Bool) {
-    background {
-      if on, await !NoticeDesk.isAllowed() {
-        return "macOS doesn't let SecundOh show notifications. Allow them in System Settings > Notifications > SecundOh, then turn this on again."
-      }
-      return await model.setNotifications(on)
-    }
   }
 
   private var isGuiding: Bool { model.guide.current != nil }
@@ -239,7 +144,6 @@ struct CopiesView: View {
             }
           }
         }
-        if isGuiding { Section(backgroundTitle) { backgroundRows(status) } }
       }
     } else {
       ProgressView("Checking what is installed…")
@@ -287,49 +191,26 @@ private struct NewVersionView: View {
   let update: AppUpdate
   let canChange: Bool
   let install: () -> Void
+  @State private var asking = false
 
   var body: some View {
     GroupBox {
-      HStack(alignment: .firstTextBaseline) {
-        VStack(alignment: .leading, spacing: 4) {
-          Label("SecundOh \(version) is available", systemImage: "arrow.down.circle").font(.headline)
-          Text(update.isInstalling ? "Getting and building it, which takes a few minutes. SecundOh then closes and opens again."
-            : "SecundOh gets it, builds it with Xcode, then closes and opens again. Your Claudes keep running.")
-            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-          Link("What's new", destination: Links.releases).font(.callout)
-        }
+      HStack {
+        Label(update.isInstalling ? "Building SecundOh \(version). It takes a few minutes." : "SecundOh \(version) is available", systemImage: "arrow.down.circle")
+          .font(.headline)
         Spacer()
         if update.isInstalling { ProgressView().controlSize(.small).accessibilityLabel("Updating") }
-        else { Button("Update SecundOh", action: install).disabled(!canChange) }
+        else { Button("Update SecundOh…") { asking = true }.disabled(!canChange) }
       }
       .padding(6)
     }
-  }
-}
-
-private struct BackgroundRow: View {
-  let title, detail: String
-  let isOn, isStopped, canChange: Bool
-  var checkNow: (() -> Void)?
-  let change: (Bool) -> Void
-
-  var body: some View {
-    HStack {
-      VStack(alignment: .leading) {
-        Text(title)
-        Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-      }
-      .accessibilityHidden(true)
-      Spacer()
-      if isStopped {
-        Text("Not running.").font(.callout)
-        Button("Start") { change(true) }.disabled(!canChange).accessibilityLabel("Start \(title)")
-      }
-      if let checkNow { Button("Check Now", action: checkNow) }
-      Toggle(title, isOn: Binding(get: { isOn }, set: change))
-        .toggleStyle(.switch).controlSize(.small).labelsHidden().disabled(!canChange).accessibilityHint(detail)
+    .alert("Update to SecundOh \(version)?", isPresented: $asking) {
+      Button("Update", action: install).keyboardShortcut(.defaultAction)
+      Button("What's New") { NSWorkspace.shared.open(Links.releases) }
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text("SecundOh gets it from GitHub and builds it with Xcode, which takes a few minutes. Then it closes and opens again. Your Claudes keep running.")
     }
-    .padding(.vertical, 2)
   }
 }
 
@@ -381,6 +262,7 @@ private struct ReportView: View {
   let canChange: Bool
   let dismiss: () -> Void
   let deleteData: (KeptData) -> Void
+  @State private var showsDetails = false
 
   var body: some View {
     GroupBox {
@@ -389,13 +271,16 @@ private struct ReportView: View {
           Label(report.succeeded ? "Done" : "It didn't work",
                 systemImage: report.succeeded ? "checkmark.circle" : "exclamationmark.triangle").font(.headline)
           Spacer()
+          if report.succeeded { Button(showsDetails ? "Hide Details" : "Details") { showsDetails.toggle() } }
           Button("Dismiss", action: dismiss)
         }
         if report.next != .none { Text(report.next.advice(for: report.action.name)) }
-        ScrollView {
-          Text(report.message).font(.callout).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+        if showsDetails || !report.succeeded {
+          ScrollView {
+            Text(report.message).font(.callout).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+          }
+          .frame(height: 110)
         }
-        .frame(maxHeight: 110)
         if let kept = report.keptData {
           Button("Delete Its Data…") { deleteData(kept) }.disabled(!canChange)
         }
@@ -792,7 +677,7 @@ extension Color {
   }
 }
 
-private extension Binding where Value == Bool {
+extension Binding where Value == Bool {
   /// True while the value is there; setting it to false clears the value
   static func isSet<T: Sendable>(_ value: Binding<T?>) -> Binding<Bool> {
     Binding(get: { value.wrappedValue != nil }, set: { if !$0 { value.wrappedValue = nil } })
