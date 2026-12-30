@@ -89,3 +89,26 @@ private func status(links: Bool, linksGoTo: String = "router", app: String = "",
   #expect(await m.setNotifications(false)?.contains("no") == true)
   #expect(box.calls == ["status", "reminder on", "status", "reminder off", "status"])
 }
+
+@Test func A85_one_line_for_the_background() throws {
+  func status(router: String = Sample.router(), _ rest: String = "") throws -> Status {
+    let s = Sample.status(router: router)
+    return try Status(json: Data((s.prefix(upTo: s.lastIndex(of: "}")!) + rest + "}").utf8))
+  }
+  let on = Sample.router(installed: true, links: "router")
+  let none = try status()
+  #expect(none.backgroundWords == "Nothing is on in the background" && none.backgroundProblem == nil)
+  let all = try status(router: on, #","borders":{"on":true,"running":true,"windOh":false},"shortcuts":true,"reminder":true"#)
+  #expect(all.backgroundWords == "In the background: borders, links, shortcuts, notifications" && all.backgroundProblem == nil)
+  #expect(try status(router: on).backgroundWords == "In the background: links")
+
+  // What needs the user comes with it
+  let stopped = on.replacingOccurrences(of: #""running":true"#, with: #""running":false"#)
+  let both = try status(router: stopped, #","borders":{"on":true,"running":false,"windOh":false}"#)
+  #expect(both.backgroundProblem == "Not running: borders, links")
+  #expect(try status(router: Sample.router(installed: true, links: "other", app: "com.example.other")).backgroundProblem == "Another app has Claude's links")
+  let earlier = on.replacingOccurrences(of: #""update":"none""#, with: #""update":"available""#)
+  #expect(try status(router: earlier).backgroundProblem == "Claude Link Router can move into SecundOh")
+  // None of its business when it doesn't route them
+  #expect(try status(router: Sample.router(links: "other", app: "com.example.other")).backgroundProblem == nil)
+}

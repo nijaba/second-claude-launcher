@@ -129,6 +129,21 @@ public struct Status: Decodable, Equatable, Sendable {
   /// The shortcuts to go to each Claude are on (D63)
   public var hasShortcuts: Bool { shortcuts == true }
 
+  /// What is on in the background, for the main window (D69)
+  public var backgroundWords: String {
+    let on = [("borders", borders?.on == true), ("links", router.installed), ("shortcuts", hasShortcuts), ("notifications", notifies)].filter(\.1).map(\.0)
+    return on.isEmpty ? "Nothing is on in the background" : "In the background: \(on.joined(separator: ", "))"
+  }
+
+  /// What needs the user in the settings, or nil
+  public var backgroundProblem: String? {
+    let stopped = [("borders", borders.map { $0.on && !$0.running } ?? false), ("links", router.installed && !router.running)].filter(\.1).map(\.0)
+    if !stopped.isEmpty { return "Not running: \(stopped.joined(separator: ", "))" }
+    guard router.installed else { return nil }
+    if router.links == .other { return "Another app has Claude's links" }
+    return router.isEarlierApp ? "Claude Link Router can move into SecundOh" : nil
+  }
+
   /// The names of those that an update would change
   public var toUpdate: [String] { copies.filter { $0.update == .available }.map { "Claude \($0.name)" } }
 

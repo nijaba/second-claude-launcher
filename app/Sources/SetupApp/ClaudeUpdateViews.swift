@@ -9,35 +9,34 @@ struct ClaudeUpdateView: View {
   static func isNeeded(_ update: ClaudeUpdate) -> Bool { update.waiting != nil || !update.closed.isEmpty }
 
   var body: some View {
-    HStack(alignment: .firstTextBaseline) {
-      VStack(alignment: .leading, spacing: 4) {
+    VStack(alignment: .leading, spacing: 6) {
+      HStack {
         Label(title, systemImage: "arrow.triangle.2.circlepath").font(.headline)
-        Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-        if !update.closed.isEmpty {
-          HStack {
-            Button("Reopen") { Task { await update.reopenClosed() } }.disabled(!canChange).accessibilityLabel("Reopen \(closed)")
-            Button("Leave It Closed") { update.leaveClosed() }.accessibilityLabel("Leave \(closed) closed")
-          }
+        if update.closed.isEmpty { Spacer(); updateButton }
+      }
+      if !update.closed.isEmpty {
+        HStack {
+          Button("Reopen") { Task { await update.reopenClosed() } }.disabled(!canChange).accessibilityLabel("Reopen \(closed)")
+          Button("Leave It Closed") { update.leaveClosed() }.accessibilityLabel("Leave \(closed) closed")
+          Spacer()
+          updateButton
         }
       }
-      Spacer()
-      if update.waiting != nil { Button("Update Claude…") { update.begin() }.disabled(!canChange) }
     }
     .padding(6)
+  }
+
+  @ViewBuilder private var updateButton: some View {
+    if update.waiting != nil { Button("Update Claude…") { update.begin() }.disabled(!canChange) }
   }
 
   private var closed: String { update.closed.map(\.words).formatted(.list(type: .and)) }
 
   private var title: String {
     guard !update.closed.isEmpty else { return "Claude \(update.waiting ?? "") is ready to install" }
-    return update.waiting != nil ? "\(closed) closed while a Claude update was waiting" : "Claude was updated"
+    return update.waiting != nil ? "\(closed) closed while a Claude update was waiting" : "Claude was updated: \(closed) had closed before"
   }
 
-  private var detail: String {
-    let how = "It can't be installed while any Claude is open. SecundOh can open yours again afterwards."
-    guard !update.closed.isEmpty else { return how }
-    return update.waiting.map { "Claude may have closed it to install \($0). \(how)" } ?? "\(closed) had closed before."
-  }
 }
 
 /// The Claudes to quit. The user does it: SecundOh never quits a Claude (D41).
@@ -47,7 +46,7 @@ struct ClaudeUpdateSheet: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       Text("Update Claude").font(.title2).bold().accessibilityAddTraits(.isHeader)
-      Text("Quit these when you're ready, with Cmd+Q: closing a window isn't enough. Anything they are doing stops, Claude Code sessions included. "
+      Text("It can't be installed while any Claude is open. Quit these when you're ready, with Cmd+Q: closing a window isn't enough. Anything they are doing stops, Claude Code sessions included. "
         + "SecundOh opens them again once the update is in.")
         .fixedSize(horizontal: false, vertical: true)
       VStack(alignment: .leading, spacing: 8) {

@@ -39,6 +39,7 @@ enum User {
   private let borders = BordersDrawer()
   private lazy var shortcuts = ShortcutDesk(runner: runner, links: links)
   private var window: NSWindow?
+  private var settingsWindow: NSWindow?
   private var settings = BackgroundSettings(loginItem: nil)
   private var loginItemSeen: FileStamp?
   private var openedByLink = false
@@ -46,7 +47,7 @@ enum User {
   private var timers: [Timer] = []
 
   private static let id = "io.github.nijaba.secundoh"
-  private static let show = Notification.Name("\(id).show"), started = Notification.Name("\(id).started")
+  private static let show = Notification.Name("\(id).show"), showSettings = Notification.Name("\(id).settings"), started = Notification.Name("\(id).started")
   private static let programPath = Bundle.main.executablePath ?? CommandLine.arguments[0]
   private static let loginItem = BackgroundSettings.loginItem(home: User.home)
 
@@ -67,6 +68,7 @@ enum User {
   func applicationDidFinishLaunching(_ notification: Notification) {
     let center = DistributedNotificationCenter.default()
     center.addObserver(self, selector: #selector(askedToShow), name: Self.show, object: nil, suspensionBehavior: .deliverImmediately)
+    center.addObserver(self, selector: #selector(showSettings), name: Self.showSettings, object: nil, suspensionBehavior: .deliverImmediately)
     center.addObserver(self, selector: #selector(otherStarted), name: Self.started, object: nil, suspensionBehavior: .deliverImmediately)
     let another = NSRunningApplication.runningApplications(withBundleIdentifier: Self.id).contains { $0 != .current }
     if background {
@@ -136,8 +138,8 @@ enum User {
     guard !background else { return }
     Task {
       await model.whenIdle()
-      while window?.attachedSheet != nil || links.busy { try? await Task.sleep(for: .milliseconds(300)) }
-      if window != nil { tell(Self.show) }
+      while window?.attachedSheet != nil || settingsWindow?.attachedSheet != nil || links.busy { try? await Task.sleep(for: .milliseconds(300)) }
+      if window != nil { tell(settingsWindow?.isVisible == true ? Self.showSettings : Self.show) }
       try? await Task.sleep(for: .milliseconds(200))
       exit(0)
     }
@@ -194,17 +196,18 @@ enum User {
     NSApp.setActivationPolicy(.regular)
     if window == nil {
       let isFine = Place.isFine(app: Bundle.main.bundlePath, home: User.home)
-      let new = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 840),
+      let new = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 700),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
       new.title = "SecundOh"
       new.isReleasedWhenClosed = false
-      let content = NSHostingController(rootView: Group { if isFine { CopiesView(model: model, updateItself: { [weak self] in self?.updateItself() }) } else { MoveView() } })
+      let content = NSHostingController(rootView: Group { if isFine { CopiesView(model: model, updateItself: { [weak self] in self?.updateItself() },
+        showSettings: { [weak self] in self?.showSettings(nil) }) } else { MoveView() } })
       // Else the window would shrink to the least it needs
       content.sizingOptions = .minSize
       new.contentViewController = content
       if !new.setFrameUsingName("SecundOh") {
         // Not taller than the screen, less the title bar
-        let height = min(840, (NSScreen.main?.visibleFrame.height ?? 868) - 28)
+        let height = min(700, (NSScreen.main?.visibleFrame.height ?? 728) - 28)
         new.setContentSize(isFine ? NSSize(width: 600, height: height) : NSSize(width: 460, height: 280))
         new.center()
       }
@@ -216,12 +219,33 @@ enum User {
     NSApp.activate(ignoringOtherApps: true)
   }
 
+  /// The switches (D69). It goes with the main window.
+  @objc private func showSettings(_ sender: Any?) {
+    if window == nil { showWindow() }
+    guard Place.isFine(app: Bundle.main.bundlePath, home: User.home) else { return }
+    if settingsWindow == nil {
+      let content = NSHostingController(rootView: SettingsView(model: model, checkNow: { [weak self] in self?.checkNow(nil) }))
+      content.sizingOptions = .preferredContentSize
+      let new = NSWindow(contentViewController: content)
+      new.styleMask = [.titled, .closable]
+      new.title = "SecundOh Settings"
+      new.isReleasedWhenClosed = false
+      if !new.setFrameUsingName("SecundOhSettings") { new.center() }
+      new.setFrameAutosaveName("SecundOhSettings")
+      settingsWindow = new
+    }
+    settingsWindow?.makeKeyAndOrderFront(nil)
+    NSApp.activate(ignoringOtherApps: true)
+  }
+
   func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool {
     showWindow()
     return false
   }
 
   func windowWillClose(_ notification: Notification) {
+    settingsWindow?.close()
+    settingsWindow = nil
     window?.contentViewController = nil
     window = nil
     if staysHidden {
@@ -236,7 +260,7 @@ enum User {
     // Quit closes the window, and what is on goes on. Not at a logout or restart, which give a reason.
     let event = NSAppleEventManager.shared().currentAppleEvent
     if staysHidden, event?.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason)) == nil {
-      if window?.attachedSheet == nil { window?.close() }
+      if window?.attachedSheet == nil, settingsWindow?.attachedSheet == nil { window?.close() }
       return .terminateCancel
     }
     // A change is never stopped halfway
@@ -287,6 +311,7 @@ enum User {
     }
     _ = add("SecundOh", [
       item("About SecundOh", "orderFrontStandardAboutPanel:", ""), item("Check for Updates…", "checkNow:", ""), .separator(),
+      item("Settings…", "showSettings:", ","), .separator(),
       item("Hide SecundOh", "hide:", "h"), item("Hide Others", "hideOtherApplications:", "h", [.command, .option]),
       item("Show All", "unhideAllApplications:", ""), .separator(), item("Quit SecundOh", "terminate:", "q"),
     ])

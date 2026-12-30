@@ -2,6 +2,15 @@
 
 All notable changes are listed here, in the format of [Keep a Changelog](https://keepachangelog.com/).
 
+## Unreleased
+
+### Changed
+- The four background switches and the daily check for new versions moved to a Settings window: click **Settings…** or press
+  Cmd+comma. A line in the main window says what is on, and what needs you there.
+
+### Fixed
+- Messages in the main window no longer squeeze the list of Claudes. They are one line now, with the explanation after a click.
+
 ## 0.7.0 (2026-12-30)
 
 ### Added

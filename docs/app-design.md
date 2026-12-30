@@ -78,6 +78,9 @@ copy's icon, name, state, Claude's version (D49) and disk space (D46).
 - State unknown: says it couldn't check, not that the copy is stopped.
 - Claude Usage… opens a sheet with the 5-hour and weekly usage of each Claude's account, when Claude recorded it, and a graph
   of 7 days, 30 days or 1 year (D66). Refresh reads it again.
+- Messages, such as a new version, are above the list or below it: a title and its buttons, with the explanation after a click
+  (D69). They never take the list's room for two Claudes.
+- One line below the list says what is on in the background, or what needs the user there, next to Settings….
 
 **Add or edit.** Name, base icon (D55), badge, badge color and a live preview. Under "More options": icon, terminal
 command and data folder. When adding, if the main Claude has any: a box to copy its instructions and skills, off at first (D65).
@@ -96,7 +99,12 @@ asks the user to quit it, and the button stays off. A box, off at first, also de
 settings. It names the folder, says that this can't be undone, and the button stays off until the copy's name is typed
 (D40). After a removal that kept the data, the same can be done with Delete Its Data.
 
-**Links** (D22, D60), a switch on the first screen, with who gets sign-in links (D31) under it. Before turning it on,
+**Settings** (D69), a window of its own, from Settings… or Cmd+comma. It has the four switches below, under "In the
+background", and the daily check for new versions. It says that SecundOh then starts at login and keeps running, and how to get
+its window back. One that is on while SecundOh's hidden part doesn't run has a button that starts it. It closes with the main
+window.
+
+**Links** (D22, D60), a switch, with who gets sign-in links (D31) under it. Before turning it on,
 it says that Claude's connectors then sign in through the browser, and not to use it if the organization turned off
 Claude's links. If another app has the links, it names that app and says to quit and reopen Claude, which takes them
 back; until then the switch can't be turned on. If the router app of earlier versions is there, a button moves it into
@@ -120,15 +128,11 @@ would be two borders, and Cancel is the default.
 **Notifications** (D57), a switch. Turning it on asks macOS to allow them, and does nothing more if that is refused. A click on
 the one about a weekly limit (D67) opens Claude Usage; on any other, the window.
 
-**Claude updates** (D64), above the list while one waits: what to do, and Update Claude…, which opens a sheet with the Claudes
-to quit. A second Claude that closed meanwhile is named there, with Reopen and Leave It Closed.
+**Claude updates** (D64), above the list while one waits, with Update Claude…, which opens a sheet that says what to do and
+names the Claudes to quit. A second Claude that closed meanwhile is named there, with Reopen and Leave It Closed.
 
 **Shortcuts** (D63), a switch that names the keys. If windOh marks second Claudes, the app asks before turning them on, as
 both would answer.
-
-These four are together under "In the background", which says that SecundOh then starts at login and keeps running, and
-how to get its window back. They stay in sight below the list; while the sign-in steps are shown, they are at the end of
-the list. One that is on while SecundOh's hidden part doesn't run has a button that starts it.
 
 **About.** At the bottom of the window: the version, "not made or supported by Anthropic", and links to the repository
 and the privacy policy. The menus have Add a Second Claude (Cmd+N), Check for Updates, Help and Privacy
@@ -145,11 +149,11 @@ place, which soon disappears with the scripts in it. So if the app isn't in `/Ap
 
 ## Check for updates (D42, D62)
 
-**Check for new versions of SecundOh**, in "In the background", is off at first: when on, GitHub is asked once a day while
+**Check for new versions of SecundOh**, in Settings, is off at first: when on, GitHub is asked once a day while
 SecundOh runs. **Check Now** beside it, and **Check for Updates…** in the menu, ask at once and always answer.
 
-If there is a newer version, a box at the top of the window names it, with What's New, which opens the release page, and
-**Update SecundOh**. While it is fetched and built, nothing else can be changed. SecundOh then closes and opens again, says
+If there is a newer version, a line at the top of the window names it, with **Update SecundOh…**. That says what will happen,
+with What's New, which opens the release page, and Update. While it is fetched and built, nothing else can be changed. SecundOh then closes and opens again, says
 that it was updated, and updates the second Claudes. If it fails, the version in use stays, and an alert says why. How it
 works is in `design.md`, "SecundOh's own updates".
 
