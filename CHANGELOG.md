@@ -2,7 +2,7 @@
 
 All notable changes are listed here, in the format of [Keep a Changelog](https://keepachangelog.com/).
 
-## Unreleased
+## 0.7.0 (2026-12-30)
 
 ### Added
 - SecundOh says when a Claude update is waiting, as it can't be installed while any Claude is open. **Update Claude…** waits

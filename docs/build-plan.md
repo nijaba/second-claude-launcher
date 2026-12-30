@@ -117,6 +117,7 @@ Work on one phase at a time; tick items as they pass.
 - [x] The usage of every Claude, with a graph and a daily copy (D66, A76 to A78). Drawn with made-up figures, light and dark
 - [x] A warning at 80% of a Claude's weekly limit (D67, A79 to A81)
 - [ ] Real-Mac check: that warning, and that a click opens Claude Usage
+- [x] Version 0.7.0 prepared, with new pictures of the window. Not published
 - [ ] Real-Mac check: Update Claude with a real update and two Claudes open
 - [ ] Real-Mac check: a second Claude that closes by itself for an update
 - [ ] The A tests, the build checks, then H9 to H14
