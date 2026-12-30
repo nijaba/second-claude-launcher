@@ -135,8 +135,7 @@ app/build.zsh --install
 ```
 
 **When Claude itself updates**, one update covers all your Claudes, but it can only be installed once all of them have
-quit. SecundOh tells you when one is waiting: click **Update Claude…**, quit them, and it opens them again. *(Not tried yet
-with a real Claude update.)*
+quit. SecundOh tells you when one is waiting: click **Update Claude…**, quit them, and it opens them again.
 
 Open a Claude again from its own icon or from SecundOh, not with a Relaunch button inside Claude: that could make it lose
 its icon and its separate Code settings. If one still runs the old version, SecundOh's list says so.
