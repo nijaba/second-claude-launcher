@@ -2,7 +2,7 @@
 
 All notable changes are listed here, in the format of [Keep a Changelog](https://keepachangelog.com/).
 
-## Unreleased
+## 0.7.1 (2026-12-31)
 
 ### Changed
 - The four background switches and the daily check for new versions moved to a Settings window: click **Settings…** or press

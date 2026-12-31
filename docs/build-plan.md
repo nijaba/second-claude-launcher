@@ -121,6 +121,7 @@ Work on one phase at a time; tick items as they pass.
 - [x] A Settings window for the switches, and short messages that leave the list its room (D69, A85). Measured with made-up
   Claudes at the smallest window size: 318 points with three messages, where two left 58 before
 - [x] Real-Mac check: Update Claude with a real update and two Claudes open
+- [x] Release 0.7.1, with new pictures and one of Claude Usage (asked first)
 - [ ] Real-Mac check: a second Claude that closes by itself for an update
 - [ ] The A tests, the build checks, then H9 to H14
 

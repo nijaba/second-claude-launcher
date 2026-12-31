@@ -104,10 +104,19 @@ open SecundOh again: press Cmd+Space and type its name. To stop it, turn all fou
 - **Edit…** changes the icon, the badge, and whether it has a [terminal command](docs/advanced.md#terminal-command).
   Its data and sign-in aren't touched. The icon doesn't change by itself between light and dark mode.
   While that Claude is quit, it can also change its data folder. Its chats and sign-in stay in the old one.
-- **Claude Usage…** shows how much of its weekly and 5-hour limits each Claude's account has used, with a graph of up to a year. The
-  figures are the ones each Claude records on your Mac now and then while it's open, so they can be hours old: SecundOh says
-  how old. It saves a copy once a day while it runs, as Claude keeps only 30 days: open SecundOh at least once a month, or
-  leave something on in the background.
+
+## See how much each account has used
+
+Click **Claude Usage…**.
+
+<img src="docs/images/usage.png" width="540" alt="The Claude Usage window, with made-up figures. For each Claude: how much of its weekly and 5-hour limits its account has used, when that was recorded, and a graph of the last 30 days. Buttons at the top choose 7 days, 30 days or 1 year.">
+
+It shows how much of its weekly and 5-hour limits each Claude's account has used, with a graph of up to a year. There is
+nothing to sign in to: the figures are the ones each Claude records on your Mac now and then while it's open. They can be
+hours old, so SecundOh says when each was recorded.
+
+SecundOh saves a copy once a day while it runs, as Claude keeps only 30 days. Open SecundOh at least once a month, or leave
+something on in the background.
 
 ## Remove a second Claude
 
@@ -126,6 +135,8 @@ Xcode, which can take a few minutes, then closes and opens again. Your Claudes k
 
 It then updates your second Claudes too, and keeps their data and settings. If one was running, quit and reopen it.
 
+In SecundOh 0.6.0 and 0.7.0, which have no Settings window, **Check Now** is in the main window.
+
 SecundOh 0.5.0 and earlier can't update themselves. For those, or if the button doesn't work, quit SecundOh, go to the
 `secundoh` folder in Terminal and run:
 
@@ -142,8 +153,8 @@ its icon and its separate Code settings. If one still runs the old version, Secu
 
 ## Remove SecundOh
 
-**Turn the four switches in its settings off first**, so that Claude gets its links back and no login item stays behind. Then quit
-SecundOh and drag it from `~/Applications` to the Trash. Your second Claudes go on working without it.
+**Turn the four switches in its settings off first**, so that Claude gets its links back and no login item stays behind.
+Then quit SecundOh and drag it from `~/Applications` to the Trash. Your second Claudes go on working without it.
 
 ## If something goes wrong
 
